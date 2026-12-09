@@ -454,6 +454,122 @@
         @media (min-width: 1280px) {
             .xl\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         }
+
+        /* Modal de confirmación de salida con evidencia cargada (mismo diseño que Reproductor Forense) */
+        .leave-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .leave-modal-card {
+            background: #0f172a;
+            border: 2px solid rgba(245, 158, 11, 0.65);
+            border-radius: 1rem;
+            max-width: 30.5rem;
+            width: 100%;
+            padding: 1.35rem 1.4rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
+        }
+        .leave-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid #1e293b;
+        }
+        .leave-modal-title {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #fbbf24;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .leave-modal-close {
+            color: #94a3b8;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0.15rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.18s ease;
+        }
+        .leave-modal-close:hover {
+            color: #ffffff;
+        }
+        .leave-modal-body {
+            padding: 1rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            font-size: 0.84rem;
+            line-height: 1.55;
+        }
+        .leave-modal-text {
+            margin: 0;
+            color: #e2e8f0;
+        }
+        .leave-modal-count {
+            color: #34d399;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+        }
+        .leave-modal-question {
+            margin: 0;
+            color: #fcd34d;
+            font-weight: 600;
+        }
+        .leave-modal-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.6rem;
+            padding-top: 0.9rem;
+            border-top: 1px solid #1e293b;
+        }
+        .leave-btn-cancel {
+            padding: 0.55rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            background: #1e293b;
+            border: 1px solid #334155;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.18s ease, border-color 0.18s ease;
+        }
+        .leave-btn-cancel:hover {
+            background: #334155;
+            border-color: #475569;
+        }
+        .leave-btn-confirm {
+            padding: 0.55rem 1.05rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #020617;
+            background: #fbbf24;
+            border: 1px solid #fbbf24;
+            white-space: nowrap;
+            cursor: pointer;
+            box-shadow: 0 10px 18px -6px rgba(245, 158, 11, 0.35);
+            transition: background-color 0.18s ease;
+        }
+        .leave-btn-confirm:hover {
+            background: #fcd34d;
+        }
     </style>
 </head>
 <body class="flex flex-col items-center py-8 px-4 md-px-8 relative min-h-screen">
@@ -774,6 +890,44 @@
             <p id="custom-alert-text" class="text-gray-300 text-sm mb-6 ml-14">Debe activar el Modo Metadatos o el Modo HASH antes de cargar evidencia.</p>
             <div class="flex justify-end" style="justify-content: flex-end;">
                 <button onclick="closeAlert()" class="bg-red-600 hover:bg-red-500 text-white font-semibold py-2 px-6 rounded-lg transition-colors shadow-lg">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN AL SALIR CON EVIDENCIA CARGADA (MISMO DISEÑO QUE REPRODUCTOR FORENSE) -->
+    <div id="leaveConfirmModal" class="leave-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="leaveModalTitle">
+        <div class="leave-modal-card">
+            <div class="leave-modal-header">
+                <h3 id="leaveModalTitle" class="leave-modal-title">
+                    <svg class="svg-icon" style="width: 1.15rem; height: 1.15rem; color: #fbbf24;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span>Alerta: Evidencia Cargada en Curso</span>
+                </h3>
+                <button type="button" id="closeLeaveModalBtn" class="leave-modal-close" aria-label="Cerrar alerta">
+                    <svg class="svg-icon" style="width: 1.1rem; height: 1.1rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="leave-modal-body">
+                <p class="leave-modal-text">
+                    Tienes <strong id="leaveEvidenceCountText" class="leave-modal-count">0 archivos</strong> de evidencia en la lista actual. Si regresas al inicio, recargas o cierras el sistema, los códigos HASH y metadatos que no hayas exportado se perderán.
+                </p>
+                <p class="leave-modal-question">
+                    ¿Deseas continuar y salir al inicio?
+                </p>
+            </div>
+            <div class="leave-modal-footer">
+                <button type="button" id="cancelLeaveBtn" class="leave-btn-cancel">
+                    No, permanecer en el sistema
+                </button>
+                <button type="button" id="confirmLeaveBtn" class="leave-btn-confirm">
+                    Sí, continuar y salir
+                </button>
             </div>
         </div>
     </div>
@@ -3266,6 +3420,129 @@
             link.click();
             document.body.removeChild(link);
         }
+
+        /* =========================================================
+           CONFIRMACIÓN AL SALIR / IR A INICIO CON EVIDENCIA CARGADA
+           ========================================================= */
+        (function initLeaveConfirmationGuard() {
+            const leaveConfirmModal = document.getElementById('leaveConfirmModal');
+            const leaveEvidenceCountText = document.getElementById('leaveEvidenceCountText');
+            const closeLeaveModalBtn = document.getElementById('closeLeaveModalBtn');
+            const cancelLeaveBtn = document.getElementById('cancelLeaveBtn');
+            const confirmLeaveBtn = document.getElementById('confirmLeaveBtn');
+            const btnInicio = document.querySelector('.btn-inicio');
+
+            let pendingNavigationAction = null;
+            let allowUncheckedNavigation = false;
+            let historyGuardPushed = false;
+
+            function ensureHistoryBackGuard() {
+                if (historyGuardPushed) return;
+                try {
+                    history.pushState({ forensicHashGuard: true }, '', window.location.href);
+                    historyGuardPushed = true;
+                } catch (_) {}
+            }
+            ensureHistoryBackGuard();
+
+            function openLeaveConfirmModal(onConfirmCallback = null) {
+                pendingNavigationAction = onConfirmCallback;
+                if (leaveEvidenceCountText) {
+                    const count = processedEvidence.length;
+                    leaveEvidenceCountText.textContent = `${count} archivo${count === 1 ? '' : 's'}`;
+                }
+                leaveConfirmModal.classList.remove('hidden');
+            }
+
+            function closeLeaveConfirmModal() {
+                leaveConfirmModal.classList.add('hidden');
+                pendingNavigationAction = null;
+            }
+
+            if (closeLeaveModalBtn) closeLeaveModalBtn.addEventListener('click', closeLeaveConfirmModal);
+            if (cancelLeaveBtn) cancelLeaveBtn.addEventListener('click', closeLeaveConfirmModal);
+            if (leaveConfirmModal) {
+                leaveConfirmModal.addEventListener('click', (e) => {
+                    if (e.target === leaveConfirmModal) closeLeaveConfirmModal();
+                });
+            }
+
+            if (confirmLeaveBtn) {
+                confirmLeaveBtn.addEventListener('click', () => {
+                    allowUncheckedNavigation = true;
+                    const action = pendingNavigationAction;
+                    closeLeaveConfirmModal();
+                    if (typeof action === 'function') {
+                        action();
+                    } else if (btnInicio && btnInicio.getAttribute('href')) {
+                        window.location.href = btnInicio.getAttribute('href');
+                    }
+                });
+            }
+
+            // 1. Interceptar botón "Inicio" si hay evidencia cargada
+            if (btnInicio) {
+                btnInicio.addEventListener('click', (e) => {
+                    if (processedEvidence.length > 0 && !allowUncheckedNavigation) {
+                        e.preventDefault();
+                        const targetHref = btnInicio.getAttribute('href') || '../index.html';
+                        openLeaveConfirmModal(() => {
+                            window.location.href = targetHref;
+                        });
+                    }
+                });
+            }
+
+            // 2. Interceptar botón Atrás del navegador si hay evidencia cargada
+            window.addEventListener('popstate', () => {
+                if (processedEvidence.length > 0 && !allowUncheckedNavigation) {
+                    try {
+                        history.pushState({ forensicHashGuard: true }, '', window.location.href);
+                        historyGuardPushed = true;
+                    } catch (_) {}
+                    openLeaveConfirmModal(() => {
+                        const targetHref = (btnInicio && btnInicio.getAttribute('href')) || '../index.html';
+                        window.location.href = targetHref;
+                    });
+                }
+            });
+
+            // 3. Bloqueo nativo al cerrar pestaña o recargar con evidencia cargada
+            const handleBeforeUnload = (e) => {
+                if (processedEvidence.length > 0 && !allowUncheckedNavigation) {
+                    const alertMsg = 'Tienes evidencia procesada en la lista actual. ¿Deseas continuar y salir?';
+                    e.preventDefault();
+                    e.returnValue = alertMsg;
+                    return alertMsg;
+                }
+            };
+            window.addEventListener('beforeunload', handleBeforeUnload, { capture: true });
+            window.onbeforeunload = handleBeforeUnload;
+
+            // 4. Atajos de recarga/regreso y tecla Escape para cerrar modal
+            window.addEventListener('keydown', (e) => {
+                if (processedEvidence.length > 0 && !allowUncheckedNavigation) {
+                    const isReloadShortcut = (e.key === 'F5') || ((e.ctrlKey || e.metaKey) && (e.key === 'r' || e.key === 'R'));
+                    const isBackShortcut = (e.altKey && e.key === 'ArrowLeft');
+                    if (isReloadShortcut) {
+                        e.preventDefault();
+                        openLeaveConfirmModal(() => window.location.reload());
+                        return;
+                    }
+                    if (isBackShortcut) {
+                        e.preventDefault();
+                        const targetHref = (btnInicio && btnInicio.getAttribute('href')) || '../index.html';
+                        openLeaveConfirmModal(() => {
+                            window.location.href = targetHref;
+                        });
+                        return;
+                    }
+                }
+                if (e.key === 'Escape' && leaveConfirmModal && !leaveConfirmModal.classList.contains('hidden')) {
+                    closeLeaveConfirmModal();
+                }
+            });
+        })();
     </script>
 </body>
 </html>
