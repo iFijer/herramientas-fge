@@ -1423,8 +1423,106 @@
         function toggleSha1() {
             config.sha1 = !config.sha1;
             const btn = document.getElementById('btn-sha1');
-            if(config.sha1) btn.classList.add('bg-red-500/30', 'border-red-500/50');
-            else btn.classList.remove('bg-red-500/30', 'border-red-500/50');
+            if (config.sha1) {
+                btn.classList.add('bg-red-500/30', 'border-red-500/50');
+            } else {
+                btn.classList.remove('bg-red-500/30', 'border-red-500/50');
+            }
+
+            if (config.sha1) {
+                processedEvidence.forEach(item => {
+                    ensureSha1SectionOnCard(item);
+                });
+            } else {
+                document.querySelectorAll('[data-hash-alg="sha1"]').forEach(el => {
+                    el.style.display = 'none';
+                });
+            }
+
+            if (config.verifyMode) {
+                searchHash(document.getElementById('hash-search').value);
+            }
+        }
+
+        function ensureSha1SectionOnCard(evidenceItem) {
+            if (!evidenceItem || !evidenceItem.id) return;
+            const cardId = evidenceItem.id;
+            const card = document.getElementById(cardId);
+            if (!card) return;
+
+            let hashesWrap = document.getElementById(`hashes-wrap-${cardId}`);
+            if (!hashesWrap) {
+                hashesWrap = document.createElement('div');
+                hashesWrap.id = `hashes-wrap-${cardId}`;
+                hashesWrap.className = 'flex-grow flex flex-col gap-2 mt-1';
+                const loader = document.getElementById(`loader-${cardId}`);
+                if (loader) card.insertBefore(hashesWrap, loader);
+                else card.appendChild(hashesWrap);
+            }
+
+            let sha1Box = document.getElementById(`hash-box-sha1-${cardId}`);
+            if (!sha1Box) {
+                hashesWrap.insertAdjacentHTML('beforeend', createHashSection('SHA-1', cardId));
+                sha1Box = document.getElementById(`hash-box-sha1-${cardId}`);
+            } else {
+                sha1Box.style.display = '';
+            }
+
+            if (evidenceItem.hashes && evidenceItem.hashes.sha1) {
+                updateHashValue(`sha1-${cardId}`, evidenceItem.hashes.sha1);
+            } else if (!evidenceItem._hashingInProgress && !evidenceItem._sha1Computing) {
+                computeSha1ForEvidenceItem(evidenceItem);
+            } else {
+                updateHashValue(`sha1-${cardId}`, 'Calculando...');
+            }
+        }
+
+        function computeSha1ForEvidenceItem(evidenceItem) {
+            if (!evidenceItem || !evidenceItem.file || !evidenceItem.id) return;
+            if (evidenceItem._sha1Computing) return;
+            evidenceItem._sha1Computing = true;
+
+            const file = evidenceItem.file;
+            const cardId = evidenceItem.id;
+            updateHashValue(`sha1-${cardId}`, 'Calculando...');
+
+            const chunkSize = 50 * 1024 * 1024;
+            const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+            let currentChunk = 0;
+            const sha1Algo = sha1.create();
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                if (!document.getElementById(cardId)) {
+                    evidenceItem._sha1Computing = false;
+                    return;
+                }
+                sha1Algo.update(e.target.result);
+                currentChunk++;
+                if (currentChunk < totalChunks) {
+                    updateHashValue(`sha1-${cardId}`, `Calculando... ${Math.round((currentChunk / totalChunks) * 100)}%`);
+                    requestAnimationFrame(loadNext);
+                } else {
+                    const hexVal = sha1Algo.hex();
+                    if (!evidenceItem.hashes) evidenceItem.hashes = {};
+                    evidenceItem.hashes.sha1 = hexVal;
+                    evidenceItem._sha1Computing = false;
+                    updateHashValue(`sha1-${cardId}`, hexVal);
+                    if (config.verifyMode) searchHash(document.getElementById('hash-search').value);
+                }
+            };
+
+            reader.onerror = () => {
+                evidenceItem._sha1Computing = false;
+                updateHashValue(`sha1-${cardId}`, 'Error de lectura');
+            };
+
+            function loadNext() {
+                const start = currentChunk * chunkSize;
+                const end = Math.min(start + chunkSize, file.size);
+                reader.readAsArrayBuffer(file.slice(start, end));
+            }
+            loadNext();
         }
 
         function searchHash(query) {
@@ -1439,7 +1537,7 @@
         }
 
         function validateModesActive() {
-            if (!config.modeHash && !config.modeMetadata) { showAlert(); return false; }
+            if (!config.modeHash && !config.modeMetadata && !config.sha1) { showAlert(); return false; }
             return true;
         }
 
@@ -1618,11 +1716,11 @@
                     </div>`;
             }
 
-            if (config.modeHash) {
+            if (config.modeHash || config.sha1) {
                 htmlContent += `
-                    <div class="flex-grow flex flex-col gap-2 mt-1">
-                        ${createHashSection('MD5', cardId)}
-                        ${createHashSection('SHA-256', cardId)}
+                    <div id="hashes-wrap-${cardId}" class="flex-grow flex flex-col gap-2 mt-1">
+                        ${config.modeHash ? createHashSection('MD5', cardId) : ''}
+                        ${config.modeHash ? createHashSection('SHA-256', cardId) : ''}
                         ${config.sha1 ? createHashSection('SHA-1', cardId) : ''}
                     </div>`;
             }
@@ -1641,9 +1739,10 @@
         }
 
         function createHashSection(algName, cardId) {
-            const id = `${algName.toLowerCase().replace('-', '')}-${cardId}`;
+            const algKey = algName.toLowerCase().replace('-', '');
+            const id = `${algKey}-${cardId}`;
             return `
-                <div class="bg-gray-900/80 rounded p-2 border border-gray-700/50">
+                <div id="hash-box-${algKey}-${cardId}" data-hash-alg="${algKey}" class="bg-gray-900/80 rounded p-2 border border-gray-700/50">
                     <div class="flex justify-between items-center mb-1">
                         <span class="text-[10px] uppercase font-bold tracking-wider text-cyan-300/80">${algName}</span>
                         <button id="btn-copy-${id}" onclick="copyHash('${id}')" class="text-gray-400 hover:text-white transition-colors">${OFFLINE_ICONS.copy}</button>
@@ -2725,8 +2824,14 @@
             processedEvidence.push(evidenceItem);
             extractMediaMetadata(file, cardId, evidenceItem);
             
-            if (!config.modeHash) return; 
+            if (!config.modeHash) {
+                if (config.sha1) {
+                    computeSha1ForEvidenceItem(evidenceItem);
+                }
+                return;
+            }
 
+            evidenceItem._hashingInProgress = true;
             const progressText = document.getElementById(`progress-${cardId}`);
             const loader = document.getElementById(`loader-${cardId}`);
             
@@ -2736,34 +2841,43 @@
             
             const spark = new SparkMD5.ArrayBuffer();
             const sha256Algo = sha256.create();
-            const sha1Algo = config.sha1 ? sha1.create() : null;
+            const sha1Algo = sha1.create();
             
             const reader = new FileReader();
             
             reader.onload = function(e) {
-                if(!document.getElementById(cardId)) return; 
+                if(!document.getElementById(cardId)) {
+                    evidenceItem._hashingInProgress = false;
+                    return;
+                }
                 const buffer = e.target.result;
                 spark.append(buffer);
                 sha256Algo.update(buffer);
-                if(sha1Algo) sha1Algo.update(buffer);
+                sha1Algo.update(buffer);
                 
                 currentChunk++;
                 if (currentChunk < totalChunks) {
                     if (progressText) progressText.innerText = `${Math.round((currentChunk / totalChunks) * 100)}%`;
                     requestAnimationFrame(loadNext);
                 } else {
-                    evidenceItem.hashes = { md5: spark.end(), sha256: sha256Algo.hex(), sha1: sha1Algo ? sha1Algo.hex() : null };
+                    evidenceItem.hashes = { md5: spark.end(), sha256: sha256Algo.hex(), sha1: sha1Algo.hex() };
+                    evidenceItem._hashingInProgress = false;
                     
                     updateHashValue(`md5-${cardId}`, evidenceItem.hashes.md5);
                     updateHashValue(`sha256-${cardId}`, evidenceItem.hashes.sha256);
-                    if(config.sha1) updateHashValue(`sha1-${cardId}`, evidenceItem.hashes.sha1);
+                    if (config.sha1) {
+                        ensureSha1SectionOnCard(evidenceItem);
+                    }
                     
                     if(config.verifyMode) searchHash(document.getElementById('hash-search').value);
                     if (loader) { loader.style.opacity = '0'; setTimeout(() => loader.remove(), 300); }
                 }
             };
             
-            reader.onerror = () => { if (loader) loader.innerHTML = `<span class="text-xs font-semibold text-red-200 uppercase tracking-wide">Error de lectura</span>`; };
+            reader.onerror = () => {
+                evidenceItem._hashingInProgress = false;
+                if (loader) loader.innerHTML = `<span class="text-xs font-semibold text-red-200 uppercase tracking-wide">Error de lectura</span>`;
+            };
             function loadNext() { const start = currentChunk * chunkSize; const end = Math.min(start + chunkSize, file.size); reader.readAsArrayBuffer(file.slice(start, end)); }
             loadNext();
         }
@@ -2914,6 +3028,8 @@
             if (config.modeHash) {
                 headers.push("MD5", "SHA-256");
                 if (config.sha1) headers.push("SHA-1");
+            } else if (config.sha1) {
+                headers.push("SHA-1");
             }
 
             const rows = processedEvidence.map(item => {
@@ -2957,6 +3073,8 @@
                     if (config.sha1) {
                         rowData.push({ v: h.sha1 || 'N/A', t: 's' });
                     }
+                } else if (config.sha1) {
+                    rowData.push({ v: h.sha1 || 'N/A', t: 's' });
                 }
                 return rowData;
             });
