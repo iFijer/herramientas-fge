@@ -1361,6 +1361,8 @@
                     <textarea id="whatsappRawInput"
                               rows="6"
                               oninput="processWhatsappText(this.value, 'Texto pegado manualmente')"
+                              onpaste="handleWhatsappRawPaste(event)"
+                              ondrop="handleWhatsappRawDrop(event)"
                               placeholder="Pega aquí la conversación de Whatsapp."
                               class="w-full bg-slate-950/90 border border-slate-700 focus:border-cyan-400 rounded-lg p-2.5 text-xs font-mono text-slate-200 outline-none transition resize-y"></textarea>
                 </div>
@@ -1685,6 +1687,44 @@
                 </button>
                 <button type="button" id="confirmLeaveBtn" class="leave-btn-confirm">
                     Sí, continuar y salir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN AL REEMPLAZAR EVIDENCIA CARGADA (TXT O TEXTO PEGADO) -->
+    <div id="replaceEvidenceModal" class="leave-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="replaceModalTitle">
+        <div class="leave-modal-card">
+            <div class="leave-modal-header">
+                <h3 id="replaceModalTitle" class="leave-modal-title">
+                    <svg style="width: 1.15rem; height: 1.15rem; color: #fbbf24; flex-shrink: 0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span>Alerta: Evidencia en Curso</span>
+                </h3>
+                <button type="button" id="closeReplaceModalBtn" class="leave-modal-close" aria-label="Cerrar alerta">
+                    <svg style="width: 1.1rem; height: 1.1rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="leave-modal-body">
+                <p class="leave-modal-text">
+                    Actualmente tienes trabajando la evidencia <strong id="replaceCurrentEvidenceText" class="leave-modal-count">Conversación actual</strong>. Si continúas, se borrará todo el análisis, fechas seleccionadas y desglose anterior para cargar <strong id="replaceNewEvidenceText" class="text-white">el nuevo contenido</strong>.
+                </p>
+                <p class="leave-modal-question">
+                    ¿Deseas borrar todo lo anterior y cargar la nueva evidencia?
+                </p>
+            </div>
+            <div class="leave-modal-footer">
+                <button type="button" id="cancelReplaceBtn" class="leave-btn-cancel">
+                    Cancelar, mantener actual
+                </button>
+                <button type="button" id="confirmReplaceBtn" class="leave-btn-confirm">
+                    Sí, borrar y cargar
                 </button>
             </div>
         </div>
@@ -2119,7 +2159,76 @@
             return 'chip-doc';
         }
 
-        // Manejo de Drag & Drop y selección de archivo .txt
+        // =========================================================
+        // 3A. CONFIRMACIÓN AL REEMPLAZAR EVIDENCIA (TXT O TEXTO PEGADO)
+        // =========================================================
+        let pendingReplaceEvidenceAction = null;
+
+        function hasActiveWhatsappEvidence() {
+            const rawInput = document.getElementById('whatsappRawInput');
+            const hasRawText = Boolean(rawInput && rawInput.value && rawInput.value.trim().length > 0);
+            return Boolean(currentWhatsappData) || hasRawText;
+        }
+
+        function openReplaceEvidenceModal(newSourceDescription, onConfirmCallback) {
+            const modal = document.getElementById('replaceEvidenceModal');
+            const currentEl = document.getElementById('replaceCurrentEvidenceText');
+            const newEl = document.getElementById('replaceNewEvidenceText');
+            if (!modal) {
+                if (typeof onConfirmCallback === 'function') {
+                    clearChatInput();
+                    onConfirmCallback();
+                }
+                return;
+            }
+
+            pendingReplaceEvidenceAction = onConfirmCallback;
+            if (currentEl) {
+                currentEl.textContent = currentSourceName || 'Conversación actual';
+            }
+            if (newEl) {
+                newEl.textContent = newSourceDescription || 'el nuevo contenido';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeReplaceEvidenceModal() {
+            const modal = document.getElementById('replaceEvidenceModal');
+            if (modal) modal.classList.add('hidden');
+            pendingReplaceEvidenceAction = null;
+        }
+
+        (function initReplaceEvidenceModalControls() {
+            const modal = document.getElementById('replaceEvidenceModal');
+            const closeBtn = document.getElementById('closeReplaceModalBtn');
+            const cancelBtn = document.getElementById('cancelReplaceBtn');
+            const confirmBtn = document.getElementById('confirmReplaceBtn');
+
+            if (closeBtn) closeBtn.addEventListener('click', closeReplaceEvidenceModal);
+            if (cancelBtn) cancelBtn.addEventListener('click', closeReplaceEvidenceModal);
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeReplaceEvidenceModal();
+                });
+            }
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', () => {
+                    const action = pendingReplaceEvidenceAction;
+                    closeReplaceEvidenceModal();
+                    clearChatInput();
+                    if (typeof action === 'function') {
+                        action();
+                    }
+                });
+            }
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+                    closeReplaceEvidenceModal();
+                }
+            });
+        })();
+
+        // Manejo de Drag & Drop, selección de archivo .txt y pegado de texto
         function handleDragOver(event) {
             event.preventDefault();
             event.stopPropagation();
@@ -2132,6 +2241,17 @@
             document.getElementById('dropZone').classList.remove('border-emerald-400', 'bg-slate-800/70');
         }
 
+        function requestLoadWhatsappFile(file) {
+            if (!file) return;
+            if (hasActiveWhatsappEvidence()) {
+                openReplaceEvidenceModal(`el archivo "${file.name}"`, () => {
+                    readWhatsappFile(file);
+                });
+            } else {
+                readWhatsappFile(file);
+            }
+        }
+
         function handleDropTxtFile(event) {
             event.preventDefault();
             event.stopPropagation();
@@ -2139,14 +2259,52 @@
 
             const files = event.dataTransfer ? event.dataTransfer.files : null;
             if (!files || files.length === 0) return;
-            readWhatsappFile(files[0]);
+            requestLoadWhatsappFile(files[0]);
         }
 
         function handleWhatsappFileSelect(event) {
             const files = event.target.files;
             if (!files || files.length === 0) return;
-            readWhatsappFile(files[0]);
+            const selectedFile = files[0];
             event.target.value = '';
+            requestLoadWhatsappFile(selectedFile);
+        }
+
+        function handleWhatsappRawPaste(event) {
+            if (!hasActiveWhatsappEvidence()) return;
+
+            const clipboardData = event.clipboardData || window.clipboardData;
+            const pastedText = clipboardData ? clipboardData.getData('text') : '';
+            if (!pastedText || !pastedText.trim()) return;
+
+            event.preventDefault();
+            openReplaceEvidenceModal('el nuevo texto pegado', () => {
+                const rawInput = document.getElementById('whatsappRawInput');
+                if (rawInput) rawInput.value = pastedText;
+                processWhatsappText(pastedText, 'Texto pegado manualmente');
+            });
+        }
+
+        function handleWhatsappRawDrop(event) {
+            const files = event.dataTransfer ? event.dataTransfer.files : null;
+            if (files && files.length > 0) {
+                event.preventDefault();
+                event.stopPropagation();
+                requestLoadWhatsappFile(files[0]);
+                return;
+            }
+            if (!hasActiveWhatsappEvidence()) return;
+
+            const droppedText = event.dataTransfer ? event.dataTransfer.getData('text') : '';
+            if (!droppedText || !droppedText.trim()) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            openReplaceEvidenceModal('el nuevo texto arrastrado', () => {
+                const rawInput = document.getElementById('whatsappRawInput');
+                if (rawInput) rawInput.value = droppedText;
+                processWhatsappText(droppedText, 'Texto pegado manualmente');
+            });
         }
 
         function readWhatsappFile(file) {
