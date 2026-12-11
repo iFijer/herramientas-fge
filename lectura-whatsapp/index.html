@@ -949,6 +949,169 @@
             color: #67e8f9;
         }
 
+        /* Selector de modo del calendario (Por rango / Manual) */
+        .cal-mode-switch {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.25rem;
+            padding: 0.2rem;
+            margin-bottom: 0.48rem;
+            border-radius: 0.5rem;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(51, 65, 85, 0.85);
+        }
+
+        .cal-mode-btn {
+            padding: 0.3rem 0.4rem;
+            border-radius: 0.36rem;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #94a3b8;
+            background: transparent;
+            border: 1px solid transparent;
+            text-align: center;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+
+        .cal-mode-btn:hover {
+            color: #e2e8f0;
+            background: rgba(30, 41, 59, 0.7);
+        }
+
+        .cal-mode-btn.is-active {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.28), rgba(16, 185, 129, 0.28));
+            border-color: rgba(34, 211, 238, 0.65);
+            color: #ffffff;
+            box-shadow: 0 0 8px rgba(6, 182, 212, 0.25);
+        }
+
+        .cal-day.is-selected-manual {
+            background: linear-gradient(135deg, #06b6d4, #10b981) !important;
+            border-color: #a5f3fc !important;
+            color: #020617 !important;
+            font-weight: 800 !important;
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+            opacity: 1 !important;
+        }
+
+        .cal-day.is-last-chat.is-selected-manual {
+            border-color: #fbbf24 !important;
+            box-shadow: 0 0 0 1.5px #fbbf24, 0 0 12px rgba(34, 211, 238, 0.55) !important;
+        }
+
+        .cal-day.is-selected-manual .cal-dot-msg {
+            background-color: #0f172a;
+        }
+
+        .cal-day.is-selected-manual .cal-dot-file {
+            background-color: #022c22;
+        }
+
+        /* Panel de días seleccionados en modo Manual */
+        .manual-days-box {
+            background: rgba(2, 6, 23, 0.72);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            border-radius: 0.6rem;
+            padding: 0.65rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .manual-add-row {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+
+        .manual-add-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.42rem 0.75rem;
+            border-radius: 0.45rem;
+            font-size: 0.74rem;
+            font-weight: 700;
+            background: rgba(6, 182, 212, 0.22);
+            border: 1px solid rgba(34, 211, 238, 0.6);
+            color: #67e8f9;
+            white-space: nowrap;
+            transition: all 0.16s ease;
+        }
+
+        .manual-add-btn:hover {
+            background: rgba(6, 182, 212, 0.38);
+            color: #ffffff;
+        }
+
+        .manual-days-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.38rem;
+            max-height: 92px;
+            overflow-y: auto;
+        }
+
+        .manual-day-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.45rem 0.2rem 0.55rem;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(52, 211, 153, 0.55);
+            color: #a7f3d0;
+        }
+
+        .manual-day-chip-remove {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 15px;
+            height: 15px;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.6);
+            color: #e2e8f0;
+            font-size: 11px;
+            line-height: 1;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .manual-day-chip-remove:hover {
+            background: rgba(244, 63, 94, 0.75);
+            color: #ffffff;
+        }
+
+        /* Botón superior para copiar únicamente la conversación del periodo seleccionado */
+        .btn-copy-conv-top {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.36rem 0.78rem;
+            border-radius: 0.45rem;
+            font-size: 11.5px;
+            font-weight: 700;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0284c7, #059669);
+            border: 1px solid #0369a1;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .btn-copy-conv-top:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(5, 150, 105, 0.32);
+        }
+
         /* Modal de confirmación de salida con evidencia cargada (mismo diseño que Reproductor Forense) */
         .leave-modal-backdrop {
             position: fixed;
@@ -1325,7 +1488,7 @@
                         </div>
                         <div>
                             <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white" style="margin: 0;">
-                                Buscar por Rango de Fechas
+                                Buscar por Fechas (Rango o Manual)
                             </h3>
                             <p id="extractionRangeMeta" class="text-[11px] text-slate-300 font-mono" style="margin: 2px 0 0 0;">
                                 Rango detectado: --
@@ -1352,6 +1515,15 @@
                 <div id="dateFilterBody" class="hidden date-filter-body">
                     <!-- Columna izquierda: Calendario interactivo mensual compacto -->
                     <div class="cal-box">
+                        <div class="cal-mode-switch" role="tablist" aria-label="Modo de selección de fechas">
+                            <button type="button" id="calModeRangeBtn" class="cal-mode-btn is-active" onclick="setCalendarSelectionMode('range')" role="tab" aria-selected="true" title="Seleccionar un rango continuo desde fecha inicial hasta fecha final">
+                                Por rango
+                            </button>
+                            <button type="button" id="calModeManualBtn" class="cal-mode-btn" onclick="setCalendarSelectionMode('manual')" role="tab" aria-selected="false" title="Seleccionar varios días específicos de forma manual (ej. 3, 5 y 18)">
+                                Manual
+                            </button>
+                        </div>
+
                         <div class="cal-nav">
                             <button type="button" class="cal-nav-btn" onclick="changeCalendarMonth(-1)" title="Mes anterior" aria-label="Mes anterior">&#8249;</button>
                             <div class="cal-select-group">
@@ -1389,14 +1561,14 @@
                             </span>
                             <span class="cal-legend-item">
                                 <span style="width: 9px; height: 9px; border-radius: 2px; background: linear-gradient(135deg, #06b6d4, #10b981); display: inline-block;"></span>
-                                Rango
+                                <span id="calLegendSelectionLabel">Rango</span>
                             </span>
                         </div>
                     </div>
 
-                    <!-- Columna derecha: Selector de rango y desglose de archivos -->
+                    <!-- Columna derecha: Selector de rango / días manuales y desglose de archivos -->
                     <div class="date-controls-panel">
-                        <div class="date-inputs-grid">
+                        <div id="rangeInputsWrap" class="date-inputs-grid">
                             <div>
                                 <label for="dateStartInput" class="block text-[11px] font-bold uppercase tracking-wider text-cyan-300" style="margin-bottom: 0.25rem;">
                                     Fecha inicial
@@ -1408,6 +1580,26 @@
                                     Fecha final
                                 </label>
                                 <input type="date" id="dateEndInput" class="date-input-dark" onchange="handleDateInputsChange()">
+                            </div>
+                        </div>
+
+                        <div id="manualDaysPanel" class="hidden manual-days-box">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                                    Selección manual de días
+                                </span>
+                                <span id="manualDaysCountBadge" class="text-[11px] font-mono text-emerald-300 font-bold">
+                                    0 días
+                                </span>
+                            </div>
+                            <div class="manual-add-row">
+                                <input type="date" id="manualDateAddInput" class="date-input-dark" style="flex: 1; min-width: 145px;" aria-label="Agregar fecha manualmente">
+                                <button type="button" id="addManualDateBtn" onclick="addManualDateFromInput()" class="manual-add-btn">
+                                    + Agregar día
+                                </button>
+                            </div>
+                            <div id="manualDaysChips" class="manual-days-chips">
+                                <span class="text-xs text-slate-400 italic">Haz clic en cada día del calendario que desees incluir (ej. 3, 5 y 18).</span>
                             </div>
                         </div>
 
@@ -1457,9 +1649,18 @@
                     <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">
                         Vista Previa de Análisis Forense de Conversación
                     </span>
-                    <span id="unitBadge" class="text-xs bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded font-mono font-semibold">
-                        Sin conversación cargada
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="copyConversationOnlyBtn" onclick="copyFilteredConversationOnly()" class="hidden btn-copy-conv-top" title="Copiar únicamente toda la conversación de la(s) fecha(s) seleccionada(s)">
+                            <svg class="svg-icon" style="width: 0.95rem; height: 0.95rem;" viewBox="0 0 24 24">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                            <span>Copiar conversación</span>
+                        </button>
+                        <span id="unitBadge" class="text-xs bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded font-mono font-semibold">
+                            Sin conversación cargada
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Contenido dinámico de viñetas -->
@@ -1767,9 +1968,11 @@
         let filteredWhatsappData = null;
         let currentSourceName = "Conversacion_WhatsApp";
 
-        // Estado del calendario y filtro por rango de fechas
+        // Estado del calendario y filtro por rango de fechas o selección manual
+        let calendarSelectionMode = 'range'; // 'range' | 'manual'
         let selectedStartIso = null;
         let selectedEndIso = null;
+        let selectedManualDates = new Set();
         let isSelectingRange = false;
         let hoverIsoDate = null;
         let calViewYear = null;
@@ -1997,6 +2200,7 @@
             filteredWhatsappData = null;
             selectedStartIso = null;
             selectedEndIso = null;
+            selectedManualDates.clear();
             isSelectingRange = false;
             hoverIsoDate = null;
             isFileListExpanded = false;
@@ -2005,6 +2209,8 @@
             document.getElementById('statsPanel').classList.add('hidden');
             document.getElementById('scanProgressContainer').classList.add('hidden');
             document.getElementById('dateFilterPanel').classList.add('hidden');
+            const copyConvBtn = document.getElementById('copyConversationOnlyBtn');
+            if (copyConvBtn) copyConvBtn.classList.add('hidden');
             document.getElementById('unitBadge').innerText = 'Sin conversación cargada';
             document.getElementById('previewContent').innerHTML = `
                 <div class="text-center text-slate-400 py-28 italic flex flex-col items-center gap-3">
@@ -2345,6 +2551,7 @@
             // Reiniciar filtro de fecha al cargar nueva conversación: por defecto muestra todo el contenido del TXT
             selectedStartIso = null;
             selectedEndIso = null;
+            selectedManualDates.clear();
             isSelectingRange = false;
             hoverIsoDate = null;
             isFileListExpanded = false;
@@ -2374,16 +2581,60 @@
         }
 
         // =========================================================
-        // 3B. CALENDARIO DE RANGO DE FECHAS Y FILTRO DE EXTRACCIÓN
+        // 3B. CALENDARIO DE RANGO DE FECHAS Y SELECCIÓN MANUAL
         // =========================================================
+        function formatIsoListEs(isoList) {
+            if (!Array.isArray(isoList) || isoList.length === 0) return '';
+            const formatted = isoList.map(formatIsoToDisplay);
+            if (formatted.length === 1) return formatted[0];
+            if (formatted.length === 2) return `${formatted[0]} y ${formatted[1]}`;
+            return `${formatted.slice(0, -1).join(', ')} y ${formatted[formatted.length - 1]}`;
+        }
+
+        function formatIsoListCompact(isoList) {
+            if (!Array.isArray(isoList) || isoList.length === 0) return '';
+            if (isoList.length === 1) return formatIsoToDisplay(isoList[0]);
+            if (isoList.length <= 3) {
+                return isoList.map(iso => {
+                    const p = parseIsoParts(iso);
+                    return p ? `${pad2(p.day)}/${pad2(p.month)}` : iso;
+                }).join(', ');
+            }
+            return `${isoList.length} días seleccionados`;
+        }
+
         function isDateFilterActive() {
+            if (calendarSelectionMode === 'manual') {
+                return selectedManualDates.size > 0;
+            }
             return Boolean(selectedStartIso || selectedEndIso);
         }
 
         function getEffectiveDateRange() {
             if (!currentWhatsappData || !isDateFilterActive()) return null;
+
+            if (calendarSelectionMode === 'manual') {
+                const sorted = Array.from(selectedManualDates).sort();
+                if (sorted.length === 0) return null;
+                return {
+                    mode: 'manual',
+                    dates: sorted,
+                    dateSet: new Set(sorted),
+                    start: sorted[0],
+                    end: sorted[sorted.length - 1],
+                    isPendingEnd: false
+                };
+            }
+
             if (isSelectingRange && selectedStartIso && !selectedEndIso) {
-                return { start: selectedStartIso, end: selectedStartIso, isPendingEnd: true };
+                return {
+                    mode: 'range',
+                    dates: null,
+                    dateSet: null,
+                    start: selectedStartIso,
+                    end: selectedStartIso,
+                    isPendingEnd: true
+                };
             }
             let start = selectedStartIso || currentWhatsappData.minIsoDate;
             let end = selectedEndIso || currentWhatsappData.maxIsoDate;
@@ -2393,7 +2644,116 @@
                 start = end;
                 end = tmp;
             }
-            return { start, end, isPendingEnd: false };
+            return {
+                mode: 'range',
+                dates: null,
+                dateSet: null,
+                start,
+                end,
+                isPendingEnd: false
+            };
+        }
+
+        function updateCalendarModeUI() {
+            const rangeBtn = document.getElementById('calModeRangeBtn');
+            const manualBtn = document.getElementById('calModeManualBtn');
+            const rangeWrap = document.getElementById('rangeInputsWrap');
+            const manualPanel = document.getElementById('manualDaysPanel');
+            const legendLabel = document.getElementById('calLegendSelectionLabel');
+            const isManual = calendarSelectionMode === 'manual';
+
+            if (rangeBtn) {
+                rangeBtn.classList.toggle('is-active', !isManual);
+                rangeBtn.setAttribute('aria-selected', String(!isManual));
+            }
+            if (manualBtn) {
+                manualBtn.classList.toggle('is-active', isManual);
+                manualBtn.setAttribute('aria-selected', String(isManual));
+            }
+            if (rangeWrap) rangeWrap.classList.toggle('hidden', isManual);
+            if (manualPanel) manualPanel.classList.toggle('hidden', !isManual);
+            if (legendLabel) legendLabel.innerText = isManual ? 'Manual' : 'Rango';
+        }
+
+        function setCalendarSelectionMode(mode) {
+            if (mode !== 'range' && mode !== 'manual') return;
+            if (calendarSelectionMode === mode) return;
+
+            const prevMode = calendarSelectionMode;
+            calendarSelectionMode = mode;
+            hoverIsoDate = null;
+            showAllFilesInDrawer = false;
+
+            if (mode === 'manual' && prevMode === 'range') {
+                // Si tenía un único día confirmado en rango, conservarlo en modo manual
+                if (selectedManualDates.size === 0 && selectedStartIso && (!selectedEndIso || selectedStartIso === selectedEndIso)) {
+                    selectedManualDates.add(selectedStartIso);
+                }
+                isSelectingRange = false;
+            } else if (mode === 'range' && prevMode === 'manual') {
+                // Si tenía un único día en manual, trasladarlo como día único en rango
+                if (selectedManualDates.size === 1) {
+                    const onlyIso = Array.from(selectedManualDates)[0];
+                    selectedStartIso = onlyIso;
+                    selectedEndIso = onlyIso;
+                    isSelectingRange = false;
+                }
+                syncDateInputsFromState();
+            }
+
+            updateCalendarModeUI();
+            if (currentWhatsappData) {
+                applyDateFilter();
+            }
+        }
+
+        function addManualDateFromInput() {
+            if (!currentWhatsappData) return;
+            const input = document.getElementById('manualDateAddInput');
+            const iso = input ? input.value : '';
+            if (!iso) {
+                showToast("Selecciona una fecha para agregar en modo manual.");
+                return;
+            }
+            selectedManualDates.add(iso);
+            input.value = '';
+            showAllFilesInDrawer = false;
+
+            const p = parseIsoParts(iso);
+            if (p) {
+                calViewYear = p.year;
+                calViewMonth = p.month - 1;
+                populateCalendarSelects();
+            }
+            applyDateFilter();
+        }
+
+        function removeManualDate(iso) {
+            if (!currentWhatsappData) return;
+            selectedManualDates.delete(iso);
+            showAllFilesInDrawer = false;
+            applyDateFilter();
+        }
+
+        function renderManualDaysChips() {
+            const container = document.getElementById('manualDaysChips');
+            const badge = document.getElementById('manualDaysCountBadge');
+            if (!container || !badge) return;
+
+            const sorted = Array.from(selectedManualDates).sort();
+            badge.innerText = `${sorted.length} ${sorted.length === 1 ? 'día' : 'días'}`;
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400 italic">Haz clic en cada día del calendario que desees incluir (ej. 3, 5 y 18).</span>`;
+                return;
+            }
+
+            container.innerHTML = sorted.map(iso => `
+                <span class="manual-day-chip" data-manual-iso="${iso}">
+                    <span>${escapeHTML(formatIsoToDisplay(iso))}</span>
+                    <button type="button" class="manual-day-chip-remove" onclick="removeManualDate('${iso}')" title="Quitar ${escapeHTML(formatIsoToDisplay(iso))}" aria-label="Quitar ${escapeHTML(formatIsoToDisplay(iso))}">&times;</button>
+                </span>
+            `).join('');
         }
 
         function initExtractionCalendar() {
@@ -2419,12 +2779,20 @@
             // Inputs de fecha sin preselección (muestra todo el TXT por defecto)
             const startInput = document.getElementById('dateStartInput');
             const endInput = document.getElementById('dateEndInput');
+            const manualAddInput = document.getElementById('manualDateAddInput');
             startInput.min = currentWhatsappData.minIsoDate;
             startInput.max = currentWhatsappData.maxIsoDate;
             endInput.min = currentWhatsappData.minIsoDate;
             endInput.max = currentWhatsappData.maxIsoDate;
             startInput.value = '';
             endInput.value = '';
+            if (manualAddInput) {
+                manualAddInput.min = currentWhatsappData.minIsoDate;
+                manualAddInput.max = currentWhatsappData.maxIsoDate;
+                manualAddInput.value = '';
+            }
+
+            updateCalendarModeUI();
 
             // Texto de resumen del rango extraído
             const activeDays = currentWhatsappData.sortedIsoDates.length;
@@ -2515,6 +2883,18 @@
         function handleCalendarDayClick(iso) {
             if (!currentWhatsappData) return;
 
+            if (calendarSelectionMode === 'manual') {
+                if (selectedManualDates.has(iso)) {
+                    selectedManualDates.delete(iso);
+                } else {
+                    selectedManualDates.add(iso);
+                }
+                hoverIsoDate = null;
+                showAllFilesInDrawer = false;
+                applyDateFilter();
+                return;
+            }
+
             if (!isSelectingRange) {
                 // Primer clic: marca el punto inicial y espera el segundo clic para cerrar el rango
                 selectedStartIso = iso;
@@ -2543,7 +2923,7 @@
         }
 
         function handleCalendarDayHover(iso) {
-            if (!isSelectingRange || !selectedStartIso) return;
+            if (calendarSelectionMode !== 'range' || !isSelectingRange || !selectedStartIso) return;
             if (hoverIsoDate === iso) return;
             hoverIsoDate = iso;
             updateCalendarHoverPreview();
@@ -2557,7 +2937,7 @@
 
         function updateCalendarHoverPreview() {
             const buttons = document.querySelectorAll('#calDaysGrid .cal-day');
-            if (!isSelectingRange || !selectedStartIso || !hoverIsoDate) {
+            if (calendarSelectionMode !== 'range' || !isSelectingRange || !selectedStartIso || !hoverIsoDate) {
                 buttons.forEach(btn => btn.classList.remove('is-hover-range'));
                 return;
             }
@@ -2616,10 +2996,13 @@
             if (!currentWhatsappData) return;
             selectedStartIso = null;
             selectedEndIso = null;
+            selectedManualDates.clear();
             isSelectingRange = false;
             hoverIsoDate = null;
             showAllFilesInDrawer = false;
             syncDateInputsFromState();
+            const manualAddInput = document.getElementById('manualDateAddInput');
+            if (manualAddInput) manualAddInput.value = '';
             applyDateFilter();
             showToast("Filtro de fecha desactivado: mostrando todo el contenido del TXT.");
         }
@@ -2630,6 +3013,11 @@
             const range = getEffectiveDateRange();
             if (!range) {
                 filteredWhatsappData = currentWhatsappData;
+            } else if (range.mode === 'manual') {
+                const filteredMsgs = currentWhatsappData.messages.filter(m =>
+                    m.isoDate && range.dateSet.has(m.isoDate)
+                );
+                filteredWhatsappData = buildStatsFromMessages(filteredMsgs);
             } else {
                 const filteredMsgs = currentWhatsappData.messages.filter(m =>
                     m.isoDate && m.isoDate >= range.start && m.isoDate <= range.end
@@ -2658,6 +3046,7 @@
             const minIso = currentWhatsappData.minIsoDate;
             const maxIso = currentWhatsappData.maxIsoDate;
             const effectiveRange = getEffectiveDateRange();
+            const isManualMode = calendarSelectionMode === 'manual';
 
             let html = '';
             for (let i = 0; i < startOffset; i++) {
@@ -2688,8 +3077,14 @@
                 let isStart = false;
                 let isEnd = false;
                 let isConfirmedSameDay = false;
+                let isManualSelected = false;
 
-                if (effectiveRange) {
+                if (isManualMode) {
+                    isManualSelected = selectedManualDates.has(iso);
+                    if (isManualSelected) {
+                        classes.push('is-selected-manual');
+                    }
+                } else if (effectiveRange) {
                     isStart = (iso === effectiveRange.start);
                     isEnd = (!effectiveRange.isPendingEnd && iso === effectiveRange.end);
                     isConfirmedSameDay = (isStart && isEnd);
@@ -2703,7 +3098,11 @@
                 }
 
                 let tooltip = (isLastChatDay ? 'ÚLTIMO DÍA DE CONVERSACIÓN · ' : '') + formatIsoToDisplay(iso);
-                if (isConfirmedSameDay) {
+                if (isManualMode) {
+                    tooltip += isManualSelected
+                        ? ' [Día seleccionado — clic para quitar]'
+                        : ' [Clic para agregar este día]';
+                } else if (isConfirmedSameDay) {
                     tooltip += ' [Inicio y Fin seleccionados]';
                 } else if (isStart && effectiveRange && effectiveRange.isPendingEnd) {
                     tooltip += ' [Inicio marcado — presiona otra fecha o repite este día]';
@@ -2726,7 +3125,9 @@
                 }
 
                 let dotsHtml = '<span class="cal-dots">';
-                if (isConfirmedSameDay) {
+                if (isManualSelected) {
+                    dotsHtml += '<span class="cal-dot-range" data-point="manual"></span>';
+                } else if (isConfirmedSameDay) {
                     // Dos puntos visibles marcando inicio y fin en el mismo día
                     dotsHtml += '<span class="cal-dot-range" data-point="start"></span><span class="cal-dot-range" data-point="end"></span>';
                 } else if (isStart || isEnd) {
@@ -2773,12 +3174,30 @@
             const fileListEl = document.getElementById('breakdownFileList');
             const toggleLabelEl = document.getElementById('toggleFileListLabel');
 
+            renderManualDaysChips();
+
             if (!range) {
                 statusPill.className = 'status-pill-full';
                 statusPill.innerText = 'Mostrando todo el TXT';
                 clearBtn.classList.remove('is-active-filter');
-                hintEl.innerText = 'Selecciona una fecha o rango para filtrar archivos y ver la conversación. Si no marcas fecha se muestra todo el TXT.';
+                hintEl.innerText = calendarSelectionMode === 'manual'
+                    ? 'Modo manual: haz clic en cada día del calendario que desees incluir (ej. 3, 5 y 18). Si no marcas fecha se muestra todo el TXT.'
+                    : 'Selecciona una fecha o rango para filtrar archivos y ver la conversación. Si no marcas fecha se muestra todo el TXT.';
                 titleEl.innerText = 'Desglose de archivos — Todo el TXT';
+            } else if (range.mode === 'manual') {
+                const count = range.dates.length;
+                const compactLabel = formatIsoListCompact(range.dates);
+                const fullListLabel = formatIsoListEs(range.dates);
+
+                statusPill.className = 'status-pill-filtered';
+                clearBtn.classList.add('is-active-filter');
+                statusPill.innerText = `Manual: ${compactLabel}`;
+                hintEl.innerText = count === 1
+                    ? `Día seleccionado manualmente: ${fullListLabel}. Puedes seguir haciendo clic en otros días para agregarlos.`
+                    : `Días seleccionados manualmente (${count}): ${fullListLabel}.`;
+                titleEl.innerText = count === 1
+                    ? `Desglose de archivos — ${fullListLabel}`
+                    : `Desglose de archivos — ${count} días manuales`;
             } else {
                 const isSingleDay = range.start === range.end;
                 const labelRange = isSingleDay
@@ -2925,6 +3344,11 @@
                 counterDetail.innerText = `${activeDays.toLocaleString('es-MX')} ${daysWord} con actividad`;
                 visibleDetail.innerText = `${data.totalAttachments.toLocaleString('es-MX')} ${adjWord}`;
                 unitBadge.innerText = `Origen: ${currentSourceName} · Todo el TXT`;
+            } else if (range.mode === 'manual') {
+                const compactLabel = formatIsoListCompact(range.dates);
+                counterDetail.innerText = `${activeDays.toLocaleString('es-MX')} ${daysWord} seleccionados`;
+                visibleDetail.innerText = `${data.totalAttachments.toLocaleString('es-MX')} ${adjWord}`;
+                unitBadge.innerText = `Origen: ${currentSourceName} · Días: ${compactLabel}`;
             } else {
                 const labelRange = range.start === range.end
                     ? formatIsoToDisplay(range.start)
@@ -2948,16 +3372,33 @@
             return `<li>${numLetters} (${numDigits}) ${word}${typePhrase} en formato *.${ext}.</li>`;
         }
 
+        function updateCopyConversationTopButton(range, data) {
+            const btn = document.getElementById('copyConversationOnlyBtn');
+            if (!btn) return;
+            const canCopy = Boolean(range && data && data.messages && data.messages.length > 0);
+            btn.classList.toggle('hidden', !canCopy);
+        }
+
         function reRenderWhatsappReport() {
-            if (!currentWhatsappData || currentWhatsappData.totalMessages === 0) return;
+            if (!currentWhatsappData || currentWhatsappData.totalMessages === 0) {
+                updateCopyConversationTopButton(null, null);
+                return;
+            }
 
             const data = filteredWhatsappData || currentWhatsappData;
             const range = getEffectiveDateRange();
 
+            updateCopyConversationTopButton(range, data);
+
             if (data.totalMessages === 0 && range) {
-                const labelRange = range.start === range.end
-                    ? formatIsoToDisplay(range.start)
-                    : `del ${formatIsoToDisplay(range.start)} al ${formatIsoToDisplay(range.end)}`;
+                const labelRange = range.mode === 'manual'
+                    ? formatIsoListEs(range.dates)
+                    : (range.start === range.end
+                        ? formatIsoToDisplay(range.start)
+                        : `del ${formatIsoToDisplay(range.start)} al ${formatIsoToDisplay(range.end)}`);
+                const scopeWord = range.mode === 'manual'
+                    ? (range.dates.length === 1 ? 'la fecha seleccionada' : 'los días seleccionados')
+                    : 'el rango seleccionado';
                 document.getElementById('previewContent').innerHTML = `
                     <div class="text-center text-slate-500 py-28 flex flex-col items-center gap-4">
                         <svg class="w-14 h-14" style="color: #94a3b8; fill: none; stroke: currentColor; stroke-width: 1.6;" viewBox="0 0 24 24">
@@ -2967,7 +3408,7 @@
                             <line x1="3" y1="10" x2="21" y2="10"/>
                         </svg>
                         <p style="margin: 0; font-size: 11pt; color: #334155;">
-                            No se encontró conversación ni archivos adjuntos en el rango seleccionado (<strong>${escapeHTML(labelRange)}</strong>).
+                            No se encontró conversación ni archivos adjuntos en ${scopeWord} (<strong>${escapeHTML(labelRange)}</strong>).
                         </p>
                         <button type="button" onclick="clearDateFilter()" style="padding: 8px 16px; border-radius: 8px; background: #0284c7; color: #ffffff; font-weight: 700; font-size: 10pt; cursor: pointer;">
                             Mostrar todo el contenido del TXT
@@ -2991,15 +3432,26 @@
             const firstDateLabel = firstMsg.isoDate ? formatIsoToDisplay(firstMsg.isoDate) : firstMsg.date;
             const lastDateLabel = lastMsg.isoDate ? formatIsoToDisplay(lastMsg.isoDate) : lastMsg.date;
 
-            const rangoFechas = (firstDateLabel === lastDateLabel)
+            let rangoFechas = (firstDateLabel === lastDateLabel)
                 ? `${firstDateLabel} (de las ${firstMsg.time} a las ${lastMsg.time})`
                 : `Del ${firstDateLabel} (${firstMsg.time}) al ${lastDateLabel} (${lastMsg.time})`;
 
-            const periodoLabel = range
-                ? (range.start === range.end
-                    ? `Periodo de conversación analizado (fecha filtrada: ${formatIsoToDisplay(range.start)}):`
-                    : `Periodo de conversación analizado (rango filtrado del ${formatIsoToDisplay(range.start)} al ${formatIsoToDisplay(range.end)}):`)
-                : `Periodo de conversación analizado:`;
+            let periodoLabel = `Periodo de conversación analizado:`;
+            if (range) {
+                if (range.mode === 'manual') {
+                    const selectedListStr = formatIsoListEs(range.dates);
+                    periodoLabel = range.dates.length === 1
+                        ? `Periodo de conversación analizado (fecha seleccionada: ${selectedListStr}):`
+                        : `Periodo de conversación analizado (fechas seleccionadas manualmente: ${selectedListStr}):`;
+                    if (data.sortedIsoDates && data.sortedIsoDates.length > 1) {
+                        rangoFechas = `${formatIsoListEs(data.sortedIsoDates)} (${data.sortedIsoDates.length} días con actividad registrada)`;
+                    }
+                } else {
+                    periodoLabel = (range.start === range.end)
+                        ? `Periodo de conversación analizado (fecha filtrada: ${formatIsoToDisplay(range.start)}):`
+                        : `Periodo de conversación analizado (rango filtrado del ${formatIsoToDisplay(range.start)} al ${formatIsoToDisplay(range.end)}):`;
+                }
+            }
 
             const numPartLetters = capitalizeFirstLetter(numToWords(participantNames.length));
             const numPartDigits = participantNames.length.toString().padStart(2, '0');
@@ -3038,7 +3490,7 @@
                 html += renderDateBreakdownBox(data);
             }
 
-            // 4. CONVERSACIÓN DEL PERIODO SELECCIONADO (SOLO CUANDO SE SELECCIONA UNA FECHA O RANGO)
+            // 4. CONVERSACIÓN DEL PERIODO SELECCIONADO (SOLO CUANDO SE SELECCIONA UNA FECHA, RANGO O DÍAS MANUALES)
             if (range && data.messages && data.messages.length > 0) {
                 html += renderFilteredConversationBox(data, range);
             }
@@ -3123,11 +3575,7 @@
             `;
         }
 
-        function renderFilteredConversationBox(data, range) {
-            const rangeHeaderLabel = range.start === range.end
-                ? formatIsoToDisplay(range.start)
-                : `DEL ${formatIsoToDisplay(range.start)} AL ${formatIsoToDisplay(range.end)}`;
-
+        function buildFilteredConversationInnerHTML(data) {
             let convHTML = '';
             let lastDateStr = null;
 
@@ -3152,12 +3600,48 @@
                 `;
             }
 
+            return convHTML;
+        }
+
+        function buildFilteredConversationPlainText(data) {
+            const lines = [];
+            let lastDateStr = null;
+
+            for (const msg of data.messages) {
+                const dateLabel = msg.isoDate ? formatIsoToDisplay(msg.isoDate) : msg.date;
+                if (dateLabel !== lastDateStr) {
+                    if (lines.length > 0) lines.push('');
+                    lines.push(dateLabel);
+                    lastDateStr = dateLabel;
+                }
+                lines.push(`[${dateLabel}, ${msg.time}] ${msg.sender}: ${msg.body || ''}`);
+            }
+
+            return lines.join('\n');
+        }
+
+        function renderFilteredConversationBox(data, range) {
+            let boxHeader = '';
+            if (range.mode === 'manual') {
+                const listLabel = formatIsoListEs(range.dates);
+                boxHeader = range.dates.length === 1
+                    ? `CONVERSACIÓN DEL DÍA SELECCIONADO (${listLabel}):`
+                    : `CONVERSACIÓN DE LOS DÍAS SELECCIONADOS (${listLabel.toUpperCase()}):`;
+            } else {
+                const rangeHeaderLabel = range.start === range.end
+                    ? formatIsoToDisplay(range.start)
+                    : `DEL ${formatIsoToDisplay(range.start)} AL ${formatIsoToDisplay(range.end)}`;
+                boxHeader = `CONVERSACIÓN DEL PERIODO SELECCIONADO (${rangeHeaderLabel}):`;
+            }
+
+            const convHTML = buildFilteredConversationInnerHTML(data);
+
             return `
                 <div id="filteredConversationSection" style="margin-top: 24px; padding: 16px 22px; background-color: #f8fafc; border: 2px solid #475569; border-left: 6px solid #0f172a; border-radius: 8px;">
                     <p style="margin: 0 0 10px 0; font-weight: bold; color: #0f172a; text-transform: uppercase; font-size: 10.5pt; letter-spacing: 0.03em;">
-                        CONVERSACIÓN DEL PERIODO SELECCIONADO (${escapeHTML(rangeHeaderLabel)}):
+                        ${escapeHTML(boxHeader)}
                     </p>
-                    <div>
+                    <div id="filteredConversationMessagesBody">
                         ${convHTML}
                     </div>
                 </div>
@@ -3167,6 +3651,65 @@
         // =========================================================
         // 4. COPIAR Y DESCARGAR EN WORD (.DOC)
         // =========================================================
+        function copyFilteredConversationOnly() {
+            if (!currentWhatsappData || currentWhatsappData.totalMessages === 0) {
+                showToast("Primero carga un archivo .TXT o pega una conversación de WhatsApp.");
+                return;
+            }
+            const activeRange = getEffectiveDateRange();
+            if (!activeRange) {
+                showToast("Selecciona primero una fecha, rango o días manuales en el calendario.");
+                return;
+            }
+            if (!filteredWhatsappData || !filteredWhatsappData.messages || filteredWhatsappData.messages.length === 0) {
+                showToast("No hay mensajes de conversación en las fechas seleccionadas para copiar.");
+                return;
+            }
+
+            const convHtml = buildFilteredConversationInnerHTML(filteredWhatsappData);
+            const plainText = buildFilteredConversationPlainText(filteredWhatsappData);
+            const msgCount = filteredWhatsappData.messages.length;
+            const msgWord = msgCount === 1 ? 'mensaje' : 'mensajes';
+
+            // Copiar con formato enriquecido (Word) y texto limpio 100% offline (compatible con file:// y https://)
+            const tempContainer = document.createElement('div');
+            tempContainer.style.position = 'fixed';
+            tempContainer.style.left = '-99999px';
+            tempContainer.style.top = '0';
+            tempContainer.style.background = '#ffffff';
+            tempContainer.style.color = '#000000';
+            tempContainer.style.fontFamily = "'Arial', sans-serif";
+            tempContainer.style.fontSize = '11pt';
+            tempContainer.innerHTML = convHtml;
+            document.body.appendChild(tempContainer);
+
+            const selection = window.getSelection();
+            const domRange = document.createRange();
+            domRange.selectNodeContents(tempContainer);
+            selection.removeAllRanges();
+            selection.addRange(domRange);
+
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (_) {
+                copied = false;
+            }
+
+            selection.removeAllRanges();
+            document.body.removeChild(tempContainer);
+
+            if (copied) {
+                showToast(`¡Conversación copiada (${msgCount.toLocaleString('es-MX')} ${msgWord})! Pégalo con Ctrl + V.`);
+            } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(plainText)
+                    .then(() => showToast(`¡Conversación copiada (${msgCount.toLocaleString('es-MX')} ${msgWord})! Pégalo con Ctrl + V.`))
+                    .catch(() => showToast("No se pudo copiar automáticamente la conversación."));
+            } else {
+                showToast("No se pudo copiar automáticamente la conversación.");
+            }
+        }
+
         function copyToClipboard() {
             const content = document.getElementById('previewContent');
             if (!currentWhatsappData || currentWhatsappData.totalMessages === 0) {
@@ -3255,9 +3798,15 @@
             const activeRange = getEffectiveDateRange();
             let dateSuffix = '';
             if (activeRange) {
-                dateSuffix = activeRange.start === activeRange.end
-                    ? `_${activeRange.start}`
-                    : `_${activeRange.start}_al_${activeRange.end}`;
+                if (activeRange.mode === 'manual') {
+                    dateSuffix = activeRange.dates.length === 1
+                        ? `_${activeRange.dates[0]}`
+                        : `_${activeRange.dates.length}_dias_manual`;
+                } else {
+                    dateSuffix = activeRange.start === activeRange.end
+                        ? `_${activeRange.start}`
+                        : `_${activeRange.start}_al_${activeRange.end}`;
+                }
             }
             a.download = `Dictamen_WhatsApp_${safeName}${dateSuffix}.doc`;
             document.body.appendChild(a);
