@@ -1019,34 +1019,6 @@
             gap: 0.5rem;
         }
 
-        .manual-add-row {
-            display: flex;
-            align-items: center;
-            gap: 0.45rem;
-            flex-wrap: wrap;
-        }
-
-        .manual-add-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.3rem;
-            padding: 0.42rem 0.75rem;
-            border-radius: 0.45rem;
-            font-size: 0.74rem;
-            font-weight: 700;
-            background: rgba(6, 182, 212, 0.22);
-            border: 1px solid rgba(34, 211, 238, 0.6);
-            color: #67e8f9;
-            white-space: nowrap;
-            transition: all 0.16s ease;
-        }
-
-        .manual-add-btn:hover {
-            background: rgba(6, 182, 212, 0.38);
-            color: #ffffff;
-        }
-
         .manual-days-chips {
             display: flex;
             flex-wrap: wrap;
@@ -1591,12 +1563,6 @@
                                 <span id="manualDaysCountBadge" class="text-[11px] font-mono text-emerald-300 font-bold">
                                     0 días
                                 </span>
-                            </div>
-                            <div class="manual-add-row">
-                                <input type="date" id="manualDateAddInput" class="date-input-dark" style="flex: 1; min-width: 145px;" aria-label="Agregar fecha manualmente">
-                                <button type="button" id="addManualDateBtn" onclick="addManualDateFromInput()" class="manual-add-btn">
-                                    + Agregar día
-                                </button>
                             </div>
                             <div id="manualDaysChips" class="manual-days-chips">
                                 <span class="text-xs text-slate-400 italic">Haz clic en cada día del calendario que desees incluir (ej. 3, 5 y 18).</span>
@@ -2707,27 +2673,6 @@
             }
         }
 
-        function addManualDateFromInput() {
-            if (!currentWhatsappData) return;
-            const input = document.getElementById('manualDateAddInput');
-            const iso = input ? input.value : '';
-            if (!iso) {
-                showToast("Selecciona una fecha para agregar en modo manual.");
-                return;
-            }
-            selectedManualDates.add(iso);
-            input.value = '';
-            showAllFilesInDrawer = false;
-
-            const p = parseIsoParts(iso);
-            if (p) {
-                calViewYear = p.year;
-                calViewMonth = p.month - 1;
-                populateCalendarSelects();
-            }
-            applyDateFilter();
-        }
-
         function removeManualDate(iso) {
             if (!currentWhatsappData) return;
             selectedManualDates.delete(iso);
@@ -2779,18 +2724,12 @@
             // Inputs de fecha sin preselección (muestra todo el TXT por defecto)
             const startInput = document.getElementById('dateStartInput');
             const endInput = document.getElementById('dateEndInput');
-            const manualAddInput = document.getElementById('manualDateAddInput');
             startInput.min = currentWhatsappData.minIsoDate;
             startInput.max = currentWhatsappData.maxIsoDate;
             endInput.min = currentWhatsappData.minIsoDate;
             endInput.max = currentWhatsappData.maxIsoDate;
             startInput.value = '';
             endInput.value = '';
-            if (manualAddInput) {
-                manualAddInput.min = currentWhatsappData.minIsoDate;
-                manualAddInput.max = currentWhatsappData.maxIsoDate;
-                manualAddInput.value = '';
-            }
 
             updateCalendarModeUI();
 
@@ -3001,8 +2940,6 @@
             hoverIsoDate = null;
             showAllFilesInDrawer = false;
             syncDateInputsFromState();
-            const manualAddInput = document.getElementById('manualDateAddInput');
-            if (manualAddInput) manualAddInput.value = '';
             applyDateFilter();
             showToast("Filtro de fecha desactivado: mostrando todo el contenido del TXT.");
         }
