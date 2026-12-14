@@ -1385,6 +1385,33 @@
         </div>
     </div>
 
+    <!-- DUPLICATE VIDEO FILE ALERT MODAL -->
+    <div id="duplicateVideoModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-forensic-900 border-2 border-amber-500/60 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-forensic-800">
+                <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base"></i>
+                    Archivo Duplicado Detectado
+                </h3>
+                <button id="closeDuplicateVideoModalBtn" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <p id="duplicateVideoSummaryText" class="text-slate-200 leading-relaxed">
+                    El siguiente archivo ya se encuentra cargado con el mismo nombre y extensión. No se agregó para evitar duplicados en la lista:
+                </p>
+                <ul id="duplicateVideoList" class="space-y-1.5 bg-forensic-950 border border-forensic-800 rounded-xl p-3 font-mono text-amber-300 max-h-48 overflow-y-auto">
+                </ul>
+            </div>
+            <div class="flex items-center justify-end pt-2 border-t border-forensic-800">
+                <button id="acceptDuplicateVideoModalBtn" class="px-5 py-2 rounded-lg text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 transition shadow-lg shadow-amber-500/20">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- KEYBOARD SHORTCUTS MODAL -->
     <div id="shortcutsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-forensic-900 border border-forensic-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
@@ -1775,6 +1802,11 @@
             missingFieldsList: document.getElementById('missingFieldsList'),
             closeMandatoryModalBtn: document.getElementById('closeMandatoryModalBtn'),
             acceptMandatoryModalBtn: document.getElementById('acceptMandatoryModalBtn'),
+            duplicateVideoModal: document.getElementById('duplicateVideoModal'),
+            duplicateVideoSummaryText: document.getElementById('duplicateVideoSummaryText'),
+            duplicateVideoList: document.getElementById('duplicateVideoList'),
+            closeDuplicateVideoModalBtn: document.getElementById('closeDuplicateVideoModalBtn'),
+            acceptDuplicateVideoModalBtn: document.getElementById('acceptDuplicateVideoModalBtn'),
             shortcutsModal: document.getElementById('shortcutsModal'),
             shortcutsModalBtn: document.getElementById('shortcutsModalBtn'),
             closeShortcutsBtn: document.getElementById('closeShortcutsBtn')
@@ -1983,6 +2015,37 @@
 
         els.closeMandatoryModalBtn.addEventListener('click', closeMandatoryModal);
         els.acceptMandatoryModalBtn.addEventListener('click', closeMandatoryModal);
+
+        function showDuplicateVideoModal(duplicateNames, addedCount = 0) {
+            if (!els.duplicateVideoModal || !duplicateNames || duplicateNames.length === 0) return;
+            const isPlural = duplicateNames.length > 1;
+            const baseMsg = isPlural
+                ? `Los siguientes <strong>${duplicateNames.length} archivos</strong> ya se encuentran cargados con el mismo nombre y extensión. No se agregaron para evitar duplicados:`
+                : `El siguiente archivo ya se encuentra cargado con el mismo nombre y extensión. No se agregó para evitar duplicados:`;
+            const extraMsg = addedCount > 0
+                ? `<br><span class="text-emerald-400 font-semibold">${addedCount === 1 ? '1 archivo nuevo sí fue agregado' : `${addedCount} archivos nuevos sí fueron agregados`} a la lista.</span>`
+                : '';
+            els.duplicateVideoSummaryText.innerHTML = baseMsg + extraMsg;
+            els.duplicateVideoList.innerHTML = duplicateNames.map((name) =>
+                `<li class="flex items-center gap-2 break-all"><i class="fa-solid fa-file-video text-amber-400 shrink-0"></i><span>${escapeHtml(name)}</span></li>`
+            ).join('');
+            els.duplicateVideoModal.classList.remove('hidden');
+            els.duplicateVideoModal.classList.add('flex');
+        }
+
+        function closeDuplicateVideoModal() {
+            if (!els.duplicateVideoModal) return;
+            els.duplicateVideoModal.classList.add('hidden');
+            els.duplicateVideoModal.classList.remove('flex');
+        }
+
+        if (els.closeDuplicateVideoModalBtn) els.closeDuplicateVideoModalBtn.addEventListener('click', closeDuplicateVideoModal);
+        if (els.acceptDuplicateVideoModalBtn) els.acceptDuplicateVideoModalBtn.addEventListener('click', closeDuplicateVideoModal);
+        if (els.duplicateVideoModal) {
+            els.duplicateVideoModal.addEventListener('click', (e) => {
+                if (e.target === els.duplicateVideoModal) closeDuplicateVideoModal();
+            });
+        }
 
         // Force automatic UPPERCASE on Carpeta de investigación & Llamado inputs
         function forceInputUppercase(inputEl, wrapperEl) {
@@ -6239,36 +6302,52 @@
                 return true;
             });
             if (incomingFiles.length === 0) return;
+
             let firstAddedItem = null;
+            let addedCount = 0;
+            const duplicateNames = [];
+            const seenDuplicateKeys = new Set();
 
             incomingFiles.forEach((file) => {
-                const exists = state.attachedVideos.find(v => v.file.name === file.name && v.file.size === file.size && v.file.lastModified === file.lastModified);
-                if (!exists) {
-                    const item = {
-                        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                        file,
-                        name: file.name,
-                        sizeFormatted: file.size >= 1048576
-                            ? `${(file.size / 1048576).toFixed(2)} MB`
-                            : `${(file.size / 1024).toFixed(1)} KB`,
-                        ext: (file.name.split('.').pop() || 'VID').toUpperCase()
-                    };
-                    state.attachedVideos.push(item);
-                    if (!firstAddedItem) firstAddedItem = item;
-                } else if (!firstAddedItem) {
-                    firstAddedItem = exists;
+                const normalizedName = (file.name || '').trim().toLowerCase();
+                const exists = state.attachedVideos.find(v => (v.name || v.file.name || '').trim().toLowerCase() === normalizedName);
+                if (exists) {
+                    if (!seenDuplicateKeys.has(normalizedName)) {
+                        seenDuplicateKeys.add(normalizedName);
+                        duplicateNames.push(file.name);
+                    }
+                    return;
                 }
+
+                const item = {
+                    id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                    file,
+                    name: file.name,
+                    sizeFormatted: file.size >= 1048576
+                        ? `${(file.size / 1048576).toFixed(2)} MB`
+                        : `${(file.size / 1024).toFixed(1)} KB`,
+                    ext: (file.name.split('.').pop() || 'VID').toUpperCase()
+                };
+                state.attachedVideos.push(item);
+                addedCount++;
+                if (!firstAddedItem) firstAddedItem = item;
             });
 
-            renderAttachedVideosList();
-
-            // If no video is currently loaded or only 1 video was just selected, load it right away
-            if (!state.videoLoaded && firstAddedItem) {
-                state.activeVideoId = firstAddedItem.id;
+            if (addedCount > 0) {
                 renderAttachedVideosList();
-                loadVideoFile(firstAddedItem.file);
-            } else if (incomingFiles.length > 0) {
-                showToast(`${incomingFiles.length} video(s) agregado(s) a la lista. Haz doble clic en cualquiera para reproducirlo.`, 'info');
+
+                // If no video is currently loaded or actively remuxing, load the first newly added video right away
+                if (!state.videoLoaded && !state.activeRemuxWorker && firstAddedItem) {
+                    state.activeVideoId = firstAddedItem.id;
+                    renderAttachedVideosList();
+                    loadVideoFile(firstAddedItem.file);
+                } else if (duplicateNames.length === 0) {
+                    showToast(`${addedCount} video(s) agregado(s) a la lista. Haz doble clic en cualquiera para reproducirlo.`, 'info');
+                }
+            }
+
+            if (duplicateNames.length > 0) {
+                showDuplicateVideoModal(duplicateNames, addedCount);
             }
         }
 
@@ -9019,6 +9098,10 @@
                 }
                 if (!els.mandatoryFieldsModal.classList.contains('hidden')) {
                     closeMandatoryModal();
+                    closedAnyModal = true;
+                }
+                if (els.duplicateVideoModal && !els.duplicateVideoModal.classList.contains('hidden')) {
+                    closeDuplicateVideoModal();
                     closedAnyModal = true;
                 }
                 if (closedAnyModal) {
