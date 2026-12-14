@@ -1616,9 +1616,12 @@
             activeVideoId: null,
             loadSessionId: 0,
             pendingJumpTime: null,
+            pendingAutoPlay: false,
+            userWantsPlay: false,
             mpegtsPlayer: null,
             remuxAttempted: false,
             isRemuxedStream: false,
+            remuxedBlob: null,
             remuxedStreamInfo: null,
             detectedStreamFps: null,
             softwareDecodeActive: false,
@@ -2546,7 +2549,7 @@
             }
         }
 
-        async function activateSoftwareDecoderMode(silent = false) {
+        async function activateSoftwareDecoderMode(silent = false, options = {}) {
             if (!state.rawFile) return false;
             if (!('VideoDecoder' in window)) {
                 if (!silent) showToast('Este navegador no soporta decodificación WebCodecs por software', 'warning');
@@ -2557,9 +2560,11 @@
             try {
                 let track = state.swTrack;
                 if (!track) {
-                    const sourceBlob = (state.isRemuxedStream && state.videoUrl)
-                        ? await fetch(state.videoUrl).then(r => r.blob())
-                        : state.rawFile;
+                    const sourceBlob = state.remuxedBlob
+                        ? state.remuxedBlob
+                        : ((state.isRemuxedStream && state.videoUrl)
+                            ? await fetch(state.videoUrl).then(r => r.blob())
+                            : state.rawFile);
                     track = await parseMP4VideoTrackForWebCodecs(sourceBlob);
                 }
 
@@ -2568,6 +2573,7 @@
                     const remuxedBlob = await remuxToPlayableMP4(state.rawFile, { isRetryAfterNativeError: true });
                     if (sessionId !== state.loadSessionId) return false;
                     if (remuxedBlob) {
+                        state.remuxedBlob = remuxedBlob;
                         track = await parseMP4VideoTrackForWebCodecs(remuxedBlob);
                     }
                 }
@@ -2622,11 +2628,16 @@
 
                 track.hardwareAcceleration = selectedHwMode;
                 const wasAlreadyLoaded = state.videoLoaded;
-                const preserveTime = wasAlreadyLoaded
-                    ? getPlaybackCurrentTime()
-                    : ((state.pendingJumpTime !== null && isFinite(state.pendingJumpTime)) ? state.pendingJumpTime : 0);
-                const wasPlaying = wasAlreadyLoaded ? !isPlaybackPaused() : false;
+                const preserveTime = (typeof options.resumeTime === 'number' && isFinite(options.resumeTime))
+                    ? options.resumeTime
+                    : (wasAlreadyLoaded
+                        ? getPlaybackCurrentTime()
+                        : ((state.pendingJumpTime !== null && isFinite(state.pendingJumpTime)) ? state.pendingJumpTime : 0));
+                const wasPlaying = (typeof options.autoPlay === 'boolean')
+                    ? options.autoPlay
+                    : (wasAlreadyLoaded ? (!isPlaybackPaused() || state.userWantsPlay) : false);
                 state.pendingJumpTime = null;
+                state.pendingAutoPlay = false;
                 try { els.video.pause(); } catch (_) {}
 
                 destroySoftwareDecoder(false);
@@ -2857,9 +2868,36 @@
         async function pumpSoftwareDecoderQueue() {
             if (state._swPumping) return;
             const track = state.swTrack;
-            const decoder = state.swDecoder;
             const seekToken = state.swSeekToken;
-            if (!track || !decoder || decoder.state !== 'configured') return;
+            if (!track || !state.softwareDecodeActive) return;
+
+            // Auto-recover if a corrupted CCTV frame closed the VideoDecoder mid-playback
+            if (!state.swDecoder || state.swDecoder.state === 'closed') {
+                let nextKey = state.swFeedIndex;
+                while (nextKey < track.samples.length && !track.samples[nextKey].isKeyframe) nextKey++;
+                if (nextKey >= track.samples.length) return;
+                state.swFeedIndex = nextKey;
+                state.swDecoder = createSoftwareVideoDecoderInstance((vFrame) => {
+                    if (seekToken !== state.swSeekToken || !state.softwareDecodeActive) {
+                        try { vFrame.close(); } catch (_) {}
+                        return;
+                    }
+                    if (vFrame.timestamp + 30000 < state.swCurrentTime * 1000000) {
+                        try { vFrame.close(); } catch (_) {}
+                        return;
+                    }
+                    state.swFrameBuffer.push({ timestampUs: vFrame.timestamp, frame: vFrame });
+                    state.swFrameBuffer.sort((a, b) => a.timestampUs - b.timestampUs);
+                });
+                try {
+                    state.swDecoder.configure(buildSoftwareDecoderConfig(track));
+                } catch (_) {
+                    return;
+                }
+            }
+
+            const decoder = state.swDecoder;
+            if (!decoder || decoder.state !== 'configured') return;
             state._swPumping = true;
             try {
                 while (
@@ -7497,6 +7535,8 @@
         function clearAllAttachedVideos(notify = true) {
             state.loadSessionId++;
             state.pendingJumpTime = null;
+            state.pendingAutoPlay = false;
+            state.userWantsPlay = false;
             cancelActiveHashWorker();
             cancelActiveRemuxWorker();
             setRemuxOverlay(false);
@@ -7517,6 +7557,7 @@
             state.remuxAttempted = false;
             state.swFallbackAttempted = false;
             state.isRemuxedStream = false;
+            state.remuxedBlob = null;
             state.remuxedStreamInfo = null;
             state.detectedStreamFps = null;
             state.fileName = 'Sin archivo cargado';
@@ -7585,6 +7626,8 @@
             if (!file) return;
             const sessionId = ++state.loadSessionId;
             state.pendingJumpTime = (typeof jumpToSec === 'number' && isFinite(jumpToSec)) ? jumpToSec : null;
+            state.pendingAutoPlay = false;
+            state.userWantsPlay = false;
             cancelActiveHashWorker();
             cancelActiveRemuxWorker();
             setRemuxOverlay(false);
@@ -7603,6 +7646,7 @@
             state.remuxAttempted = false;
             state.swFallbackAttempted = false;
             state.isRemuxedStream = false;
+            state.remuxedBlob = null;
             state.remuxedStreamInfo = null;
             state.detectedStreamFps = null;
             state.swAutoChecked = false;
@@ -7648,6 +7692,7 @@
                 }
                 if (triggerHash) triggerHash();
                 if (remuxedBlob) {
+                    state.remuxedBlob = remuxedBlob;
                     state.videoUrl = URL.createObjectURL(remuxedBlob);
                     els.video.src = state.videoUrl;
                     els.video.load();
@@ -7689,12 +7734,17 @@
                 return;
             }
             const sessionId = state.loadSessionId;
+            const resumeSec = (state.videoLoaded && isFinite(els.video.currentTime)) ? els.video.currentTime : 0;
+            const shouldAutoResume = Boolean(state.userWantsPlay);
 
             if (!state.remuxAttempted) {
                 state.remuxAttempted = true;
+                if (resumeSec > 0) state.pendingJumpTime = resumeSec;
+                state.pendingAutoPlay = shouldAutoResume;
                 const remuxedBlob = await remuxToPlayableMP4(state.rawFile, { isRetryAfterNativeError: true });
                 if (sessionId !== state.loadSessionId) return;
                 if (remuxedBlob) {
+                    state.remuxedBlob = remuxedBlob;
                     if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
                     state.videoUrl = URL.createObjectURL(remuxedBlob);
                     els.video.src = state.videoUrl;
@@ -7706,16 +7756,17 @@
             if (!state.swFallbackAttempted) {
                 state.swFallbackAttempted = true;
                 setRemuxOverlay(true, `Activando decodificador WebCodecs para ${state.fileName}...`, 'Intentando decodificación directa por software para códec CCTV/HEVC', 88);
-                const swOk = await activateSoftwareDecoderMode(true);
+                const swOk = await activateSoftwareDecoderMode(true, { resumeTime: resumeSec, autoPlay: shouldAutoResume });
                 if (sessionId !== state.loadSessionId) return;
                 setRemuxOverlay(false);
                 if (swOk) {
-                    showToast(`Video cargado en Modo Software: ${state.fileName}`, 'success');
+                    showToast(`Video recuperado en Modo Software: ${state.fileName}`, 'success');
                     return;
                 }
             }
 
             setRemuxOverlay(false);
+            state.userWantsPlay = false;
             els.statusDot.className = 'w-2 h-2 rounded-full bg-rose-500';
             showToast(`No se pudo decodificar el códec o contenedor de: ${state.fileName}`, 'error');
         });
@@ -7729,6 +7780,7 @@
                     const remuxedBlob = await remuxToPlayableMP4(state.rawFile, { isRetryAfterNativeError: true });
                     if (sessionId !== state.loadSessionId) return;
                     if (remuxedBlob) {
+                        state.remuxedBlob = remuxedBlob;
                         if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
                         state.videoUrl = URL.createObjectURL(remuxedBlob);
                         els.video.src = state.videoUrl;
@@ -7795,6 +7847,10 @@
             updateTimeAndFrameUI();
             renderTimelineMarkers();
             showToast(`Video cargado: ${state.fileName} (${state.fps} FPS)`, 'success');
+            if (state.pendingAutoPlay) {
+                state.pendingAutoPlay = false;
+                togglePlayPause();
+            }
             requestAnimationFrame(runAutoSoftwareDecoderCheck);
         });
 
@@ -7838,6 +7894,7 @@
                     });
                     if (sessionId !== state.loadSessionId) return;
                     if (rebuiltBlob) {
+                        state.remuxedBlob = rebuiltBlob;
                         if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
                         state.videoUrl = URL.createObjectURL(rebuiltBlob);
                         state.pendingJumpTime = (prevFrame + 0.05) / newFps;
@@ -8019,6 +8076,7 @@
 
         async function togglePlayPause() {
             if (!state.videoLoaded) return;
+            if (els.playPauseBtn) els.playPauseBtn.blur();
             if (state.softwareDecodeActive) {
                 if (!state.swPlaying) {
                     if (state.swCurrentTime >= state.duration - 0.02) {
@@ -8026,21 +8084,78 @@
                         await renderSoftwareFrameAtTime(0);
                         if (!state.videoLoaded || !state.softwareDecodeActive) return;
                     }
+                    state.userWantsPlay = true;
                     state.swPlaying = true;
                     els.playPauseIcon.className = 'fa-solid fa-pause';
                     startSmoothUILoop();
                 } else {
+                    state.userWantsPlay = false;
                     pauseActivePlayback();
                 }
                 return;
             }
             if (els.video.paused) {
+                const sessionId = state.loadSessionId;
+                state.userWantsPlay = true;
                 if (els.video.currentTime >= state.duration - 0.02) {
                     els.video.currentTime = 0;
                 }
                 configureSmoothPlaybackRate(state.playbackSpeed);
-                els.video.play().catch(() => showToast('Error al reproducir video', 'error'));
+                try {
+                    await els.video.play();
+                } catch (err) {
+                    if (sessionId !== state.loadSessionId || state.softwareDecodeActive) return;
+                    // Ignore benign AbortError when play() is interrupted by pause, frame stepping, seeking, or auto-SW switch
+                    if (err && err.name === 'AbortError') return;
+
+                    // Auto-retry muted if browser audio/autoplay policy blocked unmuted playback
+                    if (err && err.name === 'NotAllowedError' && !els.video.muted) {
+                        try {
+                            els.video.muted = true;
+                            updateVolumeUI();
+                            await els.video.play();
+                            showToast('Reproducción iniciada en silencio por política del navegador', 'info');
+                            return;
+                        } catch (mutedErr) {
+                            if (mutedErr && mutedErr.name === 'AbortError') return;
+                        }
+                    }
+
+                    // Auto-recover seamlessly if native <video> decoder failed on CCTV audio/video profile
+                    const resumeSec = isFinite(els.video.currentTime) ? els.video.currentTime : 0;
+                    if (!state.remuxAttempted && state.rawFile) {
+                        state.remuxAttempted = true;
+                        state.pendingJumpTime = resumeSec;
+                        state.pendingAutoPlay = true;
+                        const remuxedBlob = await remuxToPlayableMP4(state.rawFile, { isRetryAfterNativeError: true });
+                        if (sessionId !== state.loadSessionId) return;
+                        if (remuxedBlob) {
+                            state.remuxedBlob = remuxedBlob;
+                            if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+                            state.videoUrl = URL.createObjectURL(remuxedBlob);
+                            els.video.src = state.videoUrl;
+                            els.video.load();
+                            return;
+                        }
+                    }
+
+                    if (!state.swFallbackAttempted && state.rawFile) {
+                        state.swFallbackAttempted = true;
+                        const swOk = await activateSoftwareDecoderMode(true, { resumeTime: resumeSec, autoPlay: true });
+                        if (sessionId !== state.loadSessionId) return;
+                        if (swOk) {
+                            showToast('Reproducción recuperada automáticamente en Modo Software', 'success');
+                            return;
+                        }
+                    }
+
+                    state.userWantsPlay = false;
+                    els.playPauseIcon.className = 'fa-solid fa-play';
+                    const reason = (err && err.name) ? ` (${err.name})` : '';
+                    showToast(`Error al reproducir video${reason}`, 'error');
+                }
             } else {
+                state.userWantsPlay = false;
                 els.video.pause();
             }
         }
@@ -8057,6 +8172,7 @@
         });
 
         els.video.addEventListener('ended', () => {
+            state.userWantsPlay = false;
             els.playPauseIcon.className = 'fa-solid fa-play';
             stopSmoothUILoop();
             updateTimeAndFrameUI();
@@ -8066,6 +8182,7 @@
 
         function stopVideo() {
             if (!state.videoLoaded) return;
+            state.userWantsPlay = false;
             pauseActivePlayback();
             seekActivePlayback(0);
         }
@@ -8076,6 +8193,7 @@
 
         function stepFrames(deltaFrames) {
             if (!state.videoLoaded) return;
+            state.userWantsPlay = false;
             pauseActivePlayback();
             const baseFrame = Math.round(getPlaybackCurrentTime() * state.fps);
             const targetFrame = Math.min(state.totalFrames, Math.max(0, baseFrame + deltaFrames));
