@@ -3378,26 +3378,30 @@
                             const blob = new Blob([createStreamingHasherBundleCode()], { type: 'application/javascript' });
                             const workerUrl = URL.createObjectURL(blob);
                             const worker = new Worker(workerUrl);
-                            URL.revokeObjectURL(workerUrl);
+                            let settled = false;
+                            const finish = (val) => {
+                                if (settled) return;
+                                settled = true;
+                                if (state.activeHashWorker === worker) state.activeHashWorker = null;
+                                try { worker.terminate(); } catch (_) {}
+                                try { URL.revokeObjectURL(workerUrl); } catch (_) {}
+                                resolve(val);
+                            };
                             state.activeHashWorker = worker;
 
                             worker.onmessage = (ev) => {
-                                if (state.activeHashWorker === worker) state.activeHashWorker = null;
-                                try { worker.terminate(); } catch (_) {}
                                 if (sessionId !== state.loadSessionId) {
-                                    resolve(null);
+                                    finish(null);
                                     return;
                                 }
                                 if (ev.data && ev.data.ok) {
-                                    resolve({ sha256: ev.data.sha256, md5: ev.data.md5 });
+                                    finish({ sha256: ev.data.sha256, md5: ev.data.md5 });
                                 } else {
-                                    resolve(null);
+                                    finish(null);
                                 }
                             };
                             worker.onerror = () => {
-                                if (state.activeHashWorker === worker) state.activeHashWorker = null;
-                                try { worker.terminate(); } catch (_) {}
-                                resolve(null);
+                                finish(null);
                             };
                             worker.postMessage({ file });
                             return;
@@ -7742,6 +7746,9 @@
 
             state.fileName = file.name;
             state.fileSize = file.size;
+            state.fileHash = 'N/A';
+            state.fileMd5 = 'N/A';
+            state.currentVideoHashPromise = null;
             state.fps = parseFloat(els.fpsSelect.value) || 30;
 
             els.metaFileName.textContent = file.name;
@@ -9070,29 +9077,37 @@
         }
 
         async function captureExactFramePNG(markerLabel = null, captureZoomRegion = false) {
-            if (!state.videoLoaded) return;
-            if (!validateMandatoryCaseFields()) return;
+            if (!state.videoLoaded) return false;
+            if (!validateMandatoryCaseFields()) return false;
 
-            // Ensure the source video's MD5 and SHA-256 hashes have finished computing
-            if (state.currentVideoHashPromise) {
-                await state.currentVideoHashPromise;
+            const activeMedia = getActiveVideoMediaSource();
+            const origW = getActiveVideoWidth();
+            const origH = getActiveVideoHeight();
+            if (!activeMedia || origW <= 0 || origH <= 0 || (!state.softwareDecodeActive && els.video.readyState < 2)) {
+                showToast('Espera un instante a que se dibuje el fotograma antes de capturar', 'warning');
+                return false;
             }
 
+            // Snapshot exact timestamp, frame, annotations, and source-video identity IMMEDIATELY (0 ms delay, even while hashing runs!)
             const now = new Date();
+            const capturedVideoName = state.fileName;
+            const capturedVideoSize = state.fileSize;
+            const capturedVideoKey = `${capturedVideoName}__${capturedVideoSize}`;
+            const capturedHashPromise = state.currentVideoHashPromise;
+            let resolvedVideoSha256 = (state.fileHash && state.fileHash !== 'N/A' && state.fileHash !== 'cancelado') ? state.fileHash : '';
+            let resolvedVideoMd5 = (state.fileMd5 && state.fileMd5 !== 'N/A' && state.fileMd5 !== 'cancelado') ? state.fileMd5 : '';
+
             const currentAnnotations = state.annotations.map(r => ({ ...r }));
             const captureTimeSec = getPlaybackCurrentTime();
             const curTimeStr = formatForensicTime(captureTimeSec);
-            const curFrame = state.currentFrame;
+            const curFrame = Math.min(state.totalFrames, Math.round(captureTimeSec * state.fps));
             const investigator = els.investigatorInput.value.trim().toUpperCase() || 'SIN-LLAMADO';
+            const capturedZoomLevel = state.zoom;
 
             // Visual Shutter Flash
             els.shutterFlash.classList.remove('animate-shutter');
             void els.shutterFlash.offsetWidth;
             els.shutterFlash.classList.add('animate-shutter');
-
-            const activeMedia = getActiveVideoMediaSource();
-            const origW = getActiveVideoWidth();
-            const origH = getActiveVideoHeight();
 
             // Default full-frame source & output dimensions (respecting user's adjusted aspect ratio)
             let sx = 0;
@@ -9148,7 +9163,7 @@
                 ctx.filter = filterStr;
             }
 
-            // 2. Draw clean raw frame (or visible zoomed region) without any text overlays
+            // 2. Draw clean raw frame IMMEDIATELY at the exact millisecond clicked (before any async hash await!)
             ctx.drawImage(activeMedia, sx, sy, sw, sh, 0, 0, vidW, vidH);
             ctx.filter = 'none';
 
@@ -9164,7 +9179,7 @@
                     ctx.strokeRect(rx, ry, rw, rh);
                 });
 
-                // Clear the red bounding boxes from the live video screen immediately after stamping so the user can keep drawing new boxes & captures
+                // Clear the red bounding boxes from the live video screen immediately after stamping
                 state.annotations = [];
                 state.currentRect = null;
                 drawAnnotationsOverlay();
@@ -9175,6 +9190,26 @@
             const pngBlob = await dataUrlToBlob(pngDataUrl);
             const binaryHashes = await computeBinaryHashes(pngBlob);
 
+            // 5. Resolve the exact source video's MD5 and SHA-256 without risking cross-video hash mixing
+            if ((!resolvedVideoSha256 || !resolvedVideoMd5) && capturedHashPromise) {
+                try {
+                    const hRes = await capturedHashPromise;
+                    if (hRes && hRes.sha256 && hRes.sha256 !== 'cancelado' && hRes.sha256 !== 'no-disponible') {
+                        resolvedVideoSha256 = hRes.sha256;
+                    }
+                    if (hRes && hRes.md5 && hRes.md5 !== 'cancelado' && hRes.md5 !== 'no-disponible') {
+                        resolvedVideoMd5 = hRes.md5;
+                    }
+                } catch (_) {}
+            }
+            if (!resolvedVideoSha256 || !resolvedVideoMd5) {
+                const matchedVid = state.attachedVideos.find(v => `${v.file.name}__${v.file.size}` === capturedVideoKey);
+                if (matchedVid) {
+                    if (!resolvedVideoSha256 && matchedVid.sha256) resolvedVideoSha256 = matchedVid.sha256;
+                    if (!resolvedVideoMd5 && matchedVid.md5) resolvedVideoMd5 = matchedVid.md5;
+                }
+            }
+
             const isMarkerCapture = markerLabel !== null;
             const nextSeqNumber = state.captures.length + 1;
             const exportFileName = formatForensicCaptureName(nextSeqNumber, isMarkerCapture, now, investigator);
@@ -9184,7 +9219,7 @@
                 seqNumber: nextSeqNumber,
                 isMarkerCapture,
                 isZoomCapture: Boolean(captureZoomRegion && isZoomViewActive),
-                zoomLevel: state.zoom,
+                zoomLevel: capturedZoomLevel,
                 createdAtDate: now,
                 llamadoValue: investigator,
                 frame: curFrame,
@@ -9199,12 +9234,12 @@
                 blob: pngBlob,
                 dataUrl: pngDataUrl,
                 resolution: `${vidW}x${vidH}`,
-                // Source Video Metadata & Hashes linked to this capture
-                videoKey: `${state.fileName}__${state.fileSize}`,
-                videoFileName: state.fileName,
-                videoSizeBytes: state.fileSize,
-                videoSha256: state.fileHash,
-                videoMd5: state.fileMd5
+                // Source Video Metadata & Hashes strictly bound to the captured video
+                videoKey: capturedVideoKey,
+                videoFileName: capturedVideoName,
+                videoSizeBytes: capturedVideoSize,
+                videoSha256: resolvedVideoSha256 || 'N/A',
+                videoMd5: resolvedVideoMd5 || 'N/A'
             };
 
             // Insert at the top so the latest capture is always first and the oldest capture is at the bottom
@@ -9228,6 +9263,7 @@
             if (els.autoDownloadCheck && els.autoDownloadCheck.checked) {
                 await saveSingleCaptureWithPicker(captureObj);
             }
+            return true;
         }
 
         function isOperaLikeBrowser() {
@@ -9340,6 +9376,7 @@
          */
         function escapeXml(str) {
             return String(str ?? '')
+                .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -9460,16 +9497,35 @@
 
             orderedCaptures.forEach((cap) => {
                 const vKey = cap.videoKey || `${cap.videoFileName || state.fileName}__${cap.videoSizeBytes || state.fileSize}`;
+                const isValidHash = (h) => Boolean(h && h !== 'N/A' && h !== 'cancelado' && h !== 'no-disponible');
+                const matchedAttached = state.attachedVideos.find(v => `${v.file.name}__${v.file.size}` === vKey);
+                const matchesActiveVideo = (`${state.fileName}__${state.fileSize}` === vKey);
+
+                const resolvedMd5 = isValidHash(cap.videoMd5)
+                    ? cap.videoMd5
+                    : (matchedAttached && isValidHash(matchedAttached.md5)
+                        ? matchedAttached.md5
+                        : (matchesActiveVideo && isValidHash(state.fileMd5) ? state.fileMd5 : 'N/A'));
+                const resolvedSha256 = isValidHash(cap.videoSha256)
+                    ? cap.videoSha256
+                    : (matchedAttached && isValidHash(matchedAttached.sha256)
+                        ? matchedAttached.sha256
+                        : (matchesActiveVideo && isValidHash(state.fileHash) ? state.fileHash : 'N/A'));
+
                 if (!groupMap.has(vKey)) {
                     const grp = {
                         videoFileName: cap.videoFileName || state.fileName,
-                        videoSizeBytes: Number(cap.videoSizeBytes || state.fileSize || 0),
-                        videoMd5: (cap.videoMd5 || state.fileMd5 || '').toLowerCase(),
-                        videoSha256: (cap.videoSha256 || state.fileHash || '').toLowerCase(),
+                        videoSizeBytes: Number(cap.videoSizeBytes || (matchedAttached ? matchedAttached.file.size : 0) || 0),
+                        videoMd5: String(resolvedMd5).toLowerCase(),
+                        videoSha256: String(resolvedSha256).toLowerCase(),
                         captures: []
                     };
                     groupMap.set(vKey, grp);
                     videoGroups.push(grp);
+                } else {
+                    const grp = groupMap.get(vKey);
+                    if (!isValidHash(grp.videoMd5) && isValidHash(resolvedMd5)) grp.videoMd5 = String(resolvedMd5).toLowerCase();
+                    if (!isValidHash(grp.videoSha256) && isValidHash(resolvedSha256)) grp.videoSha256 = String(resolvedSha256).toLowerCase();
                 }
                 groupMap.get(vKey).captures.push(cap);
             });
@@ -10125,21 +10181,31 @@
             });
         }
 
+        let activePreviewCapture = null;
         function openCaptureModal(cap) {
+            activePreviewCapture = cap;
             els.modalCaptureTitle.textContent = cap.fileName;
             els.modalCaptureImage.src = cap.dataUrl;
             const resSegment = cap.resolution ? ` | Resolución: ${cap.resolution}px` : '';
             els.modalCaptureMeta.textContent = `Tiempo: ${cap.timecode}${resSegment} | Tamaño: ${cap.sizeFormatted} (${cap.sizeBytes} bytes) | MD5 (Hash Tool): ${cap.md5}`;
             els.modalCaptureHash.textContent = `SHA-256 (Hash Tool): ${cap.hash}`;
-            els.modalDownloadLink.href = cap.dataUrl;
+            els.modalDownloadLink.href = '#';
             els.modalDownloadLink.download = cap.fileName;
             els.capturePreviewModal.classList.remove('hidden');
             els.capturePreviewModal.classList.add('flex');
         }
 
+        if (els.modalDownloadLink) {
+            els.modalDownloadLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (activePreviewCapture) saveSingleCaptureWithPicker(activePreviewCapture);
+            });
+        }
+
         function closeCaptureModal() {
             els.capturePreviewModal.classList.add('hidden');
             els.capturePreviewModal.classList.remove('flex');
+            activePreviewCapture = null;
         }
 
         els.closePreviewModalBtn.addEventListener('click', closeCaptureModal);
@@ -10164,10 +10230,16 @@
             pauseActivePlayback();
 
             const curTime = getPlaybackCurrentTime();
-            const curFrame = state.currentFrame;
+            const curFrame = Math.min(state.totalFrames, Math.round(curTime * state.fps));
             const catKey = els.markerCategorySelect.value || 'evidence';
             const title = (customTitle !== null ? customTitle : els.markerTitleInput.value.trim()) || `Marcador ${formatForensicTime(curTime)}`;
             const notes = els.markerNotesInput.value.trim() || 'Registro de inspección forense.';
+            const markerVideoKey = `${state.fileName}__${state.fileSize}`;
+            const markerVideoName = state.fileName;
+
+            // 1. Automatically generate the capture first; abort cleanly if the frame is not yet ready
+            const capturedOk = await captureExactFramePNG(title);
+            if (!capturedOk) return;
 
             const marker = {
                 id: Date.now() + Math.random(),
@@ -10177,15 +10249,12 @@
                 category: catKey,
                 title,
                 notes,
-                videoKey: `${state.fileName}__${state.fileSize}`,
-                videoFileName: state.fileName
+                videoKey: markerVideoKey,
+                videoFileName: markerVideoName
             };
 
             state.markers.push(marker);
             state.markers.sort((a, b) => a.timestamp - b.timestamp);
-
-            // 1. Automatically generate the capture with the current red bounding box(es) and unique SHA-256 signature
-            await captureExactFramePNG(title);
 
             // 2. Clear the red bounding box from the live video screen so the user can keep making more markers cleanly
             state.annotations = [];
@@ -10277,7 +10346,7 @@
             });
         }
 
-        // Export Forensic Log (TXT Report)
+        // Export Forensic Log (TXT Report with UTF-8 BOM & full multi-video chain-of-custody hashes)
         els.exportMarkersBtn.addEventListener('click', () => {
             if (state.markers.length === 0) {
                 showToast('No hay marcadores para exportar', 'warning');
@@ -10285,14 +10354,27 @@
             }
             const caseId = els.caseIdInput.value.trim() || 'CARPETA';
             const safeCaseId = caseId.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const resolveMarkerVideoHashes = (vKey) => {
+                const isValid = (h) => Boolean(h && h !== 'N/A' && h !== 'cancelado' && h !== 'no-disponible');
+                const att = state.attachedVideos.find(v => `${v.file.name}__${v.file.size}` === vKey);
+                if (att && isValid(att.sha256)) return { sha256: att.sha256, md5: att.md5 || 'N/A' };
+                const cap = state.captures.find(c => c.videoKey === vKey && isValid(c.videoSha256));
+                if (cap) return { sha256: cap.videoSha256, md5: cap.videoMd5 || 'N/A' };
+                if (`${state.fileName}__${state.fileSize}` === vKey && isValid(state.fileHash)) {
+                    return { sha256: state.fileHash, md5: state.fileMd5 || 'N/A' };
+                }
+                return { sha256: 'N/A', md5: 'N/A' };
+            };
+
             const reportLines = [
                 '===================================================================',
                 '     REPRODUCTOR FORENSE FGE MORELOS - BITÁCORA DE MARCADORES      ',
                 '===================================================================',
                 `CARPETA DE INVESTIGACIÓN : ${caseId}`,
                 `LLAMADO                  : ${els.investigatorInput.value.trim()}`,
-                `ARCHIVO VIDEO            : ${state.fileName}`,
-                `HASH SHA-256 VIDEO       : ${state.fileHash}`,
+                `VIDEO ACTIVO             : ${state.fileName}`,
+                `HASH MD5 VIDEO ACTIVO    : ${state.fileMd5}`,
+                `HASH SHA-256 VIDEO ACTIVO: ${state.fileHash}`,
                 `FPS BASE                 : ${state.fps} FPS`,
                 `FECHA REPORTE            : ${new Date().toISOString()}`,
                 '-------------------------------------------------------------------',
@@ -10301,13 +10383,17 @@
 
             state.markers.forEach((m, idx) => {
                 const meta = categoryMeta[m.category] || categoryMeta.evidence;
-                reportLines.push(`#${idx + 1} | TIEMPO: ${m.timecode} | CATEGORÍA: ${meta.label}`);
-                reportLines.push(`TÍTULO: ${m.title}`);
-                reportLines.push(`NOTAS : ${m.notes}`);
+                const vh = resolveMarkerVideoHashes(m.videoKey);
+                reportLines.push(`#${idx + 1} | TIEMPO: ${m.timecode} | FOTOGRAMA: F#${m.frame} | CATEGORÍA: ${meta.label}`);
+                reportLines.push(`VIDEO      : ${m.videoFileName || state.fileName}`);
+                reportLines.push(`MD5 VIDEO  : ${vh.md5}`);
+                reportLines.push(`SHA-256 VID: ${vh.sha256}`);
+                reportLines.push(`TÍTULO     : ${m.title}`);
+                reportLines.push(`NOTAS      : ${m.notes}`);
                 reportLines.push('-------------------------------------------------------------------');
             });
 
-            const blob = new Blob([reportLines.join('\n')], { type: 'text/plain;charset=utf-8' });
+            const blob = new Blob(['\uFEFF' + reportLines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             triggerDownload(url, `Bitacora_FGE_Morelos_${safeCaseId}.txt`);
             setTimeout(() => URL.revokeObjectURL(url), 5000);
