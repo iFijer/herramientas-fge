@@ -2163,15 +2163,67 @@
         /**
          * Parse ISO BMFF (.MP4 / .MOV / .M4V) Sample Table for WebCodecs Software Decoding
          */
+        async function readTrackSampleBytes(track, offset, size) {
+            if (track.bytes) {
+                return track.bytes.subarray(offset, offset + size);
+            }
+            if (!track.sourceBlob) return new Uint8Array(0);
+            if (track._cacheBytes && offset >= track._cacheStart && (offset + size) <= track._cacheEnd) {
+                const rel = offset - track._cacheStart;
+                return track._cacheBytes.subarray(rel, rel + size);
+            }
+            const winSize = Math.max(size, 4 * 1024 * 1024);
+            const winStart = offset;
+            const winEnd = Math.min(track.sourceBlob.size, winStart + winSize);
+            const buf = await track.sourceBlob.slice(winStart, winEnd).arrayBuffer();
+            track._cacheStart = winStart;
+            track._cacheEnd = winEnd;
+            track._cacheBytes = new Uint8Array(buf);
+            return track._cacheBytes.subarray(0, Math.min(size, track._cacheBytes.length));
+        }
+
         async function parseMP4VideoTrackForWebCodecs(fileOrBytes) {
             if (!fileOrBytes) return null;
-            let bytes;
+            let bytes = null;
+            let sourceBlob = null;
+            let moovRange = null;
+
             if (fileOrBytes instanceof Uint8Array) {
                 bytes = fileOrBytes;
+            } else if (typeof fileOrBytes.slice === 'function') {
+                sourceBlob = fileOrBytes;
+                // Stream top-level MP4 box headers (16 bytes each) to locate 'moov' without loading gigabytes of mdat into RAM
+                let pos = 0;
+                const totalLen = sourceBlob.size;
+                while (pos + 8 <= totalLen) {
+                    const hdrBuf = await sourceBlob.slice(pos, Math.min(totalLen, pos + 16)).arrayBuffer();
+                    if (hdrBuf.byteLength < 8) break;
+                    const hb = new Uint8Array(hdrBuf);
+                    const hv = new DataView(hdrBuf);
+                    let size = hv.getUint32(0, false);
+                    const type = String.fromCharCode(hb[4], hb[5], hb[6], hb[7]);
+                    let headerLen = 8;
+                    if (size === 1) {
+                        if (hdrBuf.byteLength < 16) break;
+                        size = hv.getUint32(8, false) * 0x100000000 + hv.getUint32(12, false);
+                        headerLen = 16;
+                    } else if (size === 0) {
+                        size = totalLen - pos;
+                    }
+                    if (size < headerLen || pos + size > totalLen) break;
+                    if (type === 'moov') {
+                        const moovBuf = await sourceBlob.slice(pos + headerLen, pos + size).arrayBuffer();
+                        bytes = new Uint8Array(moovBuf);
+                        moovRange = { start: 0, end: bytes.length };
+                        break;
+                    }
+                    pos += size;
+                }
+                if (!bytes || !moovRange) return null;
             } else {
-                const buffer = await fileOrBytes.arrayBuffer();
-                bytes = new Uint8Array(buffer);
+                return null;
             }
+
             const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
             const len = bytes.length;
 
@@ -2198,11 +2250,12 @@
                 }
             };
 
-            let moovRange = null;
-            iterBoxes(0, len, (type, bodyStart, boxEnd) => {
-                if (type === 'moov') moovRange = { start: bodyStart, end: boxEnd };
-            });
-            if (!moovRange) return null;
+            if (!moovRange) {
+                iterBoxes(0, len, (type, bodyStart, boxEnd) => {
+                    if (type === 'moov') moovRange = { start: bodyStart, end: boxEnd };
+                });
+                if (!moovRange) return null;
+            }
 
             let bestVideoTrack = null;
 
@@ -2449,7 +2502,11 @@
                     : (mdhdDuration > 0 ? (mdhdDuration / timescale) : (totalSamples / 30));
 
                 bestVideoTrack = {
-                    bytes,
+                    bytes: sourceBlob ? null : bytes,
+                    sourceBlob,
+                    _cacheStart: 0,
+                    _cacheEnd: 0,
+                    _cacheBytes: null,
                     codec: codecString,
                     rawStsdEntry,
                     description: descriptionBytes,
@@ -2740,7 +2797,8 @@
                 for (let i = keyIdx; i <= endFeedIdx; i++) {
                     if (seekToken !== state.swSeekToken || seekDecoder.state !== 'configured') break;
                     const s = track.samples[i];
-                    const chunkData = track.bytes.subarray(s.offset, s.offset + s.size);
+                    const chunkData = await readTrackSampleBytes(track, s.offset, s.size);
+                    if (seekToken !== state.swSeekToken || seekDecoder.state !== 'configured') break;
                     seekDecoder.decode(new EncodedVideoChunk({
                         type: (i === keyIdx || s.isKeyframe) ? 'key' : 'delta',
                         timestamp: s.timestampUs,
@@ -2796,22 +2854,39 @@
             }
         }
 
-        function pumpSoftwareDecoderQueue() {
+        async function pumpSoftwareDecoderQueue() {
+            if (state._swPumping) return;
             const track = state.swTrack;
-            if (!track || !state.swDecoder || state.swDecoder.state !== 'configured') return;
-            while (state.swFeedIndex < track.samples.length && state.swDecoder.decodeQueueSize < 12 && state.swFrameBuffer.length < 24) {
-                const s = track.samples[state.swFeedIndex++];
-                const chunkData = track.bytes.subarray(s.offset, s.offset + s.size);
-                try {
-                    state.swDecoder.decode(new EncodedVideoChunk({
-                        type: s.isKeyframe ? 'key' : 'delta',
-                        timestamp: s.timestampUs,
-                        duration: s.durationUs,
-                        data: chunkData
-                    }));
-                } catch (_) {
-                    break;
+            const decoder = state.swDecoder;
+            const seekToken = state.swSeekToken;
+            if (!track || !decoder || decoder.state !== 'configured') return;
+            state._swPumping = true;
+            try {
+                while (
+                    seekToken === state.swSeekToken &&
+                    state.swTrack === track &&
+                    state.swDecoder === decoder &&
+                    decoder.state === 'configured' &&
+                    state.swFeedIndex < track.samples.length &&
+                    decoder.decodeQueueSize < 12 &&
+                    state.swFrameBuffer.length < 24
+                ) {
+                    const s = track.samples[state.swFeedIndex++];
+                    const chunkData = await readTrackSampleBytes(track, s.offset, s.size);
+                    if (seekToken !== state.swSeekToken || state.swDecoder !== decoder || decoder.state !== 'configured') break;
+                    try {
+                        decoder.decode(new EncodedVideoChunk({
+                            type: s.isKeyframe ? 'key' : 'delta',
+                            timestamp: s.timestampUs,
+                            duration: s.durationUs,
+                            data: chunkData
+                        }));
+                    } catch (_) {
+                        break;
+                    }
                 }
+            } finally {
+                state._swPumping = false;
             }
         }
 
@@ -5441,39 +5516,65 @@
                     return { data: out, fps: detectedFps };
                 }
 
-                // Clean video-only MP4 rebuild for ftyp MP4 files that failed native playback (e.g., G.711/PCM audio or bad metadata)
-                function rebuildCleanVideoOnlyMP4(bytes) {
-                    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-                    const len = bytes.length;
-                    const readType = (off) => String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+                // 100% Streaming Clean Video-Only MP4 Rebuild for ftyp MP4s (NEVER loads full file into RAM!)
+                // Scans 16-byte top-level headers -> reads ONLY moov -> uses zero-copy file.slice() or 8 MB streaming Blob chunks
+                async function rebuildCleanVideoOnlyMP4Streaming(file) {
+                    const totalFileLen = file.size;
+                    let moovStart = -1, moovEnd = -1;
+                    let pos = 0;
+
+                    while (pos + 8 <= totalFileLen) {
+                        const hdrBuf = await file.slice(pos, Math.min(totalFileLen, pos + 16)).arrayBuffer();
+                        if (hdrBuf.byteLength < 8) break;
+                        const hb = new Uint8Array(hdrBuf);
+                        const hv = new DataView(hdrBuf);
+                        let size = hv.getUint32(0, false);
+                        const type = String.fromCharCode(hb[4], hb[5], hb[6], hb[7]);
+                        let hLen = 8;
+                        if (size === 1) {
+                            if (hdrBuf.byteLength < 16) break;
+                            size = hv.getUint32(8, false) * 0x100000000 + hv.getUint32(12, false);
+                            hLen = 16;
+                        } else if (size === 0) {
+                            size = totalFileLen - pos;
+                        }
+                        if (size < hLen || pos + size > totalFileLen) break;
+                        if (type === 'moov') {
+                            moovStart = pos + hLen;
+                            moovEnd = pos + size;
+                            break;
+                        }
+                        pos += size;
+                    }
+                    if (moovStart === -1 || moovEnd <= moovStart) return null;
+
+                    const moovBytes = new Uint8Array(await file.slice(moovStart, moovEnd).arrayBuffer());
+                    const view = new DataView(moovBytes.buffer, moovBytes.byteOffset, moovBytes.byteLength);
+                    const readType = (off) => String.fromCharCode(moovBytes[off], moovBytes[off + 1], moovBytes[off + 2], moovBytes[off + 3]);
                     const iterBoxes = (start, end, cb) => {
-                        let pos = start;
-                        while (pos + 8 <= end) {
-                            let size = view.getUint32(pos, false);
-                            const type = readType(pos + 4);
+                        let p = start;
+                        while (p + 8 <= end) {
+                            let size = view.getUint32(p, false);
+                            const type = readType(p + 4);
                             let hLen = 8;
                             if (size === 1) {
-                                if (pos + 16 > end) break;
-                                size = view.getUint32(pos + 8, false) * 0x100000000 + view.getUint32(pos + 12, false);
+                                if (p + 16 > end) break;
+                                size = view.getUint32(p + 8, false) * 0x100000000 + view.getUint32(p + 12, false);
                                 hLen = 16;
-                            } else if (size === 0) size = end - pos;
-                            if (size < hLen || pos + size > end) break;
-                            cb(type, pos + hLen, pos + size);
-                            pos += size;
+                            } else if (size === 0) size = end - p;
+                            if (size < hLen || p + size > end) break;
+                            cb(type, p + hLen, p + size);
+                            p += size;
                         }
                     };
 
-                    let moovRange = null;
-                    iterBoxes(0, len, (t, bs, be) => { if (t === 'moov') moovRange = { start: bs, end: be }; });
-                    if (!moovRange) return null;
-
-                    let best = null;
-                    iterBoxes(moovRange.start, moovRange.end, (t, ts, te) => {
-                        if (t !== 'trak' || best) return;
+                    let track = null;
+                    iterBoxes(0, moovBytes.length, (t, ts, te) => {
+                        if (t !== 'trak' || track) return;
                         let handler = '', timescale = 30000, mdhdDur = 0, w = 1920, h = 1080, stbl = null;
                         iterBoxes(ts, te, (tt, tb, tend) => {
                             if (tt === 'tkhd') {
-                                const ver = bytes[tb];
+                                const ver = moovBytes[tb];
                                 const wo = ver === 1 ? tb + 88 : tb + 76;
                                 if (wo + 8 <= tend) {
                                     const tw = view.getUint32(wo, false) >>> 16, th = view.getUint32(wo + 4, false) >>> 16;
@@ -5482,7 +5583,7 @@
                             } else if (tt === 'mdia') {
                                 iterBoxes(tb, tend, (mt, mb, mend) => {
                                     if (mt === 'mdhd') {
-                                        const ver = bytes[mb];
+                                        const ver = moovBytes[mb];
                                         if (ver === 1 && mb + 32 <= mend) {
                                             timescale = view.getUint32(mb + 20, false) || 30000;
                                             mdhdDur = view.getUint32(mb + 24, false) * 0x100000000 + view.getUint32(mb + 28, false);
@@ -5513,7 +5614,7 @@
                                     if (esz < 16 || cur + esz > send) break;
                                     const fcc = readType(cur + 4);
                                     if (fcc === 'avc1' || fcc === 'avc3' || fcc === 'hvc1' || fcc === 'hev1') {
-                                        rawStsdEntry = bytes.slice(cur, cur + esz);
+                                        rawStsdEntry = moovBytes.slice(cur, cur + esz);
                                         isHevc = (fcc === 'hvc1' || fcc === 'hev1');
                                         if (cur + 36 <= cur + esz) {
                                             const ew = view.getUint16(cur + 32, false), eh = view.getUint16(cur + 34, false);
@@ -5529,7 +5630,7 @@
                                     sttsEntries.push({ count: view.getUint32(sb + 8 + i * 8, false), delta: view.getUint32(sb + 12 + i * 8, false) });
                                 }
                             } else if (st === 'ctts') {
-                                const ver = bytes[sb], cnt = view.getUint32(sb + 4, false);
+                                const ver = moovBytes[sb], cnt = view.getUint32(sb + 4, false);
                                 for (let i = 0; i < cnt && sb + 8 + (i + 1) * 8 <= send; i++) {
                                     const sc = view.getUint32(sb + 8 + i * 8, false);
                                     const ov = ver === 1 ? view.getInt32(sb + 12 + i * 8, false) : view.getUint32(sb + 12 + i * 8, false);
@@ -5562,6 +5663,7 @@
 
                         const n = sampleSizes.length;
                         if (!rawStsdEntry || n === 0 || chunkOffsets.length === 0) return;
+
                         const srcOffsets = new Float64Array(n);
                         let sIdx = 0;
                         for (let e = 0; e < stscEntries.length; e++) {
@@ -5576,147 +5678,214 @@
                                 }
                             }
                         }
+                        if (sIdx < n) return;
 
-                        // Pack sample bytes into 16 MB contiguous chunks (avoid passing 100k subarrays to Blob!)
-                        const ftyp = makeBox('ftyp', enc.encode('isom'), u32(0x00000200), enc.encode(isHevc ? 'isomiso2hvc1mp41' : 'isomiso2avc1mp41'));
                         let totalPayload = 0;
-                        for (let i = 0; i < n; i++) totalPayload += sampleSizes[i];
+                        for (let i = 0; i < n; i++) {
+                            if (srcOffsets[i] + sampleSizes[i] > totalFileLen) return;
+                            totalPayload += sampleSizes[i];
+                        }
                         if (totalPayload === 0) return;
 
-                        const use64 = (ftyp.byteLength + 16 + totalPayload) > 0xEFFFFFFF;
-                        const mdatHdrSize = use64 ? 16 : 8;
-                        const mdatDataOffset = ftyp.byteLength + mdatHdrSize;
-                        const mdatHdr = new Uint8Array(mdatHdrSize);
-                        const mv = new DataView(mdatHdr.buffer);
-                        if (use64) {
-                            mv.setUint32(0, 1, false);
-                            mdatHdr.set(enc.encode('mdat'), 4);
-                            const tot = totalPayload + 16;
-                            mv.setUint32(8, Math.floor(tot / 0x100000000) >>> 0, false);
-                            mv.setUint32(12, tot >>> 0, false);
-                        } else {
-                            mv.setUint32(0, (totalPayload + 8) >>> 0, false);
-                            mdatHdr.set(enc.encode('mdat'), 4);
-                        }
+                        track = {
+                            rawStsdEntry, isHevc, w, h, timescale, mdhdDur,
+                            sttsEntries, cttsEntries, hasStss, syncSamples,
+                            sampleSizes, srcOffsets, n, totalPayload
+                        };
+                    });
 
-                        const CHUNK_CAP = 16 * 1024 * 1024;
-                        const mdatChunks = [];
-                        let curBuf = new Uint8Array(Math.min(CHUNK_CAP, totalPayload));
-                        let curPos = 0, written = 0;
-                        const newOffsets = new Float64Array(n);
+                    if (!track) return null;
+
+                    const { rawStsdEntry, isHevc, w, h, timescale, mdhdDur, sttsEntries, cttsEntries, hasStss, sampleSizes, srcOffsets, n, totalPayload } = track;
+                    let syncSamples = track.syncSamples;
+
+                    const ftyp = makeBox('ftyp', enc.encode('isom'), u32(0x00000200), enc.encode(isHevc ? 'isomiso2hvc1mp41' : 'isomiso2avc1mp41'));
+                    const use64 = (ftyp.byteLength + 16 + totalPayload) > 0xEFFFFFFF;
+                    const mdatHdrSize = use64 ? 16 : 8;
+                    const mdatDataOffset = ftyp.byteLength + mdatHdrSize;
+                    const mdatHdr = new Uint8Array(mdatHdrSize);
+                    const mv = new DataView(mdatHdr.buffer);
+                    if (use64) {
+                        mv.setUint32(0, 1, false);
+                        mdatHdr.set(enc.encode('mdat'), 4);
+                        const tot = totalPayload + 16;
+                        mv.setUint32(8, Math.floor(tot / 0x100000000) >>> 0, false);
+                        mv.setUint32(12, tot >>> 0, false);
+                    } else {
+                        mv.setUint32(0, (totalPayload + 8) >>> 0, false);
+                        mdatHdr.set(enc.encode('mdat'), 4);
+                    }
+
+                    // Merge contiguous sample ranges into byte runs
+                    const runs = [];
+                    const newOffsets = new Float64Array(n);
+                    let written = sampleSizes[0];
+                    newOffsets[0] = mdatDataOffset;
+                    let curRunStart = srcOffsets[0];
+                    let curRunEnd = curRunStart + sampleSizes[0];
+                    for (let i = 1; i < n; i++) {
+                        newOffsets[i] = mdatDataOffset + written;
+                        written += sampleSizes[i];
+                        const so = srcOffsets[i], se = so + sampleSizes[i];
+                        if (so === curRunEnd) {
+                            curRunEnd = se;
+                        } else {
+                            runs.push({ start: curRunStart, end: curRunEnd });
+                            curRunStart = so;
+                            curRunEnd = se;
+                        }
+                    }
+                    runs.push({ start: curRunStart, end: curRunEnd });
+
+                    // ZERO-COPY file.slice() when <= 2500 runs; else 8 MB streaming Blob chunks (constant ~16 MB V8 RAM!)
+                    const mdatParts = [];
+                    if (runs.length <= 2500) {
+                        for (let r = 0; r < runs.length; r++) {
+                            mdatParts.push(file.slice(runs[r].start, runs[r].end));
+                        }
+                    } else {
+                        const OUT_CAP = 8 * 1024 * 1024;
+                        const outBuf = new Uint8Array(OUT_CAP);
+                        let outPos = 0;
+                        const flushOut = () => {
+                            if (outPos > 0) {
+                                mdatParts.push(new Blob([outBuf.subarray(0, outPos)]));
+                                outPos = 0;
+                            }
+                        };
+                        let rIdx = 0, copiedBytes = 0, lastPct = 20;
+                        while (rIdx < runs.length) {
+                            const winStart = runs[rIdx].start;
+                            let winEnd = runs[rIdx].end;
+                            let endRunIdx = rIdx + 1;
+                            while (endRunIdx < runs.length && (runs[endRunIdx].end - winStart) <= 8 * 1024 * 1024) {
+                                winEnd = runs[endRunIdx].end;
+                                endRunIdx++;
+                            }
+                            const winBuf = new Uint8Array(await file.slice(winStart, winEnd).arrayBuffer());
+                            for (let k = rIdx; k < endRunIdx; k++) {
+                                const relStart = runs[k].start - winStart;
+                                const rLen = runs[k].end - runs[k].start;
+                                if (rLen > OUT_CAP) {
+                                    flushOut();
+                                    mdatParts.push(new Blob([winBuf.subarray(relStart, relStart + rLen)]));
+                                } else {
+                                    if (outPos + rLen > OUT_CAP) flushOut();
+                                    outBuf.set(winBuf.subarray(relStart, relStart + rLen), outPos);
+                                    outPos += rLen;
+                                }
+                                copiedBytes += rLen;
+                            }
+                            rIdx = endRunIdx;
+                            const pct = 20 + Math.floor((copiedBytes / totalPayload) * 70);
+                            if (pct >= lastPct + 3) {
+                                lastPct = pct;
+                                postProgress('Depurando pista de video MP4...', \`Copiando \${(copiedBytes / 1048576).toFixed(0)} MB / \${(totalPayload / 1048576).toFixed(0)} MB\`, pct);
+                            }
+                        }
+                        flushOut();
+                    }
+
+                    let totalDur = 0;
+                    for (let i = 0; i < sttsEntries.length; i++) totalDur += sttsEntries[i].count * (sttsEntries[i].delta || Math.round(timescale / 25));
+                    if (totalDur <= 0) totalDur = mdhdDur || Math.round(n * timescale / 25);
+
+                    const mvhdP = new Uint8Array(100);
+                    const mvhdV = new DataView(mvhdP.buffer);
+                    mvhdV.setUint32(12, timescale, false); mvhdV.setUint32(16, totalDur >>> 0, false);
+                    mvhdV.setUint32(20, 0x00010000, false); mvhdV.setUint16(24, 0x0100, false);
+                    mvhdV.setUint32(36, 0x00010000, false); mvhdV.setUint32(52, 0x00010000, false);
+                    mvhdV.setUint32(68, 0x40000000, false); mvhdV.setUint32(96, 2, false);
+
+                    const tkhdP = new Uint8Array(84);
+                    const tkhdV = new DataView(tkhdP.buffer);
+                    tkhdV.setUint32(0, 0x00000003, false); tkhdV.setUint32(12, 1, false); tkhdV.setUint32(20, totalDur >>> 0, false);
+                    tkhdV.setUint32(40, 0x00010000, false); tkhdV.setUint32(56, 0x00010000, false); tkhdV.setUint32(72, 0x40000000, false);
+                    tkhdV.setUint32(76, w << 16, false); tkhdV.setUint32(80, h << 16, false);
+
+                    const mdhdP = new Uint8Array(24);
+                    const mdhdV = new DataView(mdhdP.buffer);
+                    mdhdV.setUint32(12, timescale, false); mdhdV.setUint32(16, totalDur >>> 0, false); mdhdV.setUint16(20, 0x55C4, false);
+
+                    const sttsUse = sttsEntries.length > 0 ? sttsEntries : [{ count: n, delta: Math.max(1, Math.round(timescale / 25)) }];
+                    const sttsB = new Uint8Array(sttsUse.length * 8);
+                    const sttsV = new DataView(sttsB.buffer);
+                    for (let i = 0; i < sttsUse.length; i++) {
+                        sttsV.setUint32(i * 8, sttsUse[i].count, false);
+                        sttsV.setUint32(i * 8 + 4, sttsUse[i].delta || Math.round(timescale / 25), false);
+                    }
+                    let cttsBox = null;
+                    if (cttsEntries.length > 0) {
+                        const neg = cttsEntries.some(e => e.offset < 0);
+                        const cb = new Uint8Array(cttsEntries.length * 8);
+                        const cv = new DataView(cb.buffer);
+                        for (let i = 0; i < cttsEntries.length; i++) {
+                            cv.setUint32(i * 8, cttsEntries[i].count, false);
+                            if (neg) cv.setInt32(i * 8 + 4, cttsEntries[i].offset, false);
+                            else cv.setUint32(i * 8 + 4, cttsEntries[i].offset >>> 0, false);
+                        }
+                        cttsBox = makeBox('ctts', u32(neg ? 0x01000000 : 0), u32(cttsEntries.length), cb);
+                    }
+                    if (!hasStss || syncSamples.length === 0) syncSamples = [1];
+                    const stssB = new Uint8Array(syncSamples.length * 4);
+                    const stssV = new DataView(stssB.buffer);
+                    for (let i = 0; i < syncSamples.length; i++) stssV.setUint32(i * 4, syncSamples[i], false);
+
+                    const stszB = new Uint8Array(n * 4);
+                    const stszV = new DataView(stszB.buffer);
+                    for (let i = 0; i < n; i++) stszV.setUint32(i * 4, sampleSizes[i], false);
+
+                    let offsetBox;
+                    if (use64) {
+                        const coB = new Uint8Array(n * 8);
+                        const coV = new DataView(coB.buffer);
                         for (let i = 0; i < n; i++) {
-                            const sz = sampleSizes[i];
-                            const srcOff = srcOffsets[i];
-                            newOffsets[i] = mdatDataOffset + written;
-                            if (curPos + sz > curBuf.length) {
-                                if (curPos > 0) mdatChunks.push(curBuf.subarray(0, curPos));
-                                curBuf = new Uint8Array(Math.max(sz, Math.min(CHUNK_CAP, totalPayload - written)));
-                                curPos = 0;
-                            }
-                            if (srcOff + sz <= len) {
-                                curBuf.set(bytes.subarray(srcOff, srcOff + sz), curPos);
-                            }
-                            curPos += sz;
-                            written += sz;
+                            coV.setUint32(i * 8, Math.floor(newOffsets[i] / 0x100000000) >>> 0, false);
+                            coV.setUint32(i * 8 + 4, newOffsets[i] >>> 0, false);
                         }
-                        if (curPos > 0) mdatChunks.push(curBuf.subarray(0, curPos));
+                        offsetBox = makeBox('co64', u32(0), u32(n), coB);
+                    } else {
+                        const coB = new Uint8Array(n * 4);
+                        const coV = new DataView(coB.buffer);
+                        for (let i = 0; i < n; i++) coV.setUint32(i * 4, newOffsets[i] >>> 0, false);
+                        offsetBox = makeBox('stco', u32(0), u32(n), coB);
+                    }
 
-                        let totalDur = 0;
-                        for (let i = 0; i < sttsEntries.length; i++) totalDur += sttsEntries[i].count * (sttsEntries[i].delta || Math.round(timescale / 25));
-                        if (totalDur <= 0) totalDur = mdhdDur || Math.round(n * timescale / 25);
-
-                        const mvhdP = new Uint8Array(100);
-                        const mvhdV = new DataView(mvhdP.buffer);
-                        mvhdV.setUint32(12, timescale, false); mvhdV.setUint32(16, totalDur >>> 0, false);
-                        mvhdV.setUint32(20, 0x00010000, false); mvhdV.setUint16(24, 0x0100, false);
-                        mvhdV.setUint32(36, 0x00010000, false); mvhdV.setUint32(52, 0x00010000, false);
-                        mvhdV.setUint32(68, 0x40000000, false); mvhdV.setUint32(96, 2, false);
-
-                        const tkhdP = new Uint8Array(84);
-                        const tkhdV = new DataView(tkhdP.buffer);
-                        tkhdV.setUint32(0, 0x00000003, false); tkhdV.setUint32(12, 1, false); tkhdV.setUint32(20, totalDur >>> 0, false);
-                        tkhdV.setUint32(40, 0x00010000, false); tkhdV.setUint32(56, 0x00010000, false); tkhdV.setUint32(72, 0x40000000, false);
-                        tkhdV.setUint32(76, w << 16, false); tkhdV.setUint32(80, h << 16, false);
-
-                        const mdhdP = new Uint8Array(24);
-                        const mdhdV = new DataView(mdhdP.buffer);
-                        mdhdV.setUint32(12, timescale, false); mdhdV.setUint32(16, totalDur >>> 0, false); mdhdV.setUint16(20, 0x55C4, false);
-
-                        const sttsUse = sttsEntries.length > 0 ? sttsEntries : [{ count: n, delta: Math.max(1, Math.round(timescale / 25)) }];
-                        const sttsB = new Uint8Array(sttsUse.length * 8);
-                        const sttsV = new DataView(sttsB.buffer);
-                        for (let i = 0; i < sttsUse.length; i++) {
-                            sttsV.setUint32(i * 8, sttsUse[i].count, false);
-                            sttsV.setUint32(i * 8 + 4, sttsUse[i].delta || Math.round(timescale / 25), false);
-                        }
-                        let cttsBox = null;
-                        if (cttsEntries.length > 0) {
-                            const neg = cttsEntries.some(e => e.offset < 0);
-                            const cb = new Uint8Array(cttsEntries.length * 8);
-                            const cv = new DataView(cb.buffer);
-                            for (let i = 0; i < cttsEntries.length; i++) {
-                                cv.setUint32(i * 8, cttsEntries[i].count, false);
-                                if (neg) cv.setInt32(i * 8 + 4, cttsEntries[i].offset, false);
-                                else cv.setUint32(i * 8 + 4, cttsEntries[i].offset >>> 0, false);
-                            }
-                            cttsBox = makeBox('ctts', u32(neg ? 0x01000000 : 0), u32(cttsEntries.length), cb);
-                        }
-                        if (!hasStss || syncSamples.length === 0) syncSamples = [1];
-                        const stssB = new Uint8Array(syncSamples.length * 4);
-                        const stssV = new DataView(stssB.buffer);
-                        for (let i = 0; i < syncSamples.length; i++) stssV.setUint32(i * 4, syncSamples[i], false);
-
-                        const stszB = new Uint8Array(n * 4);
-                        const stszV = new DataView(stszB.buffer);
-                        for (let i = 0; i < n; i++) stszV.setUint32(i * 4, sampleSizes[i], false);
-
-                        let offsetBox;
-                        if (use64) {
-                            const coB = new Uint8Array(n * 8);
-                            const coV = new DataView(coB.buffer);
-                            for (let i = 0; i < n; i++) {
-                                coV.setUint32(i * 8, Math.floor(newOffsets[i] / 0x100000000) >>> 0, false);
-                                coV.setUint32(i * 8 + 4, newOffsets[i] >>> 0, false);
-                            }
-                            offsetBox = makeBox('co64', u32(0), u32(n), coB);
-                        } else {
-                            const coB = new Uint8Array(n * 4);
-                            const coV = new DataView(coB.buffer);
-                            for (let i = 0; i < n; i++) coV.setUint32(i * 4, newOffsets[i] >>> 0, false);
-                            offsetBox = makeBox('stco', u32(0), u32(n), coB);
-                        }
-
-                        const stblKids = [
-                            makeBox('stsd', u32(0), u32(1), rawStsdEntry),
-                            makeBox('stts', u32(0), u32(sttsUse.length), sttsB)
-                        ];
-                        if (cttsBox) stblKids.push(cttsBox);
-                        stblKids.push(
-                            makeBox('stss', u32(0), u32(syncSamples.length), stssB),
-                            makeBox('stsc', u32(0), u32(1), u32(1), u32(1), u32(1)),
-                            makeBox('stsz', u32(0), u32(0), u32(n), stszB),
-                            offsetBox
-                        );
-                        const moov = makeBox(
-                            'moov',
-                            makeBox('mvhd', mvhdP),
-                            makeBox('trak',
-                                makeBox('tkhd', tkhdP),
-                                makeBox('mdia',
-                                    makeBox('mdhd', mdhdP),
-                                    makeBox('hdlr', u32(0), u32(0), enc.encode('vide'), new Uint8Array(12), enc.encode('ForensicCleanVideo\\0')),
-                                    makeBox('minf',
-                                        makeBox('vmhd', u32(0x00000001), new Uint8Array(8)),
-                                        makeBox('dinf', makeBox('dref', u32(0), u32(1), makeBox('url ', u32(0x00000001)))),
-                                        makeBox('stbl', ...stblKids)
-                                    )
+                    const stblKids = [
+                        makeBox('stsd', u32(0), u32(1), rawStsdEntry),
+                        makeBox('stts', u32(0), u32(sttsUse.length), sttsB)
+                    ];
+                    if (cttsBox) stblKids.push(cttsBox);
+                    stblKids.push(
+                        makeBox('stss', u32(0), u32(syncSamples.length), stssB),
+                        makeBox('stsc', u32(0), u32(1), u32(1), u32(1), u32(1)),
+                        makeBox('stsz', u32(0), u32(0), u32(n), stszB),
+                        offsetBox
+                    );
+                    const moov = makeBox(
+                        'moov',
+                        makeBox('mvhd', mvhdP),
+                        makeBox('trak',
+                            makeBox('tkhd', tkhdP),
+                            makeBox('mdia',
+                                makeBox('mdhd', mdhdP),
+                                makeBox('hdlr', u32(0), u32(0), enc.encode('vide'), new Uint8Array(12), enc.encode('ForensicCleanVideo\\0')),
+                                makeBox('minf',
+                                    makeBox('vmhd', u32(0x00000001), new Uint8Array(8)),
+                                    makeBox('dinf', makeBox('dref', u32(0), u32(1), makeBox('url ', u32(0x00000001)))),
+                                    makeBox('stbl', ...stblKids)
                                 )
                             )
-                        );
-                        const fps = totalDur > 0 ? +(n / (totalDur / timescale)).toFixed(3) : 25;
-                        best = { blob: new Blob([ftyp, mdatHdr, ...mdatChunks, moov], { type: 'video/mp4' }), codec: isHevc ? 'hevc' : 'h264', fps, width: w, height: h };
-                    });
-                    return best;
+                        )
+                    );
+                    const fps = totalDur > 0 ? +(n / (totalDur / timescale)).toFixed(3) : 25;
+                    return {
+                        blob: new Blob([ftyp, mdatHdr, ...mdatParts, moov], { type: 'video/mp4' }),
+                        codec: isHevc ? 'hevc' : 'h264',
+                        fps: snapToStandardCctvFps(fps) || fps,
+                        width: w,
+                        height: h
+                    };
                 }
 
                 function buildSampleDeltas90kHz(sampleEpochs, sampleCount, fallbackFps, forceUniformFps) {
@@ -6105,25 +6274,912 @@
                     };
                 }
 
+                /**
+                 * Constant-Memory (~24 MB V8 Heap) Streaming Annex-B -> MP4 Builder
+                 * Reuses a single 8 MB Uint8Array output buffer and flushes completed chunks directly to Blink Blob storage.
+                 * Handles multi-GB files without ever exceeding V8 memory limits or crashing Chrome!
+                 */
+                function createStreamingAnnexBBuilder(targetCodec, opts) {
+                    const isHevc = (targetCodec === 'hevc');
+                    const OUT_CHUNK_CAP = 8 * 1024 * 1024;
+                    const MAX_NAL_TAIL = 8 * 1024 * 1024;
+
+                    let vps = null, sps = null, pps = null;
+                    let fCap = 2048;
+                    let sampleSizes = new Uint32Array(fCap);
+                    let sampleKey = new Uint8Array(fCap);
+                    let sampleEpoch = new Int32Array(fCap);
+                    let frameCount = 0;
+
+                    const mdatBlobs = [];
+                    const outBuf = new Uint8Array(OUT_CHUNK_CAP);
+                    const outView = new DataView(outBuf.buffer);
+                    let outPos = 0;
+                    let totalMdatPayload = 0;
+
+                    let curFrameSize = 0;
+                    let curIsKey = false, hasVcl = false, pendingKey = false, seenFirstKey = false;
+                    let curEpoch = 0;
+                    let preKeyNals = [];
+
+                    let tail = new Uint8Array(0);
+                    let tailEpoch = 0;
+                    let hasStartedStream = false;
+
+                    const flushOutBuf = () => {
+                        if (outPos > 0) {
+                            mdatBlobs.push(new Blob([outBuf.subarray(0, outPos)]));
+                            outPos = 0;
+                        }
+                    };
+
+                    const writeNalDirect = (buf, s, e) => {
+                        const nl = e - s;
+                        if (nl <= 0) return;
+                        if (nl + 4 > OUT_CHUNK_CAP) {
+                            flushOutBuf();
+                            mdatBlobs.push(new Blob([u32(nl), buf.subarray(s, e)]));
+                        } else {
+                            if (outPos + 4 + nl > OUT_CHUNK_CAP) flushOutBuf();
+                            outView.setUint32(outPos, nl, false);
+                            outBuf.set(buf.subarray(s, e), outPos + 4);
+                            outPos += 4 + nl;
+                        }
+                        totalMdatPayload += 4 + nl;
+                    };
+
+                    const pushFrameMeta = (size, isKey, epoch) => {
+                        if (frameCount >= fCap) {
+                            fCap *= 2;
+                            const a1 = new Uint32Array(fCap); a1.set(sampleSizes); sampleSizes = a1;
+                            const a2 = new Uint8Array(fCap); a2.set(sampleKey); sampleKey = a2;
+                            const a3 = new Int32Array(fCap); a3.set(sampleEpoch); sampleEpoch = a3;
+                        }
+                        sampleSizes[frameCount] = size;
+                        sampleKey[frameCount] = isKey ? 1 : 0;
+                        sampleEpoch[frameCount] = epoch || 0;
+                        frameCount++;
+                    };
+
+                    const flushFrame = () => {
+                        if (!hasVcl || curFrameSize === 0) {
+                            curFrameSize = 0; curIsKey = false; hasVcl = false; preKeyNals = [];
+                            return;
+                        }
+                        if (!seenFirstKey) {
+                            if (curIsKey) {
+                                seenFirstKey = true;
+                                for (let k = 0; k < preKeyNals.length; k++) {
+                                    writeNalDirect(preKeyNals[k], 0, preKeyNals[k].length);
+                                }
+                                preKeyNals = [];
+                            } else {
+                                preKeyNals = [];
+                                curFrameSize = 0; curIsKey = false; hasVcl = false;
+                                return;
+                            }
+                        }
+                        pushFrameMeta(curFrameSize, curIsKey, curEpoch);
+                        curFrameSize = 0;
+                        curIsKey = false;
+                        hasVcl = false;
+                    };
+
+                    const appendVclNal = (buf, s, e) => {
+                        const nl = e - s;
+                        if (nl <= 0) return;
+                        curFrameSize += 4 + nl;
+                        if (seenFirstKey) {
+                            writeNalDirect(buf, s, e);
+                        } else {
+                            preKeyNals.push(buf.slice(s, e));
+                        }
+                    };
+
+                    const processNal = (buf, s, e, epoch) => {
+                        if (e - s < 2) return;
+                        const b0 = buf[s];
+                        if ((b0 & 0x80) !== 0) return;
+
+                        if (!isHevc) {
+                            const nalType = b0 & 0x1F;
+                            if (nalType === 7) {
+                                if (!sps && (e - s) >= 4) sps = buf.slice(s, e);
+                                if (hasVcl) flushFrame();
+                                pendingKey = true;
+                            } else if (nalType === 8) {
+                                if (!pps && (e - s) >= 2) pps = buf.slice(s, e);
+                                if (hasVcl) flushFrame();
+                            } else if (nalType === 6 || nalType === 9) {
+                                if (hasVcl) flushFrame();
+                            } else if (nalType >= 1 && nalType <= 5) {
+                                const isFirstSlice = (buf[s + 1] & 0x80) !== 0;
+                                if (isFirstSlice && hasVcl) flushFrame();
+                                if (!hasVcl) curEpoch = epoch;
+                                hasVcl = true;
+                                appendVclNal(buf, s, e);
+                                if (nalType === 5 || pendingKey) { curIsKey = true; pendingKey = false; }
+                            }
+                        } else {
+                            if (e - s < 3) return;
+                            const nalType = (b0 >> 1) & 0x3F;
+                            if (nalType === 32) {
+                                if (!vps && (e - s) >= 6) vps = buf.slice(s, e);
+                                if (hasVcl) flushFrame();
+                                pendingKey = true;
+                            } else if (nalType === 33) {
+                                if (!sps && (e - s) >= 8) sps = buf.slice(s, e);
+                                if (hasVcl) flushFrame();
+                                pendingKey = true;
+                            } else if (nalType === 34) {
+                                if (!pps && (e - s) >= 4) pps = buf.slice(s, e);
+                                if (hasVcl) flushFrame();
+                            } else if (nalType === 35 || nalType === 39 || nalType === 40) {
+                                if (hasVcl) flushFrame();
+                            } else if (nalType <= 21) {
+                                const isFirstSlice = (buf[s + 2] & 0x80) !== 0;
+                                if (isFirstSlice && hasVcl) flushFrame();
+                                if (!hasVcl) curEpoch = epoch;
+                                hasVcl = true;
+                                appendVclNal(buf, s, e);
+                                if ((nalType >= 16 && nalType <= 21) || pendingKey) { curIsKey = true; pendingKey = false; }
+                            }
+                        }
+                    };
+
+                    const feed = (chunk, epoch = 0) => {
+                        if (!chunk || chunk.length === 0) return;
+                        const tailLen = tail.length;
+                        let work;
+                        if (tailLen > 0) {
+                            work = new Uint8Array(tailLen + chunk.length);
+                            work.set(tail, 0);
+                            work.set(chunk, tailLen);
+                        } else {
+                            work = chunk;
+                        }
+                        const wLen = work.length;
+                        let prevNalStart = -1;
+                        let lastScPos = -1;
+                        let i = 0;
+
+                        while (i + 3 < wLen) {
+                            const b2 = work[i + 2];
+                            if (b2 > 1) { i += 3; continue; }
+                            if (b2 === 1 && work[i] === 0 && work[i + 1] === 0) {
+                                const scPos = (i > 0 && work[i - 1] === 0) ? (i - 1) : i;
+                                if (prevNalStart !== -1 && scPos > prevNalStart) {
+                                    processNal(work, prevNalStart, scPos, prevNalStart < tailLen ? tailEpoch : epoch);
+                                }
+                                hasStartedStream = true;
+                                lastScPos = scPos;
+                                prevNalStart = i + 3;
+                                i += 3;
+                                continue;
+                            }
+                            i++;
+                        }
+
+                        if (lastScPos !== -1) {
+                            const remLen = wLen - lastScPos;
+                            if (remLen > MAX_NAL_TAIL) {
+                                tail = work.slice(wLen - 4);
+                                tailEpoch = epoch;
+                            } else {
+                                tail = work.slice(lastScPos);
+                                tailEpoch = (lastScPos < tailLen) ? tailEpoch : epoch;
+                            }
+                        } else if (hasStartedStream && wLen <= MAX_NAL_TAIL) {
+                            tail = (tailLen > 0) ? work : work.slice();
+                        } else {
+                            const keep = Math.min(4, wLen);
+                            tail = work.slice(wLen - keep);
+                            tailEpoch = epoch;
+                        }
+                    };
+
+                    const finish = (extraMeta = {}) => {
+                        if (tail.length >= 4) {
+                            let nalStart = -1;
+                            if (tail[0] === 0 && tail[1] === 0 && tail[2] === 1) nalStart = 3;
+                            else if (tail[0] === 0 && tail[1] === 0 && tail[2] === 0 && tail[3] === 1) nalStart = 4;
+                            if (nalStart !== -1 && tail.length > nalStart) {
+                                processNal(tail, nalStart, tail.length, tailEpoch);
+                            }
+                        }
+                        tail = new Uint8Array(0);
+                        flushFrame();
+                        flushOutBuf();
+
+                        if (isHevc) {
+                            if (!vps || !sps || !pps || frameCount === 0) return null;
+                        } else {
+                            if (!sps || !pps || frameCount === 0) return null;
+                        }
+
+                        postProgress('Finalizando índice MP4...', \`Empaquetando \${frameCount.toLocaleString('es-MX')} fotogramas (\${isHevc ? 'H.265/HEVC' : 'H.264/AVC'})\`, 95);
+
+                        let width = extraMeta.width || opts.width || 0;
+                        let height = extraMeta.height || opts.height || 0;
+                        let h264SpsInfo = null, hevcSpsInfo = null;
+                        if (!isHevc) {
+                            h264SpsInfo = parseH264SpsInfo(sps);
+                            if (h264SpsInfo) { width = h264SpsInfo.width; height = h264SpsInfo.height; }
+                        } else {
+                            hevcSpsInfo = parseHEVCSpsInfo(sps);
+                            if (hevcSpsInfo && hevcSpsInfo.width && hevcSpsInfo.height) { width = hevcSpsInfo.width; height = hevcSpsInfo.height; }
+                        }
+                        if (!width || !height) { width = 1920; height = 1080; }
+
+                        let detectedFps = extraMeta.detectedFps || opts.detectedFps || null;
+                        const durationSpanSec = extraMeta.durationSpanSec || opts.durationSpanSec || 0;
+                        const epochSet = new Set();
+                        for (let i = 0; i < frameCount; i++) if (sampleEpoch[i] > 0) epochSet.add(sampleEpoch[i]);
+                        if (!detectedFps && epochSet.size >= 2 && frameCount > 5) {
+                            detectedFps = snapToStandardCctvFps(frameCount / epochSet.size) || +(frameCount / epochSet.size).toFixed(3);
+                        }
+                        if (!detectedFps && durationSpanSec >= 2 && frameCount > 5) {
+                            detectedFps = snapToStandardCctvFps(frameCount / durationSpanSec) || +(frameCount / durationSpanSec).toFixed(3);
+                        }
+                        const useFps = opts.forceUniformFps || detectedFps || (opts.hasDHAV ? 15 : (opts.fallbackFps || 25));
+
+                        const ftyp = makeBox('ftyp', enc.encode('isom'), u32(0x00000200), enc.encode(isHevc ? 'isomiso2hvc1mp41' : 'isomiso2avc1mp41'));
+                        const use64 = (ftyp.byteLength + 16 + totalMdatPayload) > 0xEFFFFFFF;
+                        const mdatHdrSize = use64 ? 16 : 8;
+                        const mdatDataOffset = ftyp.byteLength + mdatHdrSize;
+
+                        const sampleOffsets = new Float64Array(frameCount);
+                        const syncSamples = [];
+                        let curOff = mdatDataOffset;
+                        for (let f = 0; f < frameCount; f++) {
+                            sampleOffsets[f] = curOff;
+                            curOff += sampleSizes[f];
+                            if (sampleKey[f]) syncSamples.push(f + 1);
+                        }
+                        if (syncSamples.length === 0) syncSamples.push(1);
+
+                        const timing = buildSampleDeltas90kHz(sampleEpoch, frameCount, useFps, Boolean(opts.forceUniformFps));
+                        const timescale = timing.timescale, totalDuration = timing.totalDuration;
+
+                        const runs = [];
+                        let cDel = timing.deltas[0], cCnt = 1;
+                        for (let i = 1; i < frameCount; i++) {
+                            if (timing.deltas[i] === cDel) cCnt++;
+                            else { runs.push({ count: cCnt, delta: cDel }); cDel = timing.deltas[i]; cCnt = 1; }
+                        }
+                        runs.push({ count: cCnt, delta: cDel });
+                        const sttsB = new Uint8Array(runs.length * 8);
+                        const sttsV = new DataView(sttsB.buffer);
+                        for (let i = 0; i < runs.length; i++) { sttsV.setUint32(i * 8, runs[i].count, false); sttsV.setUint32(i * 8 + 4, runs[i].delta, false); }
+                        const stts = makeBox('stts', u32(0), u32(runs.length), sttsB);
+
+                        const mvhdP = new Uint8Array(100);
+                        const mvhdV = new DataView(mvhdP.buffer);
+                        mvhdV.setUint32(12, timescale, false); mvhdV.setUint32(16, totalDuration >>> 0, false);
+                        mvhdV.setUint32(20, 0x00010000, false); mvhdV.setUint16(24, 0x0100, false);
+                        mvhdV.setUint32(36, 0x00010000, false); mvhdV.setUint32(52, 0x00010000, false);
+                        mvhdV.setUint32(68, 0x40000000, false); mvhdV.setUint32(96, 2, false);
+
+                        const tkhdP = new Uint8Array(84);
+                        const tkhdV = new DataView(tkhdP.buffer);
+                        tkhdV.setUint32(0, 0x00000003, false); tkhdV.setUint32(12, 1, false); tkhdV.setUint32(20, totalDuration >>> 0, false);
+                        tkhdV.setUint32(40, 0x00010000, false); tkhdV.setUint32(56, 0x00010000, false); tkhdV.setUint32(72, 0x40000000, false);
+                        tkhdV.setUint32(76, width << 16, false); tkhdV.setUint32(80, height << 16, false);
+
+                        const mdhdP = new Uint8Array(24);
+                        const mdhdV = new DataView(mdhdP.buffer);
+                        mdhdV.setUint32(12, timescale, false); mdhdV.setUint32(16, totalDuration >>> 0, false); mdhdV.setUint16(20, 0x55C4, false);
+
+                        let sampleEntry;
+                        if (!isHevc) {
+                            const profIdc = sps[1] || 0x42;
+                            const avcCHead = new Uint8Array([1, profIdc, sps[2] || 0x00, sps[3] || 0x1E, 0xFF, 0xE1]);
+                            const highProfiles = [100, 110, 122, 244];
+                            const avcParts = [avcCHead, u16(sps.byteLength), sps, new Uint8Array([1]), u16(pps.byteLength), pps];
+                            if (highProfiles.includes(profIdc)) {
+                                const cf = h264SpsInfo ? (h264SpsInfo.chromaFormatIdc & 3) : 1;
+                                const bl = h264SpsInfo ? (h264SpsInfo.bitDepthLumaMinus8 & 7) : 0;
+                                const bc = h264SpsInfo ? (h264SpsInfo.bitDepthChromaMinus8 & 7) : 0;
+                                avcParts.push(new Uint8Array([0xFC | cf, 0xF8 | bl, 0xF8 | bc, 0x00]));
+                            }
+                            const avcC = makeBox('avcC', ...avcParts);
+                            const h78 = new Uint8Array(78);
+                            const hv = new DataView(h78.buffer);
+                            hv.setUint16(6, 1, false); hv.setUint16(24, width, false); hv.setUint16(26, height, false);
+                            hv.setUint32(28, 0x00480000, false); hv.setUint32(32, 0x00480000, false);
+                            hv.setUint16(40, 1, false); hv.setUint16(74, 0x0018, false); hv.setInt16(76, -1, false);
+                            sampleEntry = makeBox('avc1', h78, avcC);
+                        } else {
+                            const hvcCHead = new Uint8Array(23);
+                            hvcCHead[0] = 1;
+                            if (hevcSpsInfo && hevcSpsInfo.ptlBytes && hevcSpsInfo.ptlBytes.length === 12) {
+                                hvcCHead.set(hevcSpsInfo.ptlBytes, 1);
+                            } else {
+                                hvcCHead[1] = 0x01; hvcCHead[2] = 0x60; hvcCHead[6] = 0xB0; hvcCHead[12] = 0x78;
+                            }
+                            hvcCHead[13] = 0xF0; hvcCHead[15] = 0xFC;
+                            hvcCHead[16] = 0xFC | ((hevcSpsInfo && typeof hevcSpsInfo.chromaFormatIdc === 'number') ? (hevcSpsInfo.chromaFormatIdc & 3) : 1);
+                            hvcCHead[17] = 0xF8; hvcCHead[18] = 0xF8; hvcCHead[21] = 0x03; hvcCHead[22] = 0x03;
+                            const hvcC = makeBox('hvcC', hvcCHead,
+                                new Uint8Array([0xA0, 0x00, 0x01]), u16(vps.byteLength), vps,
+                                new Uint8Array([0xA1, 0x00, 0x01]), u16(sps.byteLength), sps,
+                                new Uint8Array([0xA2, 0x00, 0x01]), u16(pps.byteLength), pps
+                            );
+                            const h78 = new Uint8Array(78);
+                            const hv = new DataView(h78.buffer);
+                            hv.setUint16(6, 1, false); hv.setUint16(24, width, false); hv.setUint16(26, height, false);
+                            hv.setUint32(28, 0x00480000, false); hv.setUint32(32, 0x00480000, false);
+                            hv.setUint16(40, 1, false); hv.setUint16(74, 0x0018, false); hv.setInt16(76, -1, false);
+                            sampleEntry = makeBox('hvc1', h78, hvcC);
+                        }
+
+                        const stssB = new Uint8Array(syncSamples.length * 4);
+                        const stssV = new DataView(stssB.buffer);
+                        for (let i = 0; i < syncSamples.length; i++) stssV.setUint32(i * 4, syncSamples[i], false);
+                        const stszB = new Uint8Array(frameCount * 4);
+                        const stszV = new DataView(stszB.buffer);
+                        for (let i = 0; i < frameCount; i++) stszV.setUint32(i * 4, sampleSizes[i], false);
+
+                        let offsetBox;
+                        if (use64) {
+                            const coB = new Uint8Array(frameCount * 8);
+                            const coV = new DataView(coB.buffer);
+                            for (let i = 0; i < frameCount; i++) {
+                                coV.setUint32(i * 8, Math.floor(sampleOffsets[i] / 0x100000000) >>> 0, false);
+                                coV.setUint32(i * 8 + 4, sampleOffsets[i] >>> 0, false);
+                            }
+                            offsetBox = makeBox('co64', u32(0), u32(frameCount), coB);
+                        } else {
+                            const coB = new Uint8Array(frameCount * 4);
+                            const coV = new DataView(coB.buffer);
+                            for (let i = 0; i < frameCount; i++) coV.setUint32(i * 4, sampleOffsets[i] >>> 0, false);
+                            offsetBox = makeBox('stco', u32(0), u32(frameCount), coB);
+                        }
+
+                        const moov = makeBox('moov',
+                            makeBox('mvhd', mvhdP),
+                            makeBox('trak',
+                                makeBox('tkhd', tkhdP),
+                                makeBox('mdia',
+                                    makeBox('mdhd', mdhdP),
+                                    makeBox('hdlr', u32(0), u32(0), enc.encode('vide'), new Uint8Array(12), enc.encode('ForensicVideoHandler\\0')),
+                                    makeBox('minf',
+                                        makeBox('vmhd', u32(0x00000001), new Uint8Array(8)),
+                                        makeBox('dinf', makeBox('dref', u32(0), u32(1), makeBox('url ', u32(0x00000001)))),
+                                        makeBox('stbl',
+                                            makeBox('stsd', u32(0), u32(1), sampleEntry),
+                                            stts,
+                                            makeBox('stss', u32(0), u32(syncSamples.length), stssB),
+                                            makeBox('stsc', u32(0), u32(1), u32(1), u32(1), u32(1)),
+                                            makeBox('stsz', u32(0), u32(0), u32(frameCount), stszB),
+                                            offsetBox
+                                        )
+                                    )
+                                )
+                            )
+                        );
+
+                        const mdatHdr = new Uint8Array(mdatHdrSize);
+                        const mv = new DataView(mdatHdr.buffer);
+                        if (use64) {
+                            mv.setUint32(0, 1, false);
+                            mdatHdr.set(enc.encode('mdat'), 4);
+                            const tot = totalMdatPayload + 16;
+                            mv.setUint32(8, Math.floor(tot / 0x100000000) >>> 0, false);
+                            mv.setUint32(12, tot >>> 0, false);
+                        } else {
+                            mv.setUint32(0, (totalMdatPayload + 8) >>> 0, false);
+                            mdatHdr.set(enc.encode('mdat'), 4);
+                        }
+
+                        return {
+                            blob: new Blob([ftyp, mdatHdr, ...mdatBlobs, moov], { type: 'video/mp4' }),
+                            codec: isHevc ? 'hevc' : 'h264',
+                            fps: useFps,
+                            width,
+                            height,
+                            frameCount
+                        };
+                    };
+
+                    return { feed, finish };
+                }
+
+                // Reusable 4 MB elementary staging buffer to eliminate tiny per-packet allocations
+                function createStageFeeder(builder) {
+                    const CAP = 4 * 1024 * 1024;
+                    const buf = new Uint8Array(CAP);
+                    let pos = 0;
+                    let curEpoch = 0;
+                    const flush = () => {
+                        if (pos > 0) {
+                            builder.feed(buf.subarray(0, pos), curEpoch);
+                            pos = 0;
+                        }
+                    };
+                    const push = (slice, epoch = 0) => {
+                        if (!slice || slice.length === 0) return;
+                        if (pos > 0 && epoch !== curEpoch) flush();
+                        curEpoch = epoch;
+                        if (slice.length > CAP) {
+                            flush();
+                            builder.feed(slice, epoch);
+                            return;
+                        }
+                        if (pos + slice.length > CAP) flush();
+                        buf.set(slice, pos);
+                        pos += slice.length;
+                    };
+                    return { push, flush };
+                }
+
+                // 8 MB Streaming DHAV (.DAV) Demuxer
+                async function streamDHAVToBuilder(file, fileName, builder) {
+                    const READ_SZ = 8 * 1024 * 1024;
+                    const totalSize = file.size;
+                    const feeder = createStageFeeder(builder);
+                    let filePos = 0;
+                    let buf = new Uint8Array(0);
+                    let pos = 0;
+                    let headerTagFps = null, detectedWidth = 0, detectedHeight = 0;
+                    let primaryChannel = null, seenFirstKeyPacket = false;
+                    let firstEpochSec = null, lastEpochSec = null;
+                    let totalExtracted = 0;
+                    let lastPct = 10;
+
+                    const refill = async (minNeeded) => {
+                        if (filePos >= totalSize) return;
+                        const rem = buf.length - pos;
+                        if (rem >= minNeeded) return;
+                        const toRead = Math.min(totalSize - filePos, Math.max(READ_SZ, minNeeded - rem));
+                        const next = new Uint8Array(await file.slice(filePos, filePos + toRead).arrayBuffer());
+                        filePos += toRead;
+                        const merged = new Uint8Array(rem + next.length);
+                        if (rem > 0) merged.set(buf.subarray(pos), 0);
+                        merged.set(next, rem);
+                        buf = merged;
+                        pos = 0;
+                    };
+
+                    await refill(READ_SZ);
+                    while (true) {
+                        if (buf.length - pos < 2 * 1024 * 1024 && filePos < totalSize) {
+                            await refill(READ_SZ);
+                        }
+                        const len = buf.length;
+                        if (pos >= len - 16) break;
+
+                        if (buf[pos] === 0x44 && buf[pos + 1] === 0x48 && buf[pos + 2] === 0x41 && buf[pos + 3] === 0x56) {
+                            const pktType = buf[pos + 4];
+                            const channel = buf[pos + 6];
+                            const pktSize = (buf[pos + 12] | (buf[pos + 13] << 8) | (buf[pos + 14] << 16) | ((buf[pos + 15] << 24) >>> 0)) >>> 0;
+                            if (pktSize >= 32 && pktSize <= 8 * 1024 * 1024 && pos + pktSize > len && filePos < totalSize) {
+                                await refill(pktSize);
+                            }
+                            const curLen = buf.length;
+                            let pktEnd = (pktSize >= 32 && pos + pktSize <= curLen) ? (pos + pktSize) : -1;
+                            if (pktEnd === -1 || !(buf[pktEnd - 8] === 0x64 && buf[pktEnd - 7] === 0x68 && buf[pktEnd - 6] === 0x61 && buf[pktEnd - 5] === 0x76)) {
+                                let scan = pos + 24;
+                                const maxScan = Math.min(curLen - 8, pos + 2 * 1024 * 1024);
+                                while (scan < maxScan) {
+                                    if (buf[scan] === 0x64 && buf[scan + 1] === 0x68 && buf[scan + 2] === 0x61 && buf[scan + 3] === 0x76) {
+                                        pktEnd = scan + 8;
+                                        break;
+                                    }
+                                    scan++;
+                                }
+                                if (pktEnd === -1) { pos += 4; continue; }
+                            }
+
+                            if (pktType === 0xF0 || pktType === 0xF1 || pktType === 0xFD) {
+                                if (pktType === 0xF0 && primaryChannel === null) {
+                                    primaryChannel = channel;
+                                    seenFirstKeyPacket = true;
+                                }
+                                const isSameStream = (primaryChannel === null) || (channel === primaryChannel);
+                                if (isSameStream && (seenFirstKeyPacket || pktType === 0xFD)) {
+                                    const payloadLimit = pktEnd - 8;
+                                    const extLen = buf[pos + 22] || 0;
+                                    const extEnd = Math.min(payloadLimit, pos + 24 + extLen);
+
+                                    let pktEpochSec = 0;
+                                    if (pktType === 0xF0 || pktType === 0xF1) {
+                                        const packedDate = (buf[pos + 16] | (buf[pos + 17] << 8) | (buf[pos + 18] << 16) | ((buf[pos + 19] << 24) >>> 0)) >>> 0;
+                                        const sec = packedDate & 0x3F, min = (packedDate >>> 6) & 0x3F, hr = (packedDate >>> 12) & 0x1F;
+                                        const day = (packedDate >>> 17) & 0x1F, mon = (packedDate >>> 22) & 0x0F, yr = 2000 + ((packedDate >>> 26) & 0x3F);
+                                        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31 && hr <= 23 && min <= 59 && sec <= 59) {
+                                            pktEpochSec = Math.floor(Date.UTC(yr, mon - 1, day, hr, min, sec) / 1000);
+                                            if (firstEpochSec === null) firstEpochSec = pktEpochSec;
+                                            if (pktEpochSec >= firstEpochSec && (lastEpochSec === null || pktEpochSec - lastEpochSec <= 300)) {
+                                                lastEpochSec = pktEpochSec;
+                                            }
+                                        }
+                                    }
+
+                                    if (pktType === 0xF0 && (detectedWidth === 0 || !headerTagFps)) {
+                                        for (let hPos = pos + 24; hPos + 3 < extEnd; hPos++) {
+                                            const tag = buf[hPos];
+                                            if (tag === 0x80 && detectedWidth === 0 && buf[hPos + 1] === 0x00) {
+                                                const w = buf[hPos + 2] * 8, h = buf[hPos + 3] * 8;
+                                                if (w >= 160 && w <= 4096 && h >= 120 && h <= 4096) { detectedWidth = w; detectedHeight = h; }
+                                            } else if (tag === 0x8c && detectedWidth === 0 && hPos + 7 < extEnd) {
+                                                const w = buf[hPos + 2] | (buf[hPos + 3] << 8), h = buf[hPos + 4] | (buf[hPos + 5] << 8);
+                                                if (w >= 160 && w <= 4096 && h >= 120 && h <= 4096) { detectedWidth = w; detectedHeight = h; }
+                                            } else if (tag === 0x81 && !headerTagFps) {
+                                                const cB = buf[hPos + 2], fB = buf[hPos + 3];
+                                                if (cB >= 1 && cB <= 16 && fB >= 4 && fB <= 60) headerTagFps = fB;
+                                            }
+                                        }
+                                    }
+
+                                    const searchStart = (pos + 24 + extLen < payloadLimit) ? (pos + 24 + extLen) : (pos + 24);
+                                    let annexBStart = -1;
+                                    const scanLimit = Math.min(payloadLimit - 3, searchStart + 128);
+                                    for (let s = searchStart; s < scanLimit; s++) {
+                                        if (buf[s] === 0x00 && buf[s + 1] === 0x00 &&
+                                            (buf[s + 2] === 0x01 || (buf[s + 2] === 0x00 && s + 3 < payloadLimit && buf[s + 3] === 0x01))) {
+                                            annexBStart = s;
+                                            break;
+                                        }
+                                    }
+                                    if (annexBStart === -1 && totalExtracted > 0 && searchStart < payloadLimit && (pktType === 0xF0 || pktType === 0xF1)) {
+                                        annexBStart = searchStart;
+                                    }
+                                    if (annexBStart !== -1 && annexBStart < payloadLimit) {
+                                        const slice = buf.subarray(annexBStart, payloadLimit);
+                                        feeder.push(slice, pktEpochSec);
+                                        totalExtracted += slice.length;
+                                    }
+                                }
+                            }
+                            pos = pktEnd;
+                        } else {
+                            pos++;
+                        }
+
+                        const processedBytes = filePos - (buf.length - pos);
+                        const pct = 12 + Math.floor((processedBytes / totalSize) * 80);
+                        if (pct >= lastPct + 3) {
+                            lastPct = pct;
+                            postProgress('Desempaquetando flujo CCTV Dahua (.DAV)...', \`Procesando \${(processedBytes / 1048576).toFixed(0)} MB / \${(totalSize / 1048576).toFixed(0)} MB\`, pct);
+                        }
+                    }
+
+                    feeder.flush();
+                    const filenameSpanSec = parseDurationFromDvrFilename(fileName) || 0;
+                    const wallClockSpanSec = (firstEpochSec !== null && lastEpochSec !== null && lastEpochSec > firstEpochSec) ? (lastEpochSec - firstEpochSec + 1) : 0;
+                    return {
+                        detectedFps: headerTagFps ? (snapToStandardCctvFps(headerTagFps) || headerTagFps) : null,
+                        width: detectedWidth,
+                        height: detectedHeight,
+                        durationSpanSec: wallClockSpanSec || filenameSpanSec || 0
+                    };
+                }
+
+                // 8 MB Streaming MPEG-PS / Hikvision IMKH Demuxer
+                async function streamMPEGPSToBuilder(file, builder) {
+                    const READ_SZ = 8 * 1024 * 1024;
+                    const totalSize = file.size;
+                    const feeder = createStageFeeder(builder);
+                    let filePos = 0;
+                    let buf = new Uint8Array(0);
+                    let pos = 0;
+                    let primaryVideoStreamId = -1;
+                    let firstPts = null, lastPts = null;
+                    let inUnboundedVideoPes = false;
+                    let lastPct = 10;
+
+                    const refill = async () => {
+                        if (filePos >= totalSize) return;
+                        const rem = buf.length - pos;
+                        const toRead = Math.min(totalSize - filePos, READ_SZ);
+                        const next = new Uint8Array(await file.slice(filePos, filePos + toRead).arrayBuffer());
+                        filePos += toRead;
+                        const merged = new Uint8Array(rem + next.length);
+                        if (rem > 0) merged.set(buf.subarray(pos), 0);
+                        merged.set(next, rem);
+                        buf = merged;
+                        pos = 0;
+                    };
+
+                    await refill();
+                    while (true) {
+                        if (buf.length - pos < 131072 && filePos < totalSize) {
+                            await refill();
+                        }
+                        const len = buf.length;
+                        if (pos >= len - 6) break;
+
+                        if (inUnboundedVideoPes) {
+                            let scan = pos;
+                            let foundHeader = false;
+                            while (scan < len - 4) {
+                                if (buf[scan + 2] > 1) { scan += 3; continue; }
+                                if (buf[scan] === 0x00 && buf[scan + 1] === 0x00 && buf[scan + 2] === 0x01) {
+                                    const nc = buf[scan + 3];
+                                    if (nc === 0xBA || nc === 0xBB || nc === 0xBC || nc === 0xBD || nc === 0xBE || nc === 0xBF || (nc >= 0xC0 && nc <= 0xEF)) {
+                                        foundHeader = true;
+                                        break;
+                                    }
+                                }
+                                scan++;
+                            }
+                            if (foundHeader) {
+                                if (scan > pos) feeder.push(buf.subarray(pos, scan), 0);
+                                pos = scan;
+                                inUnboundedVideoPes = false;
+                            } else {
+                                const emitEnd = (filePos < totalSize) ? Math.max(pos, len - 4) : len;
+                                if (emitEnd > pos) feeder.push(buf.subarray(pos, emitEnd), 0);
+                                pos = emitEnd;
+                                if (filePos >= totalSize) break;
+                                continue;
+                            }
+                        }
+
+                        if (buf[pos + 2] > 1) { pos += 3; continue; }
+                        if (buf[pos] !== 0x00 || buf[pos + 1] !== 0x00 || buf[pos + 2] !== 0x01) { pos++; continue; }
+
+                        const code = buf[pos + 3];
+                        if (code === 0xBA) {
+                            if (pos + 14 <= len && (buf[pos + 4] & 0xC0) === 0x40) pos += 14 + (buf[pos + 13] & 0x07);
+                            else pos += 12;
+                        } else if (code === 0xB9) {
+                            pos += 4;
+                        } else if (code === 0xBB || code === 0xBC || code === 0xBD || code === 0xBE || code === 0xBF || (code >= 0xC0 && code <= 0xDF)) {
+                            const pktLen = (buf[pos + 4] << 8) | buf[pos + 5];
+                            pos += (pktLen > 0 && pos + 6 + pktLen <= len) ? (6 + pktLen) : 4;
+                        } else if (code >= 0xE0 && code <= 0xEF) {
+                            const pktLen = (buf[pos + 4] << 8) | buf[pos + 5];
+                            const flags1 = buf[pos + 6], flags2 = buf[pos + 7], hdrDataLen = buf[pos + 8];
+                            let payloadStart;
+                            if ((flags1 & 0xC0) === 0x80) {
+                                if ((flags2 & 0x80) !== 0 && hdrDataLen >= 5 && pos + 14 <= len) {
+                                    const pts = (((buf[pos + 9] & 0x0E) >>> 1) * 0x40000000) +
+                                        ((buf[pos + 10] << 22) | ((buf[pos + 11] & 0xFE) << 14) | (buf[pos + 12] << 7) | (buf[pos + 13] >>> 1));
+                                    if (firstPts === null) firstPts = pts;
+                                    if (pts >= firstPts && (lastPts === null || (pts - lastPts) < 90000 * 300)) lastPts = pts;
+                                }
+                                payloadStart = pos + 9 + hdrDataLen;
+                            } else {
+                                payloadStart = pos + 6;
+                            }
+                            if (primaryVideoStreamId === -1) primaryVideoStreamId = code;
+
+                            if (pktLen > 0) {
+                                const pktEnd = Math.min(len, pos + 6 + pktLen);
+                                if (code === primaryVideoStreamId && payloadStart < pktEnd) {
+                                    feeder.push(buf.subarray(payloadStart, pktEnd), 0);
+                                }
+                                pos = pktEnd;
+                            } else {
+                                pos = Math.min(len, payloadStart);
+                                inUnboundedVideoPes = (code === primaryVideoStreamId);
+                            }
+                        } else {
+                            pos += 3;
+                        }
+
+                        const processedBytes = filePos - (buf.length - pos);
+                        const pct = 12 + Math.floor((processedBytes / totalSize) * 80);
+                        if (pct >= lastPct + 3) {
+                            lastPct = pct;
+                            postProgress('Desempaquetando flujo DVR MPEG-PS / Hikvision...', \`Procesando \${(processedBytes / 1048576).toFixed(0)} MB / \${(totalSize / 1048576).toFixed(0)} MB\`, pct);
+                        }
+                    }
+
+                    feeder.flush();
+                    const durationSpanSec = (firstPts !== null && lastPts !== null && lastPts > firstPts) ? ((lastPts - firstPts) / 90000) : 0;
+                    return { durationSpanSec };
+                }
+
+                // 8 MB Streaming MPEG-TS Demuxer (188 / 192 byte aligned)
+                async function streamMPEGTSToBuilder(file, builder) {
+                    const totalSize = file.size;
+                    const hdrProbe = new Uint8Array(await file.slice(0, Math.min(totalSize, 4096)).arrayBuffer());
+                    let stride = 188, baseOffset = 0;
+                    if (hdrProbe.length > 400 && hdrProbe[0] === 0x47 && hdrProbe[188] === 0x47) { stride = 188; baseOffset = 0; }
+                    else if (hdrProbe.length > 400 && hdrProbe[4] === 0x47 && hdrProbe[196] === 0x47) { stride = 192; baseOffset = 4; }
+
+                    const READ_SZ = stride * 43000;
+                    const feeder = createStageFeeder(builder);
+                    let videoPid = -1;
+                    let filePos = 0;
+                    let lastPct = 10;
+
+                    while (filePos < totalSize) {
+                        const chunk = new Uint8Array(await file.slice(filePos, Math.min(totalSize, filePos + READ_SZ)).arrayBuffer());
+                        const len = chunk.length;
+                        for (let p = 0; p + stride <= len; p += stride) {
+                            const o = p + baseOffset;
+                            if (chunk[o] !== 0x47) continue;
+                            const pusi = (chunk[o + 1] & 0x40) !== 0;
+                            const pid = ((chunk[o + 1] & 0x1F) << 8) | chunk[o + 2];
+                            const afc = (chunk[o + 3] >> 4) & 0x03;
+                            if (afc === 0 || afc === 2) continue;
+                            let pay = o + 4;
+                            if (afc === 3) pay += 1 + chunk[pay];
+                            const end = o + 188;
+                            if (pay >= end) continue;
+                            if (pusi && pay + 9 <= end && chunk[pay] === 0 && chunk[pay + 1] === 0 && chunk[pay + 2] === 1) {
+                                const sid = chunk[pay + 3];
+                                if (sid >= 0xE0 && sid <= 0xEF) {
+                                    if (videoPid === -1) videoPid = pid;
+                                    if (pid === videoPid) {
+                                        const hLen = chunk[pay + 8];
+                                        const es = pay + 9 + hLen;
+                                        if (es < end) feeder.push(chunk.subarray(es, end), 0);
+                                    }
+                                }
+                            } else if (pid === videoPid) {
+                                feeder.push(chunk.subarray(pay, end), 0);
+                            }
+                        }
+                        filePos += len;
+                        const pct = 12 + Math.floor((filePos / totalSize) * 80);
+                        if (pct >= lastPct + 3) {
+                            lastPct = pct;
+                            postProgress('Desempaquetando flujo MPEG-TS...', \`Procesando \${(filePos / 1048576).toFixed(0)} MB / \${(totalSize / 1048576).toFixed(0)} MB\`, pct);
+                        }
+                    }
+                    feeder.flush();
+                    return {};
+                }
+
+                // 8 MB Streaming RIFF AVI Demuxer
+                async function streamAVIToBuilder(file, builder) {
+                    const totalSize = file.size;
+                    const feeder = createStageFeeder(builder);
+                    let detectedFps = null;
+                    let moviStart = -1, moviEnd = totalSize;
+
+                    const hdrBuf = new Uint8Array(await file.slice(0, Math.min(totalSize, 256 * 1024)).arrayBuffer());
+                    const hdrView = new DataView(hdrBuf.buffer);
+                    const read4From = (b, o) => String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]);
+
+                    let scanPos = 12;
+                    while (scanPos + 8 <= totalSize) {
+                        const chBuf = new Uint8Array(await file.slice(scanPos, Math.min(totalSize, scanPos + 12)).arrayBuffer());
+                        if (chBuf.length < 8) break;
+                        const cv = new DataView(chBuf.buffer);
+                        const id = read4From(chBuf, 0);
+                        const sz = cv.getUint32(4, true);
+                        const bodyStart = scanPos + 8;
+                        const bodyEnd = Math.min(totalSize, bodyStart + sz);
+                        if (id === 'LIST' && chBuf.length >= 12) {
+                            const lt = read4From(chBuf, 8);
+                            if (lt === 'hdrl' && bodyEnd <= hdrBuf.length) {
+                                let hp = bodyStart + 4;
+                                while (hp + 8 <= bodyEnd) {
+                                    const hid = read4From(hdrBuf, hp);
+                                    const hsz = hdrView.getUint32(hp + 4, true);
+                                    if (hid === 'avih' && hsz >= 4 && hp + 12 <= bodyEnd) {
+                                        const usPerFrame = hdrView.getUint32(hp + 8, true);
+                                        if (usPerFrame > 1000 && usPerFrame < 1000000) detectedFps = snapToStandardCctvFps(1000000 / usPerFrame);
+                                        break;
+                                    }
+                                    hp += 8 + hsz + (hsz & 1);
+                                }
+                            } else if (lt === 'movi') {
+                                moviStart = bodyStart + 4;
+                                moviEnd = bodyEnd;
+                                break;
+                            }
+                        }
+                        scanPos = bodyEnd + (sz & 1);
+                    }
+
+                    if (moviStart === -1) return { detectedFps };
+
+                    const READ_SZ = 8 * 1024 * 1024;
+                    let filePos = moviStart;
+                    let buf = new Uint8Array(0);
+                    let pos = 0;
+                    let lastPct = 10;
+
+                    const refill = async (minNeeded) => {
+                        if (filePos >= moviEnd) return;
+                        const rem = buf.length - pos;
+                        if (rem >= minNeeded) return;
+                        const toRead = Math.min(moviEnd - filePos, Math.max(READ_SZ, minNeeded - rem));
+                        const next = new Uint8Array(await file.slice(filePos, filePos + toRead).arrayBuffer());
+                        filePos += toRead;
+                        const merged = new Uint8Array(rem + next.length);
+                        if (rem > 0) merged.set(buf.subarray(pos), 0);
+                        merged.set(next, rem);
+                        buf = merged;
+                        pos = 0;
+                    };
+
+                    await refill(READ_SZ);
+                    while (true) {
+                        if (buf.length - pos < 256 * 1024 && filePos < moviEnd) await refill(READ_SZ);
+                        if (pos + 8 > buf.length) break;
+                        const id = read4From(buf, pos);
+                        const sz = (buf[pos + 4] | (buf[pos + 5] << 8) | (buf[pos + 6] << 16) | ((buf[pos + 7] << 24) >>> 0)) >>> 0;
+                        if (id === 'LIST') {
+                            pos += 12;
+                            continue;
+                        }
+                        const isVideo = (id === '00dc' || id === '00db' || id === '01dc' || id === '01db');
+                        const totalChunkAdvance = 8 + sz + (sz & 1);
+                        if (pos + totalChunkAdvance <= buf.length) {
+                            if (isVideo && sz > 0) feeder.push(buf.subarray(pos + 8, pos + 8 + sz), 0);
+                            pos += totalChunkAdvance;
+                        } else if (sz <= 8 * 1024 * 1024 && filePos < moviEnd) {
+                            await refill(totalChunkAdvance);
+                            continue;
+                        } else {
+                            const absStart = (filePos - buf.length) + pos + 8;
+                            const absEnd = Math.min(moviEnd, absStart + sz);
+                            if (isVideo && absEnd > absStart) {
+                                let cp = absStart;
+                                while (cp < absEnd) {
+                                    const sEnd = Math.min(absEnd, cp + READ_SZ);
+                                    const part = new Uint8Array(await file.slice(cp, sEnd).arrayBuffer());
+                                    feeder.push(part, 0);
+                                    cp = sEnd;
+                                }
+                            }
+                            filePos = Math.min(moviEnd, absEnd + (sz & 1));
+                            buf = new Uint8Array(0);
+                            pos = 0;
+                            await refill(READ_SZ);
+                        }
+
+                        const processedBytes = filePos - (buf.length - pos);
+                        const pct = 12 + Math.floor(((processedBytes - moviStart) / Math.max(1, moviEnd - moviStart)) * 80);
+                        if (pct >= lastPct + 3) {
+                            lastPct = pct;
+                            postProgress('Desempaquetando contenedor AVI...', \`Procesando \${(processedBytes / 1048576).toFixed(0)} MB / \${(totalSize / 1048576).toFixed(0)} MB\`, pct);
+                        }
+                    }
+                    feeder.flush();
+                    return { detectedFps };
+                }
+
+                // 8 MB Streaming Raw Annex-B Reader (.264 / .h264 / .265 / .hevc)
+                async function streamRawAnnexBToBuilder(file, builder) {
+                    const READ_SZ = 8 * 1024 * 1024;
+                    const totalSize = file.size;
+                    let filePos = 0;
+                    let lastPct = 10;
+                    while (filePos < totalSize) {
+                        const chunk = new Uint8Array(await file.slice(filePos, Math.min(totalSize, filePos + READ_SZ)).arrayBuffer());
+                        builder.feed(chunk, 0);
+                        filePos += chunk.length;
+                        const pct = 12 + Math.floor((filePos / totalSize) * 80);
+                        if (pct >= lastPct + 3) {
+                            lastPct = pct;
+                            postProgress('Indexando flujo de video elemental...', \`Procesando \${(filePos / 1048576).toFixed(0)} MB / \${(totalSize / 1048576).toFixed(0)} MB\`, pct);
+                        }
+                    }
+                    return {};
+                }
+
                 self.onmessage = async (e) => {
                     try {
                         const { file, isRetryAfterNativeError, fallbackFps, forceUniformFps } = e.data;
                         const fileName = file.name || 'video';
                         const ext = (fileName.split('.').pop() || '').toLowerCase();
+                        const totalSize = file.size;
 
-                        postProgress(\`Leyendo contenedor \${fileName}...\`, 'Cargando flujo binario en segundo plano (sin congelar interfaz)', 15);
-                        const arrayBuf = await file.arrayBuffer();
-                        const bytes = new Uint8Array(arrayBuf);
+                        postProgress(\`Analizando encabezado de \${fileName}...\`, 'Inspección rápida de bajo consumo de memoria (sin congelar navegador)', 8);
 
-                        // Case 1: ISO BMFF / MP4 ('ftyp' at bytes 4..7)
-                        if (bytes.length > 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+                        // Step 1: Tiny 2 MB probe ONLY (NEVER calls file.arrayBuffer() on the full file!)
+                        const probeSize = Math.min(totalSize, 2 * 1024 * 1024);
+                        const probeBytes = new Uint8Array(await file.slice(0, probeSize).arrayBuffer());
+
+                        // Case 1: ISO BMFF / MP4 ('ftyp' at bytes 4..7) -> Zero-Full-Buffer moov-only streaming rebuild
+                        if (probeBytes.length > 12 && probeBytes[4] === 0x66 && probeBytes[5] === 0x74 && probeBytes[6] === 0x79 && probeBytes[7] === 0x70) {
                             if (!isRetryAfterNativeError) {
                                 self.postMessage({ type: 'done', ok: true, blob: file.slice(0, file.size, 'video/mp4'), isRemuxed: false });
                                 return;
                             }
-                            postProgress('Depurando pista de video MP4...', 'Eliminando pistas de audio/metadatos incompatibles del grabador', 55);
-                            const clean = rebuildCleanVideoOnlyMP4(bytes);
+                            postProgress('Depurando pista de video MP4...', 'Eliminando pistas de audio/metadatos incompatibles (modo streaming)', 18);
+                            const clean = await rebuildCleanVideoOnlyMP4Streaming(file);
                             if (clean && clean.blob) {
+                                postProgress('Video reconstruido correctamente', 'Iniciando reproducción forense...', 100);
                                 self.postMessage({ type: 'done', ok: true, blob: clean.blob, codec: clean.codec, fps: clean.fps, width: clean.width, height: clean.height, isRemuxed: true });
                             } else {
                                 self.postMessage({ type: 'done', ok: false });
@@ -6131,61 +7187,81 @@
                             return;
                         }
 
-                        let annexBStream = bytes;
-                        let detectedFps = null, width = 0, height = 0;
-                        let dhavChunkIntervals = [];
-                        let durationSpanSec = parseDurationFromDvrFilename(fileName) || 0;
+                        // Step 2: Identify container & codec from the 2 MB probe
+                        let containerType = 'raw';
+                        let probeAnnexB = probeBytes;
+                        let probeFps = null, probeW = 0, probeH = 0;
 
                         let hasDHAV = (ext === 'dav');
-                        if (!hasDHAV && bytes.length > 64) {
+                        if (!hasDHAV && probeBytes.length > 64) {
                             for (let k = 0; k < 64; k++) {
-                                if (bytes[k] === 0x44 && bytes[k + 1] === 0x48 && bytes[k + 2] === 0x41 && bytes[k + 3] === 0x56) { hasDHAV = true; break; }
+                                if (probeBytes[k] === 0x44 && probeBytes[k + 1] === 0x48 && probeBytes[k + 2] === 0x41 && probeBytes[k + 3] === 0x56) { hasDHAV = true; break; }
                             }
                         }
 
                         if (hasDHAV) {
-                            postProgress('Desempaquetando flujo CCTV Dahua (.DAV)...', 'Sincronizando reloj real del grabador y cuadros completos', 40);
-                            const dRes = extractAnnexBFromDHAV(bytes, fileName);
-                            annexBStream = dRes.data;
-                            if (dRes.fps) detectedFps = dRes.fps;
-                            if (dRes.width) width = dRes.width;
-                            if (dRes.height) height = dRes.height;
-                            if (dRes.durationSpanSec) durationSpanSec = dRes.durationSpanSec;
-                            if (dRes.chunkIntervals) dhavChunkIntervals = dRes.chunkIntervals;
+                            containerType = 'dhav';
+                            const dProbe = extractAnnexBFromDHAV(probeBytes, fileName);
+                            probeAnnexB = dProbe.data;
+                            if (dProbe.fps) probeFps = dProbe.fps;
+                            if (dProbe.width) probeW = dProbe.width;
+                            if (dProbe.height) probeH = dProbe.height;
                         } else {
-                            postProgress('Analizando paquetes del contenedor...', 'Detectando formato MPEG-PS / Hikvision / MPEG-TS / AVI', 35);
-                            const psRes = extractAnnexBFromMPEGPS(bytes);
-                            if (psRes && psRes.data && psRes.data.length > 0) {
-                                postProgress('Desempaquetando flujo DVR MPEG-PS / Hikvision...', 'Extrayendo paquetes PES de video limpios', 55);
-                                annexBStream = psRes.data;
-                                if (psRes.durationSpanSec > 0) durationSpanSec = psRes.durationSpanSec;
+                            const psProbe = extractAnnexBFromMPEGPS(probeBytes);
+                            if (psProbe && psProbe.data && psProbe.data.length > 0) {
+                                containerType = 'mpegps';
+                                probeAnnexB = psProbe.data;
                             } else {
-                                const tsRes = extractAnnexBFromMPEGTS(bytes);
-                                if (tsRes) {
-                                    postProgress('Desempaquetando flujo MPEG-TS...', 'Reconstruyendo paquetes elementales de video', 55);
-                                    annexBStream = tsRes;
+                                const tsProbe = extractAnnexBFromMPEGTS(probeBytes);
+                                if (tsProbe && tsProbe.length > 0) {
+                                    containerType = 'mpegts';
+                                    probeAnnexB = tsProbe;
                                 } else {
-                                    const aviRes = extractAnnexBFromAVI(bytes);
-                                    if (aviRes && aviRes.data && aviRes.data.length > 0) {
-                                        postProgress('Desempaquetando contenedor AVI...', 'Extrayendo flujo de video H.264 / H.265', 55);
-                                        annexBStream = aviRes.data;
-                                        if (aviRes.fps) detectedFps = aviRes.fps;
+                                    const aviProbe = extractAnnexBFromAVI(probeBytes);
+                                    if (aviProbe && aviProbe.data && aviProbe.data.length > 0) {
+                                        containerType = 'avi';
+                                        probeAnnexB = aviProbe.data;
+                                        if (aviProbe.fps) probeFps = aviProbe.fps;
                                     }
                                 }
                             }
                         }
 
-                        postProgress('Detectando códec e indexando fotogramas...', 'Procesamiento rápido en segundo plano (sin congelar ventana)', 68);
-                        const detectedCodec = detectAnnexBCodec(annexBStream);
-                        const buildOpts = { detectedFps, width, height, durationSpanSec, hasDHAV, fallbackFps, forceUniformFps };
+                        let detectedCodec = detectAnnexBCodec(probeAnnexB);
+                        if (detectedCodec === 'auto') {
+                            detectedCodec = (ext === '265' || ext === 'hevc') ? 'hevc' : 'h264';
+                        }
 
-                        let result = null;
-                        if (detectedCodec === 'hevc') {
-                            result = buildMP4FromAnnexBFast(annexBStream, 'hevc', dhavChunkIntervals, buildOpts);
-                            if (!result) result = buildMP4FromAnnexBFast(annexBStream, 'h264', dhavChunkIntervals, buildOpts);
-                        } else {
-                            result = buildMP4FromAnnexBFast(annexBStream, 'h264', dhavChunkIntervals, buildOpts);
-                            if (!result) result = buildMP4FromAnnexBFast(annexBStream, 'hevc', dhavChunkIntervals, buildOpts);
+                        const runStreamingPass = async (codecToUse) => {
+                            const buildOpts = {
+                                detectedFps: probeFps,
+                                width: probeW,
+                                height: probeH,
+                                durationSpanSec: parseDurationFromDvrFilename(fileName) || 0,
+                                hasDHAV: containerType === 'dhav',
+                                fallbackFps,
+                                forceUniformFps
+                            };
+                            const builder = createStreamingAnnexBBuilder(codecToUse, buildOpts);
+                            let streamMeta = {};
+                            if (containerType === 'dhav') {
+                                streamMeta = await streamDHAVToBuilder(file, fileName, builder);
+                            } else if (containerType === 'mpegps') {
+                                streamMeta = await streamMPEGPSToBuilder(file, builder);
+                            } else if (containerType === 'mpegts') {
+                                streamMeta = await streamMPEGTSToBuilder(file, builder);
+                            } else if (containerType === 'avi') {
+                                streamMeta = await streamAVIToBuilder(file, builder);
+                            } else {
+                                streamMeta = await streamRawAnnexBToBuilder(file, builder);
+                            }
+                            return builder.finish(streamMeta);
+                        };
+
+                        let result = await runStreamingPass(detectedCodec);
+                        if (!result && totalSize <= 250 * 1024 * 1024) {
+                            const altCodec = detectedCodec === 'hevc' ? 'h264' : 'hevc';
+                            result = await runStreamingPass(altCodec);
                         }
 
                         if (result && result.blob) {
@@ -6542,24 +7618,44 @@
             els.metaFileName.textContent = file.name;
             els.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
 
-            // Calculate exact MD5 & SHA-256 asynchronously in background Web Worker (0 ms UI freeze)
-            state.currentVideoHashPromise = computeFileSHA256(file, sessionId);
-
             const ext = (file.name.split('.').pop() || '').toLowerCase();
             const sniffed = await sniffContainerHeader(file);
             if (sessionId !== state.loadSessionId) return;
 
-            // Direct non-blocking Worker Remux path for .DAV, raw elementary streams, and disguised DVR containers (e.g. Hikvision IMKH/MPEG-PS/DHAV/AVI named .mp4)
-            if (['dav', '264', 'h264', '265', 'hevc'].includes(ext) || ['dhav', 'mpegps', 'mpegts', 'avi', 'annexb'].includes(sniffed)) {
+            const needsDirectRemux = ['dav', '264', 'h264', '265', 'hevc'].includes(ext)
+                || ['dhav', 'mpegps', 'mpegts', 'avi', 'annexb'].includes(sniffed);
+
+            // Direct non-blocking Worker Remux path for .DAV, raw elementary streams, and disguised DVR containers
+            if (needsDirectRemux) {
                 state.remuxAttempted = true;
+                els.metaFileHash.textContent = 'En espera de decodificación para calcular firmas MD5 y SHA-256...';
+                els.copyHashBtn.classList.add('hidden');
+                let triggerHash = null;
+                state.currentVideoHashPromise = new Promise((resolve) => {
+                    triggerHash = () => {
+                        if (sessionId !== state.loadSessionId) {
+                            resolve({ sha256: 'cancelado', md5: 'cancelado' });
+                            return;
+                        }
+                        computeFileSHA256(file, sessionId).then(resolve);
+                    };
+                });
+
                 const remuxedBlob = await remuxToPlayableMP4(file, { isRetryAfterNativeError: false });
-                if (sessionId !== state.loadSessionId) return;
+                if (sessionId !== state.loadSessionId) {
+                    if (triggerHash) triggerHash();
+                    return;
+                }
+                if (triggerHash) triggerHash();
                 if (remuxedBlob) {
                     state.videoUrl = URL.createObjectURL(remuxedBlob);
                     els.video.src = state.videoUrl;
                     els.video.load();
                     return;
                 }
+            } else {
+                // Calculate exact MD5 & SHA-256 asynchronously in background Web Worker (0 ms UI freeze)
+                state.currentVideoHashPromise = computeFileSHA256(file, sessionId);
             }
 
             // MPEG-TS / FLV Engine via mpegts.js if available for .flv
