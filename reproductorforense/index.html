@@ -1053,7 +1053,7 @@
 
                 <!-- Left: Frame-by-Frame & Play Controls -->
                 <div class="flex items-center gap-1 flex-wrap">
-                    <button id="stepBack10Btn" disabled class="bg-forensic-800 hover:bg-forensic-700 active:scale-95 text-slate-200 border border-forensic-700 px-2 py-1.5 rounded-lg text-xs font-mono transition disabled:opacity-40" title="Retroceder 10 fotogramas (Shift + Flecha Izquierda)">
+                    <button id="stepBack10Btn" disabled class="bg-forensic-800 hover:bg-forensic-700 active:scale-95 text-slate-200 border border-forensic-700 px-2 py-1.5 rounded-lg text-xs font-mono transition disabled:opacity-40" title="Retroceder 10 fotogramas (Flecha Abajo ↓ o Shift + ←)">
                         -10F
                     </button>
                     <button id="stepBack5Btn" disabled class="bg-forensic-800 hover:bg-forensic-700 active:scale-95 text-slate-200 border border-forensic-700 px-2 py-1.5 rounded-lg text-xs font-mono transition disabled:opacity-40" title="Retroceder 5 fotogramas">
@@ -1079,7 +1079,7 @@
                     <button id="stepFwd5Btn" disabled class="bg-forensic-800 hover:bg-forensic-700 active:scale-95 text-slate-200 border border-forensic-700 px-2 py-1.5 rounded-lg text-xs font-mono transition disabled:opacity-40" title="Avanzar 5 fotogramas">
                         +5F
                     </button>
-                    <button id="stepFwd10Btn" disabled class="bg-forensic-800 hover:bg-forensic-700 active:scale-95 text-slate-200 border border-forensic-700 px-2 py-1.5 rounded-lg text-xs font-mono transition disabled:opacity-40" title="Avanzar 10 fotogramas (Shift + Flecha Derecha)">
+                    <button id="stepFwd10Btn" disabled class="bg-forensic-800 hover:bg-forensic-700 active:scale-95 text-slate-200 border border-forensic-700 px-2 py-1.5 rounded-lg text-xs font-mono transition disabled:opacity-40" title="Avanzar 10 fotogramas (Flecha Arriba ↑ o Shift + →)">
                         +10F
                     </button>
                 </div>
@@ -1439,7 +1439,7 @@
                 </div>
                 <div class="flex justify-between items-center py-1 border-b border-forensic-800/60">
                     <span class="text-slate-300">Avanzar / Retroceder 10 Fotogramas</span>
-                    <kbd class="px-2 py-1 bg-forensic-950 border border-forensic-700 rounded font-mono text-cyan-300">Shift + ← / →</kbd>
+                    <kbd class="px-2 py-1 bg-forensic-950 border border-forensic-700 rounded font-mono text-cyan-300">↑ (+10F) / ↓ (-10F)</kbd>
                 </div>
                 <div class="flex justify-between items-center py-1 border-b border-forensic-800/60">
                     <span class="text-slate-300">Restablecer Escala 1:1</span>
@@ -9160,6 +9160,12 @@
             } else if (e.key === 'ArrowLeft' || e.key === ',') {
                 e.preventDefault();
                 stepFrames(e.shiftKey ? -10 : -1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                stepFrames(10);
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                stepFrames(-10);
             } else if (e.key === 'c' || e.key === 'C') {
                 e.preventDefault();
                 captureExactFramePNG(null);
