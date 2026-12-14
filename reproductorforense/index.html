@@ -1637,6 +1637,15 @@
             swPendingSeekTarget: null,
             swSeekToken: 0,
             swAutoChecked: false,
+            swLastKeyFedSampleIdx: -1,
+            swLastKeyFedUs: -1,
+            swLastPaintedTimestampUs: null,
+            autoMutedForHighSpeed: false,
+            userMutedBeforeHighSpeed: false,
+            nativeSpeedWatch: null,
+            nativeFastAssistActive: false,
+            nativeFastSeekPending: false,
+            nativeFastLastWallMs: 0,
             fileName: 'Sin archivo',
             fileSize: 0,
             fileHash: 'N/A',
@@ -2141,8 +2150,15 @@
         }
 
         function pauseActivePlayback() {
+            state.nativeFastAssistActive = false;
+            state.nativeFastSeekPending = false;
+            state.nativeSpeedWatch = null;
             if (state.softwareDecodeActive) {
+                const wasTrickPlay = state.swPlaying && state.playbackSpeed >= 4;
                 state.swPlaying = false;
+                if (wasTrickPlay && state.swLastPaintedTimestampUs !== null && isFinite(state.swLastPaintedTimestampUs)) {
+                    state.swCurrentTime = Math.min(state.duration || 0, Math.max(0, state.swLastPaintedTimestampUs / 1000000));
+                }
                 els.playPauseIcon.className = 'fa-solid fa-play';
                 stopSmoothUILoop();
                 updateTimeAndFrameUI();
@@ -2496,9 +2512,13 @@
                     };
                 }
 
-                // Build presentation-sorted timestamp index for exact frame lookup
+                // Build presentation-sorted timestamp index & keyframe index for instant trick-play (4x–12x)
                 const ptsSortedIndices = Array.from({ length: totalSamples }, (_, idx) => idx)
                     .sort((a, b) => samples[a].timestampUs - samples[b].timestampUs);
+                const keyframeIndices = [];
+                for (let i = 0; i < totalSamples; i++) {
+                    if (samples[i].isKeyframe) keyframeIndices.push(i);
+                }
 
                 const computedDurationSec = curDts > 0
                     ? (curDts / timescale)
@@ -2523,7 +2543,8 @@
                     hasStss,
                     syncSamplesSet,
                     samples,
-                    ptsSortedIndices
+                    ptsSortedIndices,
+                    keyframeIndices
                 };
             });
 
@@ -2836,6 +2857,7 @@
             }
 
             if (bestMatchedFrame) {
+                state.swLastPaintedTimestampUs = bestMatchedFrame.timestamp;
                 drawVideoFrameToSoftwareCanvas(bestMatchedFrame);
                 try { bestMatchedFrame.close(); } catch (_) {}
             }
@@ -2845,24 +2867,56 @@
                 try { if (state.swDecoder.state !== 'closed') state.swDecoder.close(); } catch (_) {}
             }
             state.swFeedIndex = keyIdx;
-            state.swDecoder = createSoftwareVideoDecoderInstance((vFrame) => {
-                if (seekToken !== state.swSeekToken || !state.softwareDecodeActive) {
-                    try { vFrame.close(); } catch (_) {}
-                    return;
-                }
-                if (vFrame.timestamp + 30000 < state.swCurrentTime * 1000000) {
-                    try { vFrame.close(); } catch (_) {}
-                    return;
-                }
-                state.swFrameBuffer.push({ timestampUs: vFrame.timestamp, frame: vFrame });
-                state.swFrameBuffer.sort((a, b) => a.timestampUs - b.timestampUs);
-            });
+            state.swLastKeyFedSampleIdx = -1;
+            state.swLastKeyFedUs = -1;
+            state.swDecoder = createSoftwareVideoDecoderInstance((vFrame) => handleSoftwareDecodedFrame(vFrame, seekToken));
             try {
                 state.swDecoder.configure(buildSoftwareDecoderConfig(track));
                 pumpSoftwareDecoderQueue();
             } catch (_) {
                 // Ignore decoder reconfiguration errors
             }
+        }
+
+        function findKeyframeSampleAtOrBefore(track, targetUs) {
+            const keys = track.keyframeIndices;
+            if (!keys || keys.length === 0) return 0;
+            let lo = 0, hi = keys.length - 1, best = keys[0];
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1;
+                const sIdx = keys[mid];
+                if (track.samples[sIdx].timestampUs <= targetUs) {
+                    best = sIdx;
+                    lo = mid + 1;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            return best;
+        }
+
+        function handleSoftwareDecodedFrame(vFrame, expectedSeekToken) {
+            if (expectedSeekToken !== state.swSeekToken || !state.softwareDecodeActive) {
+                try { vFrame.close(); } catch (_) {}
+                return;
+            }
+            // During high-speed keyframe trick-play (4x–12x), paint decoded keyframes immediately with zero buffering delay
+            if (state.swPlaying && state.playbackSpeed >= 4) {
+                state.swLastPaintedTimestampUs = vFrame.timestamp;
+                drawVideoFrameToSoftwareCanvas(vFrame);
+                try { vFrame.close(); } catch (_) {}
+                if (state.swFrameBuffer.length > 0) {
+                    state.swFrameBuffer.forEach(item => { try { item.frame.close(); } catch (_) {} });
+                    state.swFrameBuffer = [];
+                }
+                return;
+            }
+            if (vFrame.timestamp + 30000 < state.swCurrentTime * 1000000) {
+                try { vFrame.close(); } catch (_) {}
+                return;
+            }
+            state.swFrameBuffer.push({ timestampUs: vFrame.timestamp, frame: vFrame });
+            state.swFrameBuffer.sort((a, b) => a.timestampUs - b.timestampUs);
         }
 
         async function pumpSoftwareDecoderQueue() {
@@ -2877,18 +2931,7 @@
                 while (nextKey < track.samples.length && !track.samples[nextKey].isKeyframe) nextKey++;
                 if (nextKey >= track.samples.length) return;
                 state.swFeedIndex = nextKey;
-                state.swDecoder = createSoftwareVideoDecoderInstance((vFrame) => {
-                    if (seekToken !== state.swSeekToken || !state.softwareDecodeActive) {
-                        try { vFrame.close(); } catch (_) {}
-                        return;
-                    }
-                    if (vFrame.timestamp + 30000 < state.swCurrentTime * 1000000) {
-                        try { vFrame.close(); } catch (_) {}
-                        return;
-                    }
-                    state.swFrameBuffer.push({ timestampUs: vFrame.timestamp, frame: vFrame });
-                    state.swFrameBuffer.sort((a, b) => a.timestampUs - b.timestampUs);
-                });
+                state.swDecoder = createSoftwareVideoDecoderInstance((vFrame) => handleSoftwareDecodedFrame(vFrame, seekToken));
                 try {
                     state.swDecoder.configure(buildSoftwareDecoderConfig(track));
                 } catch (_) {
@@ -2900,6 +2943,48 @@
             if (!decoder || decoder.state !== 'configured') return;
             state._swPumping = true;
             try {
+                const targetUs = state.swCurrentTime * 1000000;
+                const canKeyframeTrickPlay = state.swPlaying && state.playbackSpeed >= 4 && track.keyframeIndices && track.keyframeIndices.length >= 3;
+
+                if (canKeyframeTrickPlay) {
+                    // Ultra-low-latency Keyframe-Only Trick-Play (max ~18 keyframes/sec wall-clock, queue <= 3)
+                    if (decoder.decodeQueueSize < 3) {
+                        const keyIdx = findKeyframeSampleAtOrBefore(track, targetUs);
+                        const s = track.samples[keyIdx];
+                        const minKeyGapUs = Math.floor((state.playbackSpeed / 18) * 1000000);
+                        const shouldFeed = (keyIdx !== state.swLastKeyFedSampleIdx) &&
+                            (state.swLastKeyFedUs < 0 || (s.timestampUs - state.swLastKeyFedUs) >= minKeyGapUs || keyIdx < state.swLastKeyFedSampleIdx);
+                        if (shouldFeed && s) {
+                            state.swLastKeyFedSampleIdx = keyIdx;
+                            state.swLastKeyFedUs = s.timestampUs;
+                            state.swFeedIndex = keyIdx + 1;
+                            const chunkData = await readTrackSampleBytes(track, s.offset, s.size);
+                            if (seekToken === state.swSeekToken && state.swDecoder === decoder && decoder.state === 'configured') {
+                                try {
+                                    decoder.decode(new EncodedVideoChunk({
+                                        type: 'key',
+                                        timestamp: s.timestampUs,
+                                        duration: s.durationUs,
+                                        data: chunkData
+                                    }));
+                                } catch (_) {}
+                            }
+                        }
+                    }
+                    return;
+                }
+
+                // Normal speed (< 4x): if CPU ever falls >0.75s behind target time, jump cleanly to latest keyframe <= targetUs
+                if (state.swPlaying && state.swFeedIndex < track.samples.length && track.keyframeIndices && track.keyframeIndices.length >= 2) {
+                    const nextSample = track.samples[state.swFeedIndex];
+                    if (nextSample && (targetUs - nextSample.timestampUs) > 750000) {
+                        const catchupKey = findKeyframeSampleAtOrBefore(track, targetUs);
+                        if (catchupKey > state.swFeedIndex) {
+                            state.swFeedIndex = catchupKey;
+                        }
+                    }
+                }
+
                 while (
                     seekToken === state.swSeekToken &&
                     state.swTrack === track &&
@@ -8004,6 +8089,7 @@
         function startSmoothUILoop() {
             if (state.rafId) cancelAnimationFrame(state.rafId);
             state.swLastFrameTime = performance.now();
+            state.nativeSpeedWatch = null;
             const loop = (now) => {
                 if (!state.videoLoaded) {
                     state.rafId = null;
@@ -8022,6 +8108,7 @@
                     if (state.swCurrentTime >= state.duration) {
                         state.swCurrentTime = state.duration;
                         state.swPlaying = false;
+                        state.userWantsPlay = false;
                         els.playPauseIcon.className = 'fa-solid fa-play';
                         renderSoftwareFrameAtTime(state.swCurrentTime);
                         updateTimeAndFrameUI();
@@ -8030,17 +8117,20 @@
                     }
 
                     pumpSoftwareDecoderQueue();
-                    const targetUs = state.swCurrentTime * 1000000;
-                    let frameToDraw = null;
-                    while (state.swFrameBuffer.length > 0 && state.swFrameBuffer[0].timestampUs <= targetUs) {
+                    if (state.playbackSpeed < 4) {
+                        const targetUs = state.swCurrentTime * 1000000;
+                        let frameToDraw = null;
+                        while (state.swFrameBuffer.length > 0 && state.swFrameBuffer[0].timestampUs <= targetUs) {
+                            if (frameToDraw) {
+                                try { frameToDraw.close(); } catch (_) {}
+                            }
+                            frameToDraw = state.swFrameBuffer.shift().frame;
+                        }
                         if (frameToDraw) {
+                            state.swLastPaintedTimestampUs = frameToDraw.timestamp;
+                            drawVideoFrameToSoftwareCanvas(frameToDraw);
                             try { frameToDraw.close(); } catch (_) {}
                         }
-                        frameToDraw = state.swFrameBuffer.shift().frame;
-                    }
-                    if (frameToDraw) {
-                        drawVideoFrameToSoftwareCanvas(frameToDraw);
-                        try { frameToDraw.close(); } catch (_) {}
                     }
 
                     updateTimeAndFrameUI();
@@ -8048,7 +8138,94 @@
                     return;
                 }
 
+                // Backpressure-safe native fast-forward assist (used only when native decoder stalls at >=4x and WebCodecs is unavailable)
+                if (state.nativeFastAssistActive) {
+                    if (!state.userWantsPlay) {
+                        state.nativeFastAssistActive = false;
+                        state.rafId = null;
+                        return;
+                    }
+                    const elapsedWallSec = Math.min(0.25, Math.max(0, (now - (state.nativeFastLastWallMs || now)) / 1000));
+                    if (!state.nativeFastSeekPending && elapsedWallSec >= 0.08) {
+                        state.nativeFastLastWallMs = now;
+                        const nextTime = Math.min(state.duration, (els.video.currentTime || 0) + elapsedWallSec * state.playbackSpeed);
+                        if (nextTime >= state.duration - 0.02) {
+                            state.nativeFastAssistActive = false;
+                            state.userWantsPlay = false;
+                            els.video.currentTime = state.duration;
+                            els.playPauseIcon.className = 'fa-solid fa-play';
+                            updateTimeAndFrameUI();
+                            state.rafId = null;
+                            return;
+                        }
+                        state.nativeFastSeekPending = true;
+                        const onStepSeeked = () => {
+                            state.nativeFastSeekPending = false;
+                        };
+                        els.video.addEventListener('seeked', onStepSeeked, { once: true });
+                        els.video.currentTime = nextTime;
+                    }
+                    updateTimeAndFrameUI();
+                    state.rafId = requestAnimationFrame(loop);
+                    return;
+                }
+
                 if (!els.video.paused) {
+                    // Live lag/stutter monitor at >= 4x: if native <video> cannot decode 120–360 fps smoothly, engage keyframe trick-play
+                    if (state.playbackSpeed >= 4 && state.duration > 3) {
+                        const w = state.nativeSpeedWatch;
+                        if (!w || w.speed !== state.playbackSpeed) {
+                            state.nativeSpeedWatch = {
+                                speed: state.playbackSpeed,
+                                lastWallMs: now,
+                                lastVideoTime: els.video.currentTime || 0,
+                                stallStrikes: 0,
+                                recovering: false
+                            };
+                        } else if (!w.recovering && (now - w.lastWallMs) >= 450) {
+                            const wallSec = (now - w.lastWallMs) / 1000;
+                            const curVidTime = els.video.currentTime || 0;
+                            const vidDelta = curVidTime - w.lastVideoTime;
+                            const expectedDelta = wallSec * state.playbackSpeed;
+                            w.lastWallMs = now;
+                            w.lastVideoTime = curVidTime;
+
+                            if (curVidTime < state.duration - 0.5 && vidDelta < expectedDelta * 0.45) {
+                                w.stallStrikes++;
+                                if (w.stallStrikes >= 2) {
+                                    w.recovering = true;
+                                    const resumeSec = curVidTime;
+                                    const sessId = state.loadSessionId;
+                                    (async () => {
+                                        let swOk = false;
+                                        if ('VideoDecoder' in window && state.rawFile) {
+                                            swOk = await activateSoftwareDecoderMode(true, { resumeTime: resumeSec, autoPlay: true });
+                                        }
+                                        if (sessId !== state.loadSessionId) return;
+                                        if (swOk) {
+                                            showToast(`Modo Rápido fluido activado (${state.playbackSpeed}x sin trabas)`, 'info');
+                                            return;
+                                        }
+                                        // Fallback for non-MP4 containers: backpressure-safe seek-step fast-forward
+                                        if (!state.softwareDecodeActive && state.userWantsPlay && state.playbackSpeed >= 4) {
+                                            try { els.video.pause(); } catch (_) {}
+                                            state.nativeFastAssistActive = true;
+                                            state.nativeFastSeekPending = false;
+                                            state.nativeFastLastWallMs = performance.now();
+                                            els.playPauseIcon.className = 'fa-solid fa-pause';
+                                            startSmoothUILoop();
+                                        }
+                                    })();
+                                    return;
+                                }
+                            } else {
+                                w.stallStrikes = 0;
+                            }
+                        }
+                    } else {
+                        state.nativeSpeedWatch = null;
+                    }
+
                     updateTimeAndFrameUI();
                     state.rafId = requestAnimationFrame(loop);
                 } else {
@@ -8072,11 +8249,32 @@
             els.video.webkitPreservesPitch = keepPitch;
             els.video.defaultPlaybackRate = spd;
             els.video.playbackRate = spd;
+
+            // Chrome's AudioRenderer throttles/stalls video above ~3x-4x: auto-mute cleanly at >=4x and restore user preference at <=2x
+            if (spd >= 4) {
+                if (!state.autoMutedForHighSpeed) {
+                    state.userMutedBeforeHighSpeed = els.video.muted;
+                    state.autoMutedForHighSpeed = true;
+                }
+                if (!els.video.muted) {
+                    els.video.muted = true;
+                    updateVolumeUI();
+                }
+            } else if (state.autoMutedForHighSpeed) {
+                state.autoMutedForHighSpeed = false;
+                els.video.muted = Boolean(state.userMutedBeforeHighSpeed);
+                updateVolumeUI();
+            }
         }
 
         async function togglePlayPause() {
             if (!state.videoLoaded) return;
             if (els.playPauseBtn) els.playPauseBtn.blur();
+            if (state.nativeFastAssistActive) {
+                state.userWantsPlay = false;
+                pauseActivePlayback();
+                return;
+            }
             if (state.softwareDecodeActive) {
                 if (!state.swPlaying) {
                     if (state.swCurrentTime >= state.duration - 0.02) {
@@ -8086,6 +8284,8 @@
                     }
                     state.userWantsPlay = true;
                     state.swPlaying = true;
+                    state.swLastKeyFedSampleIdx = -1;
+                    state.swLastKeyFedUs = -1;
                     els.playPauseIcon.className = 'fa-solid fa-pause';
                     startSmoothUILoop();
                 } else {
@@ -8234,12 +8434,16 @@
             if (val > 0 && els.video.muted) {
                 els.video.muted = false;
             }
+            state.autoMutedForHighSpeed = false;
+            state.userMutedBeforeHighSpeed = els.video.muted;
             updateVolumeUI();
             releaseRangeSliderFocus(els.volumeSlider);
         });
 
         els.muteToggleBtn.addEventListener('click', () => {
             els.video.muted = !els.video.muted;
+            state.autoMutedForHighSpeed = false;
+            state.userMutedBeforeHighSpeed = els.video.muted;
             updateVolumeUI();
         });
 
@@ -8674,10 +8878,14 @@
         const PLAYBACK_SPEED_LEVELS = [0.25, 0.5, 1, 2, 4, 8, 12];
 
         function setPlaybackSpeed(spd, customToastMsg = null) {
-            if (spd === 1 && Math.abs(state.playbackSpeed - 1) > 0.001) {
-                state.previousPlaybackSpeed = state.playbackSpeed;
+            const prevSpeed = state.playbackSpeed;
+            if (spd === 1 && Math.abs(prevSpeed - 1) > 0.001) {
+                state.previousPlaybackSpeed = prevSpeed;
             }
             state.playbackSpeed = spd;
+            state.swLastKeyFedSampleIdx = -1;
+            state.swLastKeyFedUs = -1;
+            state.nativeSpeedWatch = null;
 
             document.querySelectorAll('.speed-btn').forEach(b => {
                 const btnSpd = parseFloat(b.getAttribute('data-speed'));
@@ -8692,6 +8900,24 @@
 
             try {
                 configureSmoothPlaybackRate(spd);
+
+                // If in WebCodecs Software Mode and dropping from >=4x trick-play back to <4x exact playback, re-prime decoder seamlessly
+                if (state.softwareDecodeActive) {
+                    if (prevSpeed >= 4 && spd < 4) {
+                        if (state.swLastPaintedTimestampUs !== null && isFinite(state.swLastPaintedTimestampUs)) {
+                            state.swCurrentTime = Math.min(state.duration || 0, Math.max(0, state.swLastPaintedTimestampUs / 1000000));
+                        }
+                        renderSoftwareFrameAtTime(state.swCurrentTime);
+                    }
+                } else if (state.nativeFastAssistActive && spd < 4) {
+                    const shouldResume = Boolean(state.userWantsPlay);
+                    state.nativeFastAssistActive = false;
+                    state.nativeFastSeekPending = false;
+                    if (shouldResume) {
+                        els.video.play().catch(() => {});
+                    }
+                }
+
                 showToast(customToastMsg || `Velocidad de reproducción: ${spd}x`, 'info');
             } catch (e) {}
         }
