@@ -3,29 +3,65 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Menú de Herramientas de Informática Forense: Calculadora DVR, Hash y Metadatos, Lectura de Memoria, Lectura de WhatsApp y Reproductor Forense.">
-    <meta name="keywords" content="Informática Forense, Menú Forense, Calculadora Forense DVR, Hash y Metadatos, Lectura de Memoria, Lectura de WhatsApp, Reproductor Forense, Evidencia Digital, Peritaje Informático, Isaí Figueroa, FigueroAPPS">
+    <meta name="description" content="Menú de Herramientas de Informática Forense: Reproductor Forense, Hash y Metadatos, Auto-Escáner de Dispositivos, Auto-Escáner de WhatsApp, Calculadora Forense de DVR y Generador de Miniaturas.">
+    <meta name="keywords" content="Informática Forense, Menú Forense, Calculadora Forense DVR, Hash y Metadatos, Lectura de Memoria, Lectura de WhatsApp, Reproductor Forense, Generador de Miniaturas, Evidencia Digital, Peritaje Informático, Isaí Figueroa, FigueroAPPS">
     <meta name="author" content="Isaí Figueroa J.">
     <title>Menú de Herramientas Forenses - Creado por Isaí Figueroa J.</title>
     <!-- Favicon en SVG integrado para visualización 100% sin conexión -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230f172a' stroke='%2338bdf8' stroke-width='6'/%3E%3Ctext x='50' y='62' font-family='sans-serif' font-size='34' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3EFGE%3C/text%3E%3C/svg%3E">
-    
+
     <style>
         *, ::before, ::after {
             box-sizing: border-box;
-            border-width: 0;
-            border-style: solid;
-            border-color: #334155;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-base: #060a12;
+            --bg-elevated: rgba(13, 21, 37, 0.84);
+            --bg-panel: rgba(15, 23, 42, 0.78);
+            --border-subtle: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --active-accent: #38bdf8;
+            --active-soft: rgba(56, 189, 248, 0.14);
+            --active-ring: rgba(56, 189, 248, 0.58);
+            --active-glow: rgba(56, 189, 248, 0.24);
+        }
+
+        html, body {
+            min-height: 100vh;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
         }
 
         body {
-            font-family: 'Rajdhani', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: #050505; 
-            color: #ffffff;
-            margin: 0;
-            overflow-x: hidden;
-            min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.75rem 1.25rem 2.25rem;
+            background:
+                radial-gradient(ellipse 75% 55% at 18% 0%, rgba(30, 58, 138, 0.26) 0%, transparent 65%),
+                radial-gradient(ellipse 65% 55% at 85% 100%, rgba(15, 118, 110, 0.18) 0%, transparent 62%),
+                linear-gradient(180deg, #09101f 0%, #060a12 52%, #050810 100%);
+        }
+
+        /* Textura sutil de profundidad arquitectónica */
+        .ambient-glow {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(circle 540px at 78% 42%, var(--active-soft), transparent 72%);
+            transition: background 0.45s ease;
         }
 
         a {
@@ -33,254 +69,383 @@
             text-decoration: none;
         }
 
-        button, input {
-            font-family: inherit;
-            font-size: 100%;
-            margin: 0;
-            padding: 0;
-            color: inherit;
-            background: none;
+        .font-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
-        button {
-            cursor: pointer;
-        }
-
-        /* Fondo de Red Interactiva con tonos random y fondo azul (idéntico al index de referencia) */
-        #network-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
+        .shell {
+            position: relative;
+            z-index: 1;
             width: 100%;
-            height: 100%;
-            z-index: -1;
-            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
-            opacity: 0.65;
-            pointer-events: none;
+            max-width: 1160px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
         }
 
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-            border-radius: 0.75rem;
+        /* =========================================================
+           ENCABEZADO INSTITUCIONAL HORIZONTAL
+           ========================================================= */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.25rem;
+            padding: 1rem 1.4rem;
+            background: linear-gradient(180deg, rgba(17, 27, 46, 0.88) 0%, rgba(11, 18, 33, 0.84) 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1rem;
+            box-shadow:
+                0 20px 45px -24px rgba(0, 0, 0, 0.85),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
         }
 
-        .transition-all-smooth {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+            min-width: 0;
         }
 
-        /* Utilidades de Layout Offline */
-        .hidden { display: none !important; }
-        .block { display: block; }
-        .flex { display: flex; }
-        .grid { display: grid; }
-        .flex-col { flex-direction: column; }
-        .flex-wrap { flex-wrap: wrap; }
-        .items-center { align-items: center; }
-        .justify-center { justify-content: center; }
-        .justify-between { justify-content: space-between; }
-        .relative { position: relative; }
-        .absolute { position: absolute; }
-        .inset-y-0 { top: 0; bottom: 0; }
-        .left-0 { left: 0; }
-        .right-0 { right: 0; }
-        .z-10 { z-index: 10; }
-        .pointer-events-none { pointer-events: none; }
-        .select-none { user-select: none; }
-
-        /* Dimensiones y Espaciados */
-        .w-full { width: 100%; }
-        .w-16 { width: 4rem; }
-        .w-14 { width: 3.5rem; }
-        .w-12 { width: 3rem; }
-        .w-9 { width: 2.25rem; }
-        .w-8 { width: 2rem; }
-        .w-2\.5 { width: 0.625rem; }
-        .h-16 { height: 4rem; }
-        .h-14 { height: 3.5rem; }
-        .h-12 { height: 3rem; }
-        .h-9 { height: 2.25rem; }
-        .h-8 { height: 2rem; }
-        .h-2\.5 { height: 0.625rem; }
-        .min-h-screen { min-height: 100vh; }
-        .max-w-5xl { max-width: 64rem; }
-
-        .gap-1\.5 { gap: 0.375rem; }
-        .gap-2 { gap: 0.5rem; }
-        .gap-3 { gap: 0.75rem; }
-        .gap-4 { gap: 1rem; }
-        .gap-5 { gap: 1.25rem; }
-        .gap-6 { gap: 1.5rem; }
-
-        .p-4 { padding: 1rem; }
-        .p-6 { padding: 1.5rem; }
-        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-        .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
-        .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
-        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-        .px-4 { padding-left: 1rem; padding-right: 1rem; }
-        .pl-10 { padding-left: 2.5rem; }
-        .pr-4 { padding-right: 1rem; }
-
-        .mt-1 { margin-top: 0.25rem; }
-        .mt-1\.5 { margin-top: 0.375rem; }
-        .mt-2 { margin-top: 0.5rem; }
-        .mt-4 { margin-top: 1rem; }
-        .mb-2 { margin-bottom: 0.5rem; }
-
-        .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-        .text-xs { font-size: 0.75rem; line-height: 1rem; }
-        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-        .text-base { font-size: 1rem; line-height: 1.5rem; }
-        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
-        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
-        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
-        .font-medium { font-weight: 500; }
-        .font-semibold { font-weight: 600; }
-        .font-bold { font-weight: 700; }
-        .uppercase { text-transform: uppercase; }
-        .text-center { text-align: center; }
-        .tracking-wide { letter-spacing: 0.025em; }
-        .tracking-wider { letter-spacing: 0.05em; }
-        .tracking-widest { letter-spacing: 0.1em; }
-
-        /* Colores de Texto */
-        .text-white { color: #ffffff; }
-        .text-gray-300 { color: #d1d5db; }
-        .text-gray-400 { color: #9ca3af; }
-        .text-blue-200 { color: #bfdbfe; }
-        .text-blue-300 { color: #93c5fd; }
-        .text-blue-400 { color: #60a5fa; }
-        .text-cyan-300 { color: #67e8f9; }
-        .text-cyan-400 { color: #22d3ee; }
-        .text-amber-400 { color: #fbbf24; }
-        .text-emerald-400 { color: #34d399; }
-        .text-purple-400 { color: #c084fc; }
-
-        .u-link {
-            text-decoration: none;
-        }
-        .u-link:hover {
-            color: #93c5fd;
-            text-decoration: underline;
-        }
-        .transition-colors {
-            transition: color 0.2s ease-in-out;
-        }
-
-        .rounded-lg { border-radius: 0.5rem; }
-        .rounded-xl { border-radius: 0.75rem; }
-        .rounded-2xl { border-radius: 1rem; }
-        .rounded-full { border-radius: 9999px; }
-
-        /* Contenedor del Logo Vectorial FGE sin fondo blanco */
-        .fge-logo-container {
-            width: 8.5rem;
-            height: 8.5rem;
+        .fge-logo-wrap {
+            width: 4.35rem;
+            height: 4.35rem;
+            flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            position: relative;
-            filter: drop-shadow(0 0 18px rgba(59, 130, 246, 0.35));
-            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), filter 0.35s ease;
+            filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+            transition: transform 0.3s ease;
         }
 
-        .fge-logo-container:hover {
-            transform: scale(1.05);
-            filter: drop-shadow(0 0 25px rgba(34, 211, 238, 0.55));
+        .fge-logo-wrap:hover {
+            transform: scale(1.04);
         }
 
-        @media (min-width: 768px) {
-            .fge-logo-container {
-                width: 9.75rem;
-                height: 9.75rem;
-            }
+        .brand-divider {
+            width: 1px;
+            height: 2.9rem;
+            background: linear-gradient(180deg, transparent, rgba(148, 163, 184, 0.35), transparent);
+            flex-shrink: 0;
         }
 
-        .header-title-white {
-            color: #ffffff;
-            text-shadow: 0 2px 15px rgba(59, 130, 246, 0.35);
-        }
-
-        /* Cuadrícula de Módulos Forenses centrada (3 arriba y 2 centrados abajo en escritorio) */
-        .modules-grid {
+        .brand-text {
             display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
+            flex-direction: column;
+            gap: 0.2rem;
+            min-width: 0;
+        }
+
+        .brand-kicker {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+
+        .brand-title {
+            font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .brand-credit {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: #94a3b8;
+            letter-spacing: 0.03em;
+        }
+
+        .brand-credit a {
+            color: #93c5fd;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .brand-credit a:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
+        .status-strip {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.25rem;
+            flex-shrink: 0;
+            text-align: right;
+        }
+
+        .status-clock {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            letter-spacing: 0.06em;
+        }
+
+        .status-meta {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* =========================================================
+           CONSOLA ASIMÉTRICA (LISTA INDEXADA + PANEL DE DETALLE)
+           ========================================================= */
+        .console-stage {
+            display: grid;
+            grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.92fr);
+            gap: 1.4rem;
             align-items: stretch;
-            gap: 1.5rem;
-            width: 100%;
         }
 
-        .modules-grid > .module-card {
-            width: 100%;
-        }
-
-        @media (min-width: 640px) {
-            .modules-grid > .module-card {
-                width: calc(50% - 0.75rem);
-            }
-        }
-
-        @media (min-width: 960px) {
-            .modules-grid {
-                gap: 1.75rem;
-            }
-            .modules-grid > .module-card {
-                width: calc((100% - 3.5rem) / 3);
-            }
-        }
-
-        /* Tarjetas de Módulos */
-        .module-card {
-            position: relative;
+        /* Columna Izquierda: Lista continua de 6 filas arquitectónicas */
+        .module-rail {
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, rgba(14, 22, 38, 0.88) 0%, rgba(10, 16, 29, 0.9) 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1rem;
             overflow: hidden;
+            box-shadow:
+                0 24px 54px -26px rgba(0, 0, 0, 0.88),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .rail-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.85rem 1.35rem;
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(2, 6, 23, 0.32);
+        }
+
+        .rail-header-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+
+        .rail-header-hint {
+            font-size: 0.7rem;
+            color: #64748b;
+            letter-spacing: 0.04em;
+        }
+
+        .module-list {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .module-row {
+            position: relative;
+            display: flex;
+            align-items: center;
+            flex: 1;
+            gap: 1.05rem;
+            padding: 1rem 1.35rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            transition: background-color 0.22s ease, padding-left 0.22s ease;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .module-row:last-child {
+            border-bottom: none;
+        }
+
+        .module-row::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--row-accent, #38bdf8);
+            opacity: 0;
+            transform: scaleY(0.35);
+            transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .module-row:hover,
+        .module-row:focus-visible,
+        .module-row.is-active {
+            background: linear-gradient(90deg, var(--row-soft, rgba(56, 189, 248, 0.11)) 0%, rgba(15, 23, 42, 0.25) 75%, transparent 100%);
+            padding-left: 1.55rem;
+        }
+
+        .module-row:hover::before,
+        .module-row:focus-visible::before,
+        .module-row.is-active::before {
+            opacity: 1;
+            transform: scaleY(1);
+        }
+
+        .row-index {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #64748b;
+            width: 1.5rem;
+            flex-shrink: 0;
+            letter-spacing: 0.06em;
+            transition: color 0.2s ease;
+        }
+
+        .module-row:hover .row-index,
+        .module-row.is-active .row-index {
+            color: var(--row-accent, #38bdf8);
+        }
+
+        /* Aro circular con grosor de 2px e icono interior de trazo delgado */
+        .row-icon-circle {
+            width: 3.1rem;
+            height: 3.1rem;
+            border-radius: 9999px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 30% 30%, var(--row-bg-tint, rgba(56, 189, 248, 0.22)), rgba(2, 6, 23, 0.92) 78%);
+            border: 2px solid var(--row-ring, rgba(56, 189, 248, 0.55));
+            color: var(--row-accent, #38bdf8);
+            box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.75);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .module-row:hover .row-icon-circle,
+        .module-row.is-active .row-icon-circle {
+            transform: scale(1.06);
+            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.85), 0 0 18px var(--row-glow, rgba(56, 189, 248, 0.25));
+        }
+
+        .row-icon-circle svg {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .row-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.18rem;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .row-title {
+            font-size: 0.96rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #f1f5f9;
+            line-height: 1.25;
+            transition: color 0.2s ease;
+        }
+
+        .module-row:hover .row-title,
+        .module-row.is-active .row-title {
+            color: #ffffff;
+        }
+
+        .row-desc {
+            font-size: 0.79rem;
+            color: #94a3b8;
+            line-height: 1.38;
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .row-arrow {
+            width: 1.85rem;
+            height: 1.85rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            flex-shrink: 0;
+            transition: transform 0.22s ease, color 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+        }
+
+        .module-row:hover .row-arrow,
+        .module-row.is-active .row-arrow {
+            transform: translateX(3px);
+            color: #ffffff;
+            border-color: var(--row-ring, rgba(56, 189, 248, 0.55));
+            background: var(--row-soft, rgba(56, 189, 248, 0.18));
+        }
+
+        /* Columna Derecha: Panel Spotlight / Ficha Técnica Dinámica */
+        .spotlight-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.85rem 1.75rem 1.55rem;
+            background:
+                radial-gradient(circle at 50% 18%, var(--active-soft), transparent 60%),
+                linear-gradient(180deg, rgba(17, 27, 46, 0.92) 0%, rgba(9, 15, 28, 0.95) 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1rem;
+            box-shadow:
+                0 26px 56px -24px rgba(0, 0, 0, 0.9),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            overflow: hidden;
+            transition: background 0.35s ease;
+        }
+
+        .spotlight-top-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding-bottom: 1.15rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .spotlight-code {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--active-accent);
+        }
+
+        .spotlight-category {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+
+        .spotlight-hero {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
             text-align: center;
-            padding: 2.25rem 1.75rem;
-            background: rgba(15, 23, 42, 0.72);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(59, 130, 246, 0.28);
-            border-radius: 0.875rem;
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6), 0 0 20px rgba(59, 130, 246, 0.08);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            cursor: pointer;
+            padding: 1.65rem 0 1.35rem;
         }
 
-        .module-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: var(--card-accent, linear-gradient(to right, #3b82f6, #22d3ee));
-            opacity: 0.85;
-            transition: height 0.25s ease, opacity 0.25s ease;
-        }
-
-        .module-card:hover {
-            transform: translateY(-6px);
-            border-color: var(--card-border-hover, rgba(34, 211, 238, 0.65));
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 32px var(--card-glow, rgba(6, 182, 212, 0.28));
-            background: rgba(15, 23, 42, 0.9);
-        }
-
-        .module-card:hover::before {
-            height: 4px;
-            opacity: 1;
-        }
-
-        /* Nuevo diseño de Logo más grande con doble anillo luminoso y efecto cápsula 3D */
-        .module-icon-wrapper {
+        .spotlight-emblem {
             position: relative;
             width: 5.75rem;
             height: 5.75rem;
@@ -288,215 +453,294 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 1.35rem;
-            background: radial-gradient(circle at 30% 30%, var(--icon-bg-strong, rgba(59, 130, 246, 0.28)), rgba(2, 6, 23, 0.92) 75%);
-            border: 2px solid var(--icon-border, rgba(59, 130, 246, 0.55));
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7),
-                        0 0 25px var(--icon-shadow, rgba(59, 130, 246, 0.28)),
-                        inset 0 0 18px var(--icon-shadow, rgba(59, 130, 246, 0.25));
-            color: var(--icon-color, #60a5fa);
-            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 1.3rem;
+            background: radial-gradient(circle at 30% 30%, var(--active-soft), rgba(2, 6, 23, 0.94) 76%);
+            border: 2px solid var(--active-ring);
+            color: var(--active-accent);
+            box-shadow:
+                0 12px 28px -8px rgba(0, 0, 0, 0.8),
+                0 0 28px var(--active-glow),
+                inset 0 0 18px var(--active-glow);
+            transition: border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
         }
 
-        .module-icon-wrapper::after {
+        .spotlight-emblem::after {
             content: '';
             position: absolute;
-            inset: -6px;
+            inset: -7px;
             border-radius: 9999px;
-            border: 1px dashed var(--icon-border, rgba(59, 130, 246, 0.45));
+            border: 1px dashed var(--active-ring);
             opacity: 0.55;
-            transition: all 0.4s ease;
+            transition: border-color 0.3s ease;
         }
 
-        .module-card:hover .module-icon-wrapper {
-            transform: scale(1.1) translateY(-2px);
-            box-shadow: 0 14px 30px -5px rgba(0, 0, 0, 0.8),
-                        0 0 35px var(--icon-shadow-hover, rgba(34, 211, 238, 0.55)),
-                        inset 0 0 22px var(--icon-shadow-hover, rgba(34, 211, 238, 0.35));
+        .spotlight-emblem svg {
+            width: 2.85rem;
+            height: 2.85rem;
         }
 
-        .module-card:hover .module-icon-wrapper::after {
-            opacity: 0.95;
-            transform: rotate(25deg) scale(1.04);
+        .spotlight-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #ffffff;
+            line-height: 1.25;
+            margin-bottom: 0.65rem;
         }
 
-        /* Variantes de color por módulo manteniendo la paleta del index original */
-        .theme-cyan {
-            --card-accent: linear-gradient(to right, #2563eb, #22d3ee);
-            --card-border-hover: rgba(34, 211, 238, 0.65);
-            --card-glow: rgba(34, 211, 238, 0.25);
-            --icon-bg-strong: rgba(34, 211, 238, 0.32);
-            --icon-border: rgba(34, 211, 238, 0.6);
-            --icon-shadow: rgba(6, 182, 212, 0.28);
-            --icon-shadow-hover: rgba(34, 211, 238, 0.6);
-            --icon-color: #22d3ee;
+        .spotlight-desc {
+            font-size: 0.88rem;
+            color: #cbd5e1;
+            line-height: 1.55;
+            max-width: 34ch;
         }
 
-        .theme-amber {
-            --card-accent: linear-gradient(to right, #d97706, #fbbf24);
-            --card-border-hover: rgba(251, 191, 36, 0.65);
-            --card-glow: rgba(245, 158, 11, 0.25);
-            --icon-bg-strong: rgba(251, 191, 36, 0.32);
-            --icon-border: rgba(251, 191, 36, 0.6);
-            --icon-shadow: rgba(245, 158, 11, 0.28);
-            --icon-shadow-hover: rgba(251, 191, 36, 0.6);
-            --icon-color: #fbbf24;
+        .spotlight-specs {
+            border-top: 1px solid rgba(148, 163, 184, 0.12);
+            padding-top: 1.15rem;
+            margin-bottom: 1.35rem;
         }
 
-        .theme-blue {
-            --card-accent: linear-gradient(to right, #1d4ed8, #60a5fa);
-            --card-border-hover: rgba(96, 165, 250, 0.65);
-            --card-glow: rgba(59, 130, 246, 0.28);
-            --icon-bg-strong: rgba(96, 165, 250, 0.32);
-            --icon-border: rgba(96, 165, 250, 0.6);
-            --icon-shadow: rgba(59, 130, 246, 0.28);
-            --icon-shadow-hover: rgba(96, 165, 250, 0.6);
-            --icon-color: #60a5fa;
+        .specs-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 0.7rem;
         }
 
-        .theme-emerald {
-            --card-accent: linear-gradient(to right, #059669, #34d399);
-            --card-border-hover: rgba(52, 211, 153, 0.65);
-            --card-glow: rgba(16, 185, 129, 0.25);
-            --icon-bg-strong: rgba(52, 211, 153, 0.32);
-            --icon-border: rgba(52, 211, 153, 0.6);
-            --icon-shadow: rgba(16, 185, 129, 0.28);
-            --icon-shadow-hover: rgba(52, 211, 153, 0.6);
-            --icon-color: #34d399;
+        .specs-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
         }
 
-        .theme-purple {
-            --card-accent: linear-gradient(to right, #7c3aed, #c084fc);
-            --card-border-hover: rgba(192, 132, 252, 0.65);
-            --card-glow: rgba(168, 85, 247, 0.25);
-            --icon-bg-strong: rgba(192, 132, 252, 0.32);
-            --icon-border: rgba(192, 132, 252, 0.6);
-            --icon-shadow: rgba(168, 85, 247, 0.28);
-            --icon-shadow-hover: rgba(192, 132, 252, 0.6);
-            --icon-color: #c084fc;
+        .specs-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.55rem;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            line-height: 1.4;
         }
 
-        .theme-pink {
-            --card-accent: linear-gradient(to right, #db2777, #f472b6);
-            --card-border-hover: rgba(244, 114, 182, 0.65);
-            --card-glow: rgba(236, 72, 153, 0.28);
-            --icon-bg-strong: rgba(244, 114, 182, 0.32);
-            --icon-border: rgba(244, 114, 182, 0.6);
-            --icon-shadow: rgba(236, 72, 153, 0.28);
-            --icon-shadow-hover: rgba(244, 114, 182, 0.6);
-            --icon-color: #f472b6;
-        }
-
-        @keyframes ping {
-            75%, 100% { transform: scale(2); opacity: 0; }
-        }
-        @keyframes pulse {
-            50% { opacity: .5; }
-        }
-        .animate-ping { animation: ping 1.2s cubic-bezier(0, 0, 0.2, 1) infinite; }
-        .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-
-        .svg-icon {
-            display: inline-block;
-            width: 1.15em;
-            height: 1.15em;
-            vertical-align: -0.15em;
-            fill: none;
-            stroke: currentColor;
-            stroke-width: 2;
-            stroke-linecap: round;
-            stroke-linejoin: round;
+        .spec-check {
+            width: 1rem;
+            height: 1rem;
+            margin-top: 0.1rem;
             flex-shrink: 0;
+            color: var(--active-accent);
         }
 
-        @media (min-width: 768px) {
-            .md-px-8 { padding-left: 2rem; padding-right: 2rem; }
-            .md-text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-            .md-row { flex-direction: row; }
+        .spotlight-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .btn-launch {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            width: 100%;
+            padding: 0.88rem 1.25rem;
+            border-radius: 0.65rem;
+            background: #f8fafc;
+            color: #020617;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 12px 24px -12px rgba(255, 255, 255, 0.35);
+        }
+
+        .btn-launch:hover {
+            background: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 16px 30px -12px rgba(255, 255, 255, 0.45);
+        }
+
+        .btn-launch svg {
+            width: 1rem;
+            height: 1rem;
+            transition: transform 0.2s ease;
+        }
+
+        .btn-launch:hover svg {
+            transform: translateX(3px);
+        }
+
+        .shortcuts-hint {
+            text-align: center;
+            font-size: 0.71rem;
+            color: #64748b;
+            letter-spacing: 0.03em;
+        }
+
+        .kbd {
+            display: inline-block;
+            padding: 0.08rem 0.36rem;
+            border-radius: 0.28rem;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #cbd5e1;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.68rem;
+        }
+
+        /* Variantes de color por fila */
+        .accent-purple {
+            --row-accent: #c084fc;
+            --row-soft: rgba(192, 132, 252, 0.13);
+            --row-bg-tint: rgba(192, 132, 252, 0.24);
+            --row-ring: rgba(192, 132, 252, 0.62);
+            --row-glow: rgba(168, 85, 247, 0.28);
+        }
+        .accent-amber {
+            --row-accent: #fbbf24;
+            --row-soft: rgba(251, 191, 36, 0.13);
+            --row-bg-tint: rgba(251, 191, 36, 0.24);
+            --row-ring: rgba(251, 191, 36, 0.62);
+            --row-glow: rgba(245, 158, 11, 0.28);
+        }
+        .accent-blue {
+            --row-accent: #60a5fa;
+            --row-soft: rgba(96, 165, 250, 0.13);
+            --row-bg-tint: rgba(96, 165, 250, 0.24);
+            --row-ring: rgba(96, 165, 250, 0.62);
+            --row-glow: rgba(59, 130, 246, 0.28);
+        }
+        .accent-emerald {
+            --row-accent: #34d399;
+            --row-soft: rgba(52, 211, 153, 0.13);
+            --row-bg-tint: rgba(52, 211, 153, 0.24);
+            --row-ring: rgba(52, 211, 153, 0.62);
+            --row-glow: rgba(16, 185, 129, 0.28);
+        }
+        .accent-cyan {
+            --row-accent: #22d3ee;
+            --row-soft: rgba(34, 211, 238, 0.13);
+            --row-bg-tint: rgba(34, 211, 238, 0.24);
+            --row-ring: rgba(34, 211, 238, 0.62);
+            --row-glow: rgba(6, 182, 212, 0.28);
+        }
+        .accent-pink {
+            --row-accent: #f472b6;
+            --row-soft: rgba(244, 114, 182, 0.13);
+            --row-bg-tint: rgba(244, 114, 182, 0.24);
+            --row-ring: rgba(244, 114, 182, 0.62);
+            --row-glow: rgba(236, 72, 153, 0.28);
+        }
+
+        /* =========================================================
+           DISEÑO RESPONSIVO
+           ========================================================= */
+        @media (max-width: 920px) {
+            body {
+                justify-content: flex-start;
+                padding: 1.15rem 0.9rem 2rem;
+            }
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 1rem 1.1rem;
+            }
+            .status-strip {
+                align-items: flex-start;
+                text-align: left;
+                width: 100%;
+                padding-top: 0.65rem;
+                border-top: 1px solid rgba(148, 163, 184, 0.12);
+                flex-direction: row;
+                justify-content: space-between;
+            }
+            .console-stage {
+                grid-template-columns: 1fr;
+            }
+            .spotlight-panel {
+                display: none;
+            }
+            .row-desc {
+                -webkit-line-clamp: 2;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .fge-logo-wrap {
+                width: 3.4rem;
+                height: 3.4rem;
+            }
+            .brand-divider {
+                display: none;
+            }
+            .module-row {
+                padding: 0.95rem 1rem;
+                gap: 0.8rem;
+            }
+            .row-index {
+                display: none;
+            }
+            .rail-header-hint {
+                display: none;
+            }
         }
     </style>
 </head>
-<body class="flex flex-col items-center py-8 px-4 md-px-8 relative min-h-screen">
+<body>
+    <div class="ambient-glow" aria-hidden="true"></div>
 
-    <!-- Fondo de partículas idéntico al index de referencia -->
-    <canvas id="network-canvas"></canvas>
-
-    <main class="w-full max-w-5xl relative z-10 flex flex-col gap-6">
-        
-        <!-- ENCABEZADO PRINCIPAL CON LOGO VECTORIAL FGE MORELOS (SIN FONDO BLANCO, SOLO LÍNEAS Y LETRAS) -->
-        <header class="flex flex-col items-center justify-center mb-2">
-            <div class="flex flex-col items-center justify-center gap-3">
-                <div class="fge-logo-container">
-                    <!-- Escudo Vectorial FGE Morelos (Transparente: solo líneas y letras) -->
-                    <svg class="w-full h-full" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Fiscalía General del Estado de Morelos">
+    <div class="shell">
+        <!-- BARRA INSTITUCIONAL SUPERIOR -->
+        <header class="topbar">
+            <div class="brand-group">
+                <div class="fge-logo-wrap">
+                    <!-- Escudo Vectorial Oficial FGE Morelos -->
+                    <svg width="100%" height="100%" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Fiscalía General del Estado de Morelos">
                         <defs>
-                            <!-- Trayectoria circular superior para MORELOS -->
                             <path id="fge-arc-top" d="M 64,250 A 186,186 0 1,1 436,250" />
-                            <!-- Trayectoria circular inferior para FISCALÍA GENERAL DEL ESTADO -->
                             <path id="fge-arc-bottom" d="M 249,33 A 217,217 0 1,0 251,33" />
-                            <!-- Máscara para recortar los anillos concéntricos alrededor del escudo central -->
                             <mask id="fge-shield-cutout">
                                 <rect x="0" y="0" width="500" height="500" fill="white" />
                                 <path d="M 129,169 Q 250,124 371,169 L 371,306 Q 361,366 250,414 Q 139,366 129,306 Z" fill="black" />
                             </mask>
                         </defs>
-
-                        <!-- Anillos Exteriores Principales -->
                         <circle cx="250" cy="250" r="236" stroke="#94a3b8" stroke-width="9" />
                         <circle cx="250" cy="250" r="168" stroke="#94a3b8" stroke-width="9" />
-
-                        <!-- Líneas curvas laterales separadoras de texto -->
                         <path d="M 67,165 A 202,202 0 0,1 100,115" stroke="#94a3b8" stroke-width="10" stroke-linecap="butt" />
                         <path d="M 400,115 A 202,202 0 0,1 433,165" stroke="#94a3b8" stroke-width="10" stroke-linecap="butt" />
-
-                        <!-- Anillos Concéntricos Internos (recortados por el escudo) -->
                         <g mask="url(#fge-shield-cutout)" stroke="#94a3b8" stroke-width="8.5">
                             <circle cx="250" cy="250" r="152" />
                             <circle cx="250" cy="250" r="136" />
                         </g>
-
-                        <!-- Escudo Central: Contorno Exterior e Interior -->
                         <path d="M 136,174 Q 250,132 364,174 L 364,304 Q 354,360 250,404 Q 146,360 136,304 Z" stroke="#94a3b8" stroke-width="8.5" stroke-linejoin="miter" />
                         <path d="M 150,183 Q 250,146 350,183 L 350,299 Q 341,348 250,388 Q 159,348 150,299 Z" stroke="#94a3b8" stroke-width="8" stroke-linejoin="miter" />
-
-                        <!-- Divisiones Internas del Escudo -->
                         <line x1="250" y1="147" x2="250" y2="388" stroke="#94a3b8" stroke-width="9" />
                         <line x1="250" y1="266" x2="350" y2="266" stroke="#94a3b8" stroke-width="8" />
-
-                        <!-- Cuadrante Superior Derecho: Balanza de la Justicia -->
                         <g stroke="#94a3b8" stroke-linecap="butt" stroke-linejoin="round">
-                            <!-- Brazos superiores y fiel de la balanza -->
                             <path d="M 275,182 L 291,182 L 294,178 L 302,178 L 305,182 L 321,182" stroke-width="5.5" />
-                            <!-- Columna central -->
                             <line x1="298" y1="178" x2="298" y2="207" stroke-width="6.5" />
-                            <!-- Soportes de los platillos -->
                             <line x1="277" y1="182" x2="277" y2="193" stroke-width="4.5" />
                             <line x1="319" y1="182" x2="319" y2="193" stroke-width="4.5" />
-                            <!-- Platillos izquierdo y derecho -->
                             <path d="M 268,193 A 9,8 0 0,0 286,193 Z" fill="#94a3b8" stroke="none" />
                             <path d="M 310,193 A 9,8 0 0,0 328,193 Z" fill="#94a3b8" stroke="none" />
-                            <!-- Base escalonada de la balanza -->
                             <line x1="281" y1="211" x2="315" y2="211" stroke-width="6" />
                             <line x1="272" y1="221" x2="324" y2="221" stroke-width="6.5" />
                         </g>
-
-                        <!-- Cuadrante Superior Derecho: Ojo Visor -->
                         <g stroke="#94a3b8">
                             <path d="M 268,246 Q 298,225 328,246" stroke-width="6.5" stroke-linecap="butt" />
                             <circle cx="298" cy="246" r="10.5" stroke-width="6.5" />
                         </g>
-
-                        <!-- Cuadrante Inferior Derecho: Silueta del Estado de Morelos en Línea -->
                         <path d="M 274,276 L 285,281 L 295,279 L 309,282 L 317,291 L 334,283 L 325,309 L 329,326 L 321,327 L 324,344 L 309,341 L 295,353 L 288,341 L 273,341 L 273,335 L 263,327 L 259,317 L 267,307 L 265,299 L 272,290 Z" stroke="#94a3b8" stroke-width="4.5" stroke-linejoin="round" />
-
-                        <!-- Siglas Verticales F G E (Solo letras sin fondo) -->
                         <g fill="#ffffff" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="56" text-anchor="middle">
                             <text x="202" y="228">F</text>
                             <text x="202" y="288">G</text>
                             <text x="202" y="348">E</text>
                         </g>
-
-                        <!-- Textos Circulares Oficiales -->
                         <text fill="#ffffff" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="37" font-weight="800" letter-spacing="5px">
                             <textPath href="#fge-arc-top" startOffset="50%" text-anchor="middle">MORELOS</textPath>
                         </text>
@@ -505,25 +749,38 @@
                         </text>
                     </svg>
                 </div>
-                <h1 class="text-2xl md-text-3xl font-bold uppercase tracking-wide header-title-white text-center">
-                    MENÚ DE HERRAMIENTAS FORENSES
-                </h1>
+
+                <div class="brand-divider" aria-hidden="true"></div>
+
+                <div class="brand-text">
+                    <span class="brand-kicker">Informática Forense · FGE Morelos</span>
+                    <h1 class="brand-title">Menú de Herramientas Forenses</h1>
+                    <p class="brand-credit">
+                        Creado por <a href="http://www.isaifijer.com.mx" target="_blank" rel="noopener noreferrer">Isaí Figueroa J.</a>
+                    </p>
+                </div>
             </div>
-            <h2 class="text-sm font-medium mt-1.5 tracking-wider uppercase text-center" style="color: rgba(147, 197, 253, 0.85);">
-                Creado por <a class="u-link font-bold text-blue-400 transition-colors" href="http://www.isaifijer.com.mx" target="_blank" rel="noopener noreferrer">Isaí Figueroa J.</a>
-            </h2>
+
+            <div class="status-strip">
+                <div id="liveClock" class="status-clock font-mono">--:--:--</div>
+                <div id="liveDate" class="status-meta font-mono">SUITE OFFLINE · 06 MÓDULOS</div>
+            </div>
         </header>
 
-        <!-- CUADRÍCULA DE MÓDULOS FORENSES -->
-        <section class="w-full mt-2">
-            <div id="grid-modulos" class="modules-grid">
+        <!-- CENTRO DE MANDO: LISTA INDEXADA + FICHA TÉCNICA EN VIVO -->
+        <main class="console-stage">
+            <section class="module-rail" aria-label="Módulos forenses disponibles">
+                <div class="rail-header">
+                    <span class="rail-header-title">Directorio de Módulos Periciales</span>
+                    <span class="rail-header-hint font-mono">06 HERRAMIENTAS ACTIVAS</span>
+                </div>
 
-                <!-- 1. REPRODUCTOR FORENSE (reproductorforense/index.html) -->
-                <a href="reproductorforense/index.html" class="module-card theme-purple">
-                    <div class="flex flex-col items-center w-full">
-                        <div class="module-icon-wrapper">
-                            <!-- Logo de Reproductor Forense (trazo fino) -->
-                            <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                <div id="moduleList" class="module-list">
+                    <!-- 01. Reproductor Forense -->
+                    <a href="reproductorforense/index.html" class="module-row accent-purple is-active" data-module-index="0">
+                        <span class="row-index font-mono">01</span>
+                        <div class="row-icon-circle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="2" y="3" width="20" height="14" rx="2.5" fill="rgba(192, 132, 252, 0.08)"/>
                                 <circle cx="12" cy="10" r="4.2" fill="rgba(15, 23, 42, 0.45)"/>
                                 <polygon points="10.9 8.3 14.3 10 10.9 11.7 10.9 8.3" fill="none" stroke="currentColor" stroke-width="1.15"/>
@@ -531,21 +788,20 @@
                                 <circle cx="9" cy="21" r="1.35" fill="#0f172a" stroke="currentColor" stroke-width="1.15"/>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-bold uppercase tracking-wider text-white">
-                            Reproductor Forense
-                        </h3>
-                        <p class="text-xs text-gray-300 mt-2" style="line-height: 1.5;">
-                            Inspección de formatos de los archivos.
-                        </p>
-                    </div>
-                </a>
+                        <div class="row-copy">
+                            <h2 class="row-title">Reproductor Forense</h2>
+                            <p class="row-desc">Análisis cuadro a cuadro de video CCTV/DVR, capturas PNG y Hash.</p>
+                        </div>
+                        <span class="row-arrow" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </span>
+                    </a>
 
-                <!-- 2. HASH Y METADATOS (hash-meta/index.html) -->
-                <a href="hash-meta/index.html" class="module-card theme-amber">
-                    <div class="flex flex-col items-center w-full">
-                        <div class="module-icon-wrapper">
-                            <!-- Logo de Hash y Metadatos (trazo fino) -->
-                            <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- 02. Hash y Metadatos -->
+                    <a href="hash-meta/index.html" class="module-row accent-amber" data-module-index="1">
+                        <span class="row-index font-mono">02</span>
+                        <div class="row-icon-circle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="rgba(251, 191, 36, 0.08)"/>
                                 <polyline points="14 2 14 8 20 8"/>
                                 <line x1="7.5" y1="13" x2="16.5" y2="13"/>
@@ -554,21 +810,20 @@
                                 <line x1="14.5" y1="10.5" x2="13.5" y2="19"/>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-bold uppercase tracking-wider text-white">
-                            Hash y Metadatos
-                        </h3>
-                        <p class="text-xs text-gray-300 mt-2" style="line-height: 1.5;">
-                            Cálculo de firmas criptográficas Hash y extracción detallada de metadatos para preservar la cadena de custodia.
-                        </p>
-                    </div>
-                </a>
+                        <div class="row-copy">
+                            <h2 class="row-title">Hash y Metadatos</h2>
+                            <p class="row-desc">Firmas criptográficas MD5, SHA-1, SHA-256 y metadatos forenses.</p>
+                        </div>
+                        <span class="row-arrow" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </span>
+                    </a>
 
-                <!-- 3. AUTO-ESCÁNER FORENSE DE DISPOSITIVOS (lectura-memoria/index.html) -->
-                <a href="lectura-memoria/index.html" class="module-card theme-blue">
-                    <div class="flex flex-col items-center w-full">
-                        <div class="module-icon-wrapper">
-                            <!-- Logo de Memoria USB Forense (trazo fino) -->
-                            <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- 03. Auto-Escáner Forense de Dispositivos -->
+                    <a href="lectura-memoria/index.html" class="module-row accent-blue" data-module-index="2">
+                        <span class="row-index font-mono">03</span>
+                        <div class="row-icon-circle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="6" y="8" width="12" height="14" rx="3" fill="rgba(96, 165, 250, 0.08)"/>
                                 <path d="M8.5 8V3.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1V8" fill="rgba(15, 23, 42, 0.4)"/>
                                 <line x1="10.5" y1="4.8" x2="10.5" y2="6.2"/>
@@ -577,42 +832,38 @@
                                 <path d="M12 16.2v2.8"/>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-bold uppercase tracking-wider text-white">
-                            AUTO-ESCÁNER FORENSE DE DISPOSITIVOS
-                        </h3>
-                        <p class="text-xs text-gray-300 mt-2" style="line-height: 1.5;">
-                            Conteo y visualización estructurada de todos los formatos de archivos.
-                        </p>
-                    </div>
-                </a>
+                        <div class="row-copy">
+                            <h2 class="row-title">Auto-Escáner Forense de Dispositivos</h2>
+                            <p class="row-desc">Conteo y árbol estructurado de formatos en memorias y carpetas.</p>
+                        </div>
+                        <span class="row-arrow" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </span>
+                    </a>
 
-                <!-- 4. AUTO-ESCÁNER FORENSE DE WHATSAPP (lectura-whatsapp/index.html) -->
-                <a href="lectura-whatsapp/index.html" class="module-card theme-emerald">
-                    <div class="flex flex-col items-center w-full">
-                        <div class="module-icon-wrapper">
-                            <!-- Logo de WhatsApp Forense (trazo fino) -->
-                            <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <!-- Burbuja de diálogo exterior -->
+                    <!-- 04. Auto-Escáner Forense de WhatsApp -->
+                    <a href="lectura-whatsapp/index.html" class="module-row accent-emerald" data-module-index="3">
+                        <span class="row-index font-mono">04</span>
+                        <div class="row-icon-circle">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M12 3a8.5 8.5 0 0 0-7.38 12.72L3.5 20.5l4.92-1.1A8.5 8.5 0 1 0 12 3z" fill="rgba(52, 211, 153, 0.08)" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
-                                <!-- Auricular telefónico de línea fina centrado dentro de la burbuja -->
                                 <path d="M9.15 8.25c.18-.38.48-.52.86-.52h.65c.28 0 .5.12.62.4l.58 1.38c.12.26.08.52-.1.72l-.48.55c.44.82 1.12 1.5 1.94 1.94l.55-.48c.2-.18.46-.22.72-.1l1.38.58c.28.12.4.34.4.62v.65c0 .38-.14.68-.52.86-.48.24-1.15.32-1.82.12-2.05-.6-3.8-2.35-4.4-4.4-.2-.67-.12-1.34.12-1.82z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-bold uppercase tracking-wider text-white">
-                            AUTO-ESCÁNER FORENSE DE WHATSAPP
-                        </h3>
-                        <p class="text-xs text-gray-300 mt-2" style="line-height: 1.5;">
-                            Conteo y visualización estructurada de todos los formatos de archivos dentro de conversaciones de WhatsApp.
-                        </p>
-                    </div>
-                </a>
+                        <div class="row-copy">
+                            <h2 class="row-title">Auto-Escáner Forense de WhatsApp</h2>
+                            <p class="row-desc">Filtrado por fechas, desglose de adjuntos y chats en texto plano.</p>
+                        </div>
+                        <span class="row-arrow" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </span>
+                    </a>
 
-                <!-- 5. CALCULADORA FORENSE DE DVR (calculadora-dvr/index.html) -->
-                <a href="calculadora-dvr/index.html" class="module-card theme-cyan">
-                    <div class="flex flex-col items-center w-full">
-                        <div class="module-icon-wrapper">
-                            <!-- Logo de Calculadora Forense (trazo fino) -->
-                            <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- 05. Calculadora Forense de DVR -->
+                    <a href="calculadora-dvr/index.html" class="module-row accent-cyan" data-module-index="4">
+                        <span class="row-index font-mono">05</span>
+                        <div class="row-icon-circle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="4" y="2" width="16" height="20" rx="3" fill="rgba(34, 211, 238, 0.08)"/>
                                 <rect x="7" y="5" width="10" height="4" rx="1" fill="rgba(15, 23, 42, 0.5)"/>
                                 <circle cx="8.5" cy="13" r="0.72" fill="currentColor" stroke="none"/>
@@ -623,141 +874,278 @@
                                 <path d="M15.5 15.5v3"/>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-bold uppercase tracking-wider text-white">
-                            Calculadora Forense de DVR
-                        </h3>
-                        <p class="text-xs text-gray-300 mt-2" style="line-height: 1.5;">
-                            Determinación exacta de desfase de tiempo y cálculo de fecha y hora real a buscar en grabadores CCTV.
-                        </p>
-                    </div>
-                </a>
+                        <div class="row-copy">
+                            <h2 class="row-title">Calculadora Forense de DVR</h2>
+                            <p class="row-desc">Cálculo exacto de desfase horario y fecha/hora real en CCTV.</p>
+                        </div>
+                        <span class="row-arrow" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </span>
+                    </a>
 
-                <!-- 6. GENERADOR DE MINIATURAS (generador_miniaturas/index.html) -->
-                <a href="generador_miniaturas/index.html" class="module-card theme-pink">
-                    <div class="flex flex-col items-center w-full">
-                        <div class="module-icon-wrapper">
-                            <!-- Logo de Sábana de Miniaturas / Cuadrícula de Evidencia (trazo fino) -->
-                            <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
-                                <!-- Miniatura 1: Imagen -->
+                    <!-- 06. Generador de Miniaturas -->
+                    <a href="generador_miniaturas/index.html" class="module-row accent-pink" data-module-index="5">
+                        <span class="row-index font-mono">06</span>
+                        <div class="row-icon-circle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="7.5" height="7.5" rx="1.8" fill="rgba(244, 114, 182, 0.1)"/>
                                 <circle cx="5.5" cy="5.5" r="0.65" fill="#f9a8d4" stroke="none"/>
                                 <path d="m3.6 9.5 2.1-2.1 1.7 1.4 1.4-1.2 1.1 1" stroke-width="0.95"/>
-                                <!-- Miniatura 2: Documento -->
                                 <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8" fill="rgba(15, 23, 42, 0.45)"/>
                                 <line x1="15.5" y1="5.6" x2="19" y2="5.6" stroke-width="1"/>
                                 <line x1="15.5" y1="8" x2="18" y2="8" stroke-width="1"/>
-                                <!-- Miniatura 3: Documento -->
                                 <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8" fill="rgba(15, 23, 42, 0.45)"/>
                                 <line x1="5" y1="16.1" x2="8.5" y2="16.1" stroke-width="1"/>
                                 <line x1="5" y1="18.5" x2="7.5" y2="18.5" stroke-width="1"/>
-                                <!-- Miniatura 4: Evidencia Verificada -->
                                 <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8" fill="rgba(236, 72, 153, 0.1)"/>
                                 <path d="m15.5 17.3 1.3 1.3 2.7-2.7" stroke="#f9a8d4" stroke-width="1.15"/>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-bold uppercase tracking-wider text-white">
-                            Generador de Miniaturas
-                        </h3>
-                        <p class="text-xs text-gray-300 mt-2" style="line-height: 1.5;">
-                            Creación de sábanas de indicios y cuadrículas de miniaturas (IMG, PDF, DOCX, XLSX) con exportación a PNG y Word.
+                        <div class="row-copy">
+                            <h2 class="row-title">Generador de Miniaturas</h2>
+                            <p class="row-desc">Sábanas de indicios y cuadrículas (IMG, PDF, DOCX, XLSX).</p>
+                        </div>
+                        <span class="row-arrow" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- PANEL DERECHO: VISTA DETALLADA INTERACTIVA -->
+            <aside class="spotlight-panel" aria-live="polite" aria-label="Detalle del módulo seleccionado">
+                <div>
+                    <div class="spotlight-top-meta">
+                        <span id="spotlightCode" class="spotlight-code font-mono">MÓDULO 01 / 06</span>
+                        <span id="spotlightCategory" class="spotlight-category font-mono">ANÁLISIS DE VIDEO CCTV</span>
+                    </div>
+
+                    <div class="spotlight-hero">
+                        <div id="spotlightEmblem" class="spotlight-emblem"></div>
+                        <h2 id="spotlightTitle" class="spotlight-title">Reproductor Forense</h2>
+                        <p id="spotlightDesc" class="spotlight-desc">
+                            Inspección pericial de grabaciones de video y CCTV con control de precisión cuadro por cuadro, marcas de tiempo y generación de evidencia verificable.
                         </p>
                     </div>
-                </a>
 
-            </div>
-        </section>
+                    <div class="spotlight-specs">
+                        <div class="specs-label font-mono">Capacidades clave</div>
+                        <ul id="spotlightSpecs" class="specs-list"></ul>
+                    </div>
+                </div>
 
-    </main>
+                <div class="spotlight-actions">
+                    <a id="spotlightLaunchBtn" href="reproductorforense/index.html" class="btn-launch">
+                        <span>Abrir módulo</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14"/>
+                            <path d="m12 5 7 7-7 7"/>
+                        </svg>
+                    </a>
+                    <div class="shortcuts-hint">
+                        Atajos: <span class="kbd">↑</span> <span class="kbd">↓</span> seleccionar · <span class="kbd">Enter</span> abrir · <span class="kbd">1</span>–<span class="kbd">6</span> acceso directo
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
 
-    <!-- LÓGICA DE FONDO DE PARTÍCULAS (100% OFFLINE) -->
     <script>
-        // =========================================================
-        // FONDO DE PARTÍCULAS (Idéntico al index de referencia)
-        // =========================================================
-        const canvas = document.getElementById('network-canvas');
-        const ctx = canvas.getContext('2d');
-        let particlesArray = [];
+        (function initForensicConsoleMenu() {
+            const MODULES = [
+                {
+                    code: 'MÓDULO 01 / 06',
+                    category: 'ANÁLISIS DE VIDEO CCTV',
+                    title: 'Reproductor Forense',
+                    href: 'reproductorforense/index.html',
+                    desc: 'Inspección pericial de grabaciones de video y DVR con control cuadro por cuadro, zoom forense, marcadores y verificación criptográfica.',
+                    specs: [
+                        'Reproducción de contenedores CCTV (.mp4, .dav, .h264, .avi, .mkv)',
+                        'Navegación de precisión ±1F y ±10F con velocidades hasta 12x',
+                        'Capturas PNG exactas, bitácora y reporte Excel con Hash MD5/SHA-256'
+                    ],
+                    accent: '#c084fc',
+                    soft: 'rgba(192, 132, 252, 0.14)',
+                    ring: 'rgba(192, 132, 252, 0.62)',
+                    glow: 'rgba(168, 85, 247, 0.28)'
+                },
+                {
+                    code: 'MÓDULO 02 / 06',
+                    category: 'CADENA DE CUSTODIA',
+                    title: 'Hash y Metadatos',
+                    href: 'hash-meta/index.html',
+                    desc: 'Cálculo de firmas criptográficas Hash y extracción detallada de metadatos técnicos para preservar la integridad de la evidencia digital.',
+                    specs: [
+                        'Generación simultánea de algoritmos MD5, SHA-1 y SHA-256',
+                        'Extracción de metadatos EXIF, dimensiones, tipo MIME y fechas',
+                        'Exportación directa en formato listo para dictámenes y Excel (.xlsx)'
+                    ],
+                    accent: '#fbbf24',
+                    soft: 'rgba(251, 191, 36, 0.14)',
+                    ring: 'rgba(251, 191, 36, 0.62)',
+                    glow: 'rgba(245, 158, 11, 0.26)'
+                },
+                {
+                    code: 'MÓDULO 03 / 06',
+                    category: 'INSPECCIÓN DE MEDIOS',
+                    title: 'Auto-Escáner Forense de Dispositivos',
+                    href: 'lectura-memoria/index.html',
+                    desc: 'Conteo y visualización estructurada por árbol de directorios de todos los formatos de archivos contenidos en memorias USB y carpetas.',
+                    specs: [
+                        'Escaneo simultáneo de una o múltiples carpetas y unidades USB',
+                        'Agrupación unificada de formatos y conteo global en letra y número',
+                        'Copiado en texto plano (sin tablas) y descarga directa a Word (.doc)'
+                    ],
+                    accent: '#60a5fa',
+                    soft: 'rgba(96, 165, 250, 0.14)',
+                    ring: 'rgba(96, 165, 250, 0.62)',
+                    glow: 'rgba(59, 130, 246, 0.28)'
+                },
+                {
+                    code: 'MÓDULO 04 / 06',
+                    category: 'MENSAJERÍA DIGITAL',
+                    title: 'Auto-Escáner Forense de WhatsApp',
+                    href: 'lectura-whatsapp/index.html',
+                    desc: 'Análisis estructurado de exportaciones .TXT de WhatsApp con calendario de filtrado por rango o días manuales y desglose por interlocutor.',
+                    specs: [
+                        'Selección de fechas por rango continuo o días específicos manuales',
+                        'Desglose automático de archivos adjuntos por participante y fecha',
+                        'Copiado de conversación y reporte en texto plano limpio para Word'
+                    ],
+                    accent: '#34d399',
+                    soft: 'rgba(52, 211, 153, 0.14)',
+                    ring: 'rgba(52, 211, 153, 0.62)',
+                    glow: 'rgba(16, 185, 129, 0.26)'
+                },
+                {
+                    code: 'MÓDULO 05 / 06',
+                    category: 'CRONOLOGÍA CCTV',
+                    title: 'Calculadora Forense de DVR',
+                    href: 'calculadora-dvr/index.html',
+                    desc: 'Determinación exacta de desfase temporal entre hora real y reloj del grabador para ubicar el instante preciso de un evento en CCTV.',
+                    specs: [
+                        'Cálculo exacto de adelanto o atraso en días, horas, minutos y segundos',
+                        'Conversión bidireccional entre hora real del hecho y hora del DVR',
+                        'Resultados claros y copiables para anexar al informe pericial'
+                    ],
+                    accent: '#22d3ee',
+                    soft: 'rgba(34, 211, 238, 0.14)',
+                    ring: 'rgba(34, 211, 238, 0.62)',
+                    glow: 'rgba(6, 182, 212, 0.26)'
+                },
+                {
+                    code: 'MÓDULO 06 / 06',
+                    category: 'DOCUMENTACIÓN GRÁFICA',
+                    title: 'Generador de Miniaturas',
+                    href: 'generador_miniaturas/index.html',
+                    desc: 'Creación de sábanas de indicios y cuadrículas organizadas de miniaturas a partir de múltiples formatos para anexos fotográficos.',
+                    specs: [
+                        'Soporte para imágenes, videos, PDF, DOCX y hojas de cálculo XLSX',
+                        'Etiquetado numerado y personalización de columnas y encabezados',
+                        'Exportación en alta resolución a imagen PNG y documento Word'
+                    ],
+                    accent: '#f472b6',
+                    soft: 'rgba(244, 114, 182, 0.14)',
+                    ring: 'rgba(244, 114, 182, 0.62)',
+                    glow: 'rgba(236, 72, 153, 0.26)'
+                }
+            ];
 
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
+            const rows = Array.from(document.querySelectorAll('.module-row'));
+            const codeEl = document.getElementById('spotlightCode');
+            const categoryEl = document.getElementById('spotlightCategory');
+            const emblemEl = document.getElementById('spotlightEmblem');
+            const titleEl = document.getElementById('spotlightTitle');
+            const descEl = document.getElementById('spotlightDesc');
+            const specsEl = document.getElementById('spotlightSpecs');
+            const launchBtn = document.getElementById('spotlightLaunchBtn');
 
-        class Particle {
-            constructor(x, y, directionX, directionY, size, color) {
-                this.x = x;
-                this.y = y;
-                this.directionX = directionX;
-                this.directionY = directionY;
-                this.size = size;
-                this.color = color;
+            let activeIdx = 0;
+
+            function setActiveModule(index) {
+                const safeIdx = ((index % MODULES.length) + MODULES.length) % MODULES.length;
+                activeIdx = safeIdx;
+                const mod = MODULES[safeIdx];
+
+                rows.forEach((row, i) => {
+                    row.classList.toggle('is-active', i === safeIdx);
+                });
+
+                const root = document.documentElement;
+                root.style.setProperty('--active-accent', mod.accent);
+                root.style.setProperty('--active-soft', mod.soft);
+                root.style.setProperty('--active-ring', mod.ring);
+                root.style.setProperty('--active-glow', mod.glow);
+
+                codeEl.textContent = mod.code;
+                categoryEl.textContent = mod.category;
+                titleEl.textContent = mod.title;
+                descEl.textContent = mod.desc;
+                launchBtn.setAttribute('href', mod.href);
+
+                // Reutilizar el SVG de línea fina exacto de la fila correspondiente
+                const rowSvg = rows[safeIdx].querySelector('.row-icon-circle svg');
+                emblemEl.innerHTML = rowSvg ? rowSvg.outerHTML : '';
+
+                specsEl.innerHTML = mod.specs.map(item => `
+                    <li>
+                        <svg class="spec-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>${item}</span>
+                    </li>
+                `).join('');
             }
-            draw() {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
-                ctx.fillStyle = this.color;
-                ctx.fill();
-            }
-            update() {
-                if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
-                if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
-                this.x += this.directionX;
-                this.y += this.directionY;
-                this.draw();
-            }
-        }
 
-        function initParticles() {
-            particlesArray = [];
-            let numberOfParticles = (canvas.height * canvas.width) / 18000;
-            for (let i = 0; i < numberOfParticles; i++) {
-                let size = (Math.random() * 2) + 1;
-                let x = (Math.random() * ((canvas.width - size * 2) - (size * 2)) + size * 2);
-                let y = (Math.random() * ((canvas.height - size * 2) - (size * 2)) + size * 2);
-                let directionX = (Math.random() * 1) - 0.5;
-                let directionY = (Math.random() * 1) - 0.5;
-                
-                // Mismos colores random (verde neón, púrpura, azul cyan, azul)
-                let colors = ['#5dff00', '#bc13fe', '#00f3ff', '#3b82f6'];
-                let color = colors[Math.floor(Math.random() * colors.length)];
+            rows.forEach((row, idx) => {
+                row.addEventListener('mouseenter', () => setActiveModule(idx));
+                row.addEventListener('focus', () => setActiveModule(idx));
+            });
 
-                particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
-            }
-        }
+            document.addEventListener('keydown', (event) => {
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+                const tag = document.activeElement && document.activeElement.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-        function animateParticles() {
-            requestAnimationFrame(animateParticles);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            for (let i = 0; i < particlesArray.length; i++) {
-                particlesArray[i].update();
-            }
-            connectParticles();
-        }
-
-        function connectParticles() {
-            let opacityValue = 1;
-            for (let a = 0; a < particlesArray.length; a++) {
-                for (let b = a; b < particlesArray.length; b++) {
-                    let distance = ((particlesArray[a].x - particlesArray[b].x) * (particlesArray[a].x - particlesArray[b].x)) + 
-                                   ((particlesArray[a].y - particlesArray[b].y) * (particlesArray[a].y - particlesArray[b].y));
-                    
-                    if (distance < (canvas.width / 10) * (canvas.height / 10)) {
-                        opacityValue = 1 - (distance / 20000);
-                        ctx.strokeStyle = 'rgba(93, 255, 0,' + (opacityValue * 0.3) + ')';
-                        ctx.lineWidth = 1;
-                        ctx.beginPath();
-                        ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
-                        ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
-                        ctx.stroke();
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    setActiveModule(activeIdx + 1);
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    setActiveModule(activeIdx - 1);
+                } else if (event.key === 'Enter' && document.activeElement === document.body) {
+                    event.preventDefault();
+                    window.location.href = MODULES[activeIdx].href;
+                } else if (event.key >= '1' && event.key <= '6') {
+                    const targetIdx = parseInt(event.key, 10) - 1;
+                    if (MODULES[targetIdx]) {
+                        setActiveModule(targetIdx);
+                        window.location.href = MODULES[targetIdx].href;
                     }
                 }
+            });
+
+            // Reloj local del sistema (útil como referencia rápida en dictámenes)
+            const clockEl = document.getElementById('liveClock');
+            const dateEl = document.getElementById('liveDate');
+
+            function updateClock() {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                clockEl.textContent = `${hh}:${mm}:${ss}`;
+
+                const dd = String(now.getDate()).padStart(2, '0');
+                const mo = String(now.getMonth() + 1).padStart(2, '0');
+                const yyyy = now.getFullYear();
+                dateEl.textContent = `${dd}/${mo}/${yyyy} · 06 MÓDULOS OFFLINE`;
             }
-        }
-        initParticles();
-        animateParticles();
+
+            setActiveModule(0);
+            updateClock();
+            setInterval(updateClock, 1000);
+        })();
     </script>
 </body>
 </html>
