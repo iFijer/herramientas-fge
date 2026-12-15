@@ -1421,13 +1421,13 @@
                     </div>
 
                     <div class="flex flex-col gap-3">
-                        <!-- Copiar directamente con formato para pegar en Word -->
-                        <button type="button" onclick="copyToClipboard()" class="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-white text-sm font-bold rounded-lg shadow-lg transition flex justify-center items-center gap-2 uppercase tracking-wider">
+                        <!-- Copiar en texto plano sin tablas ni recuadros -->
+                        <button type="button" onclick="copyToClipboard()" title="Copiar todo el análisis en formato de texto plano (sin tablas ni recuadros)" class="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-white text-sm font-bold rounded-lg shadow-lg transition flex justify-center items-center gap-2 uppercase tracking-wider">
                             <svg class="svg-icon text-cyan-400" viewBox="0 0 24 24">
                                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                             </svg>
-                            Copiar con Viñetas para Word
+                            Copiar en Texto Plano
                         </button>
 
                         <!-- Descargar archivo Word (.doc) -->
@@ -3817,6 +3817,141 @@
             }
         }
 
+        function normalizeInlineSpaces(str) {
+            return (str || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
+        }
+
+        function serializeInlineText(node) {
+            if (!node) return '';
+            if (node.nodeType === Node.TEXT_NODE) {
+                return normalizeInlineSpaces(node.nodeValue || '');
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) return '';
+            const tag = node.tagName.toUpperCase();
+            if (tag === 'BR') return '\n';
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG' || tag === 'BUTTON') return '';
+            let out = '';
+            for (const child of node.childNodes) {
+                out += serializeInlineText(child);
+            }
+            return out;
+        }
+
+        function serializeListItemToPlainText(liEl, depth) {
+            const indent = '    '.repeat(depth);
+            const bullet = depth === 0 ? '•' : (depth === 1 ? '-' : '◦');
+            let ownText = '';
+            const nestedBlocks = [];
+
+            for (const child of liEl.childNodes) {
+                if (child.nodeType === Node.ELEMENT_NODE && (child.tagName.toUpperCase() === 'UL' || child.tagName.toUpperCase() === 'OL')) {
+                    const nested = serializeListToPlainText(child, depth + 1);
+                    if (nested) nestedBlocks.push(nested);
+                } else if (child.nodeType === Node.ELEMENT_NODE && (child.tagName.toUpperCase() === 'P' || child.tagName.toUpperCase() === 'DIV')) {
+                    const block = serializeDomToPlainText(child, depth + 1);
+                    if (block) nestedBlocks.push(block);
+                } else {
+                    ownText += serializeInlineText(child);
+                }
+            }
+
+            ownText = ownText
+                .split('\n')
+                .map(line => line.replace(/ {2,}/g, ' ').trim())
+                .join('\n')
+                .trim();
+
+            const lines = [];
+            if (ownText) {
+                lines.push(`${indent}${bullet} ${ownText}`);
+            }
+            if (nestedBlocks.length > 0) {
+                lines.push(...nestedBlocks);
+            }
+            return lines.join('\n');
+        }
+
+        function serializeListToPlainText(listEl, depth) {
+            const lines = [];
+            for (const child of listEl.childNodes) {
+                if (child.nodeType === Node.ELEMENT_NODE && child.tagName.toUpperCase() === 'LI') {
+                    const itemText = serializeListItemToPlainText(child, depth);
+                    if (itemText) lines.push(itemText);
+                } else if (child.nodeType === Node.ELEMENT_NODE && (child.tagName.toUpperCase() === 'UL' || child.tagName.toUpperCase() === 'OL')) {
+                    const nested = serializeListToPlainText(child, depth + 1);
+                    if (nested) lines.push(nested);
+                }
+            }
+            return lines.join('\n');
+        }
+
+        function serializeDomToPlainText(rootNode, listDepth = 0) {
+            if (!rootNode) return '';
+            const blockTags = new Set(['UL', 'OL', 'LI', 'P', 'DIV', 'SECTION', 'H1', 'H2', 'H3', 'H4']);
+            const blocks = [];
+            const children = Array.from(rootNode.childNodes);
+            let idx = 0;
+
+            while (idx < children.length) {
+                const child = children[idx];
+                const isBlockEl = child.nodeType === Node.ELEMENT_NODE && blockTags.has(child.tagName.toUpperCase());
+
+                if (!isBlockEl) {
+                    let inlineBuf = '';
+                    while (idx < children.length) {
+                        const n = children[idx];
+                        if (n.nodeType === Node.ELEMENT_NODE && blockTags.has(n.tagName.toUpperCase())) break;
+                        inlineBuf += serializeInlineText(n);
+                        idx++;
+                    }
+                    const cleanedInline = inlineBuf
+                        .split('\n')
+                        .map(line => line.replace(/ {2,}/g, ' ').trim())
+                        .join('\n')
+                        .trim();
+                    if (cleanedInline) blocks.push(cleanedInline);
+                    continue;
+                }
+
+                const tag = child.tagName.toUpperCase();
+                if (tag === 'UL' || tag === 'OL') {
+                    const listText = serializeListToPlainText(child, listDepth);
+                    if (listText) blocks.push(listText);
+                } else if (tag === 'LI') {
+                    const liText = serializeListItemToPlainText(child, listDepth);
+                    if (liText) blocks.push(liText);
+                } else if (tag === 'P' || tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'H4') {
+                    const pText = serializeInlineText(child)
+                        .split('\n')
+                        .map(line => line.replace(/ {2,}/g, ' ').trim())
+                        .join('\n')
+                        .trim();
+                    if (pText) {
+                        const isDatePill = Boolean(child.style && child.style.display === 'inline-block');
+                        if (isDatePill && blocks.length > 0) {
+                            blocks.push('');
+                        }
+                        blocks.push(pText);
+                    }
+                } else if (tag === 'DIV' || tag === 'SECTION') {
+                    const inner = serializeDomToPlainText(child, listDepth);
+                    if (inner) {
+                        const isBoxSection = Boolean(
+                            child.id === 'filteredConversationSection' ||
+                            (child.style && (child.style.borderLeft || child.style.border || child.style.marginTop))
+                        );
+                        if (isBoxSection && blocks.length > 0) {
+                            blocks.push('');
+                        }
+                        blocks.push(inner);
+                    }
+                }
+                idx++;
+            }
+
+            return blocks.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        }
+
         function buildWordFriendlyPreviewHTML() {
             const previewEl = document.getElementById('previewContent');
             if (!previewEl) return '';
@@ -3831,6 +3966,14 @@
                 wrapper.innerHTML = buildFilteredConversationPlainParagraphsHTML(filteredWhatsappData, headerText);
                 convSection.replaceWith(...wrapper.childNodes);
             }
+
+            // Retirar recuadros con bordes o fondos para evitar que Word los interprete como tablas/cajas
+            clone.querySelectorAll('div').forEach(div => {
+                if (div.style && (div.style.border || div.style.borderLeft || div.style.backgroundColor)) {
+                    div.removeAttribute('style');
+                    div.style.marginTop = '12pt';
+                }
+            });
 
             return clone.innerHTML;
         }
@@ -3873,63 +4016,44 @@
                 return;
             }
 
-            const hasConvSection = Boolean(content && content.querySelector('#filteredConversationSection'));
-            let targetNode = content;
-            let tempContainer = null;
-
-            if (hasConvSection) {
-                tempContainer = document.createElement('div');
-                tempContainer.className = 'doc-list-container';
-                tempContainer.style.position = 'fixed';
-                tempContainer.style.left = '-99999px';
-                tempContainer.style.top = '0';
-                tempContainer.style.backgroundColor = '#ffffff';
-                tempContainer.style.color = '#000000';
-                tempContainer.style.fontFamily = "'Calibri', 'Arial', sans-serif";
-                tempContainer.style.fontSize = '11pt';
-                tempContainer.style.lineHeight = '1.5';
-                tempContainer.innerHTML = buildWordFriendlyPreviewHTML();
-                document.body.appendChild(tempContainer);
-                targetNode = tempContainer;
-            }
-
-            const selection = window.getSelection();
-            const range = document.createRange();
-            range.selectNodeContents(targetNode);
-            selection.removeAllRanges();
-            selection.addRange(range);
-
-            try {
-                document.execCommand('copy');
-                showToast("¡Copiado con viñetas y negritas! Pégalo en tu Word (Ctrl + V).");
-            } catch (e) {
-                showToast("No se pudo copiar automáticamente.");
-            }
-
-            selection.removeAllRanges();
-            if (tempContainer && tempContainer.parentNode) {
-                tempContainer.parentNode.removeChild(tempContainer);
-            }
+            const plainText = serializeDomToPlainText(content);
+            copyPlainTextToClipboard(
+                plainText,
+                () => showToast("¡Copiado en texto plano (sin tablas ni recuadros)! Pégalo con Ctrl + V."),
+                () => showToast("No se pudo copiar automáticamente.")
+            );
         }
 
-        (function initPlainTextConversationManualCopy() {
-            const previewEl = document.getElementById('previewContent');
-            if (!previewEl) return;
-            previewEl.addEventListener('copy', function (event) {
-                const convSection = document.getElementById('filteredConversationSection');
-                if (!convSection) return;
+        (function initPlainTextManualCopy() {
+            document.addEventListener('copy', function (event) {
+                const previewEl = document.getElementById('previewContent');
+                if (!previewEl || !event.clipboardData) return;
+
+                // No interferir al copiar dentro de inputs o textareas
+                const activeEl = document.activeElement;
+                if (activeEl && (activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT')) {
+                    return;
+                }
+
                 const selection = window.getSelection();
                 if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
-                const commonAncestor = selection.getRangeAt(0).commonAncestorContainer;
-                const ancestorEl = commonAncestor.nodeType === Node.ELEMENT_NODE
-                    ? commonAncestor
-                    : commonAncestor.parentNode;
-                if (ancestorEl && convSection.contains(ancestorEl)) {
-                    const selectedText = selection.toString().replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-                    if (selectedText && event.clipboardData) {
-                        event.clipboardData.setData('text/plain', selectedText);
-                        event.preventDefault();
-                    }
+
+                const range = selection.getRangeAt(0);
+                let touchesPreview = false;
+                try {
+                    touchesPreview = range.intersectsNode(previewEl);
+                } catch (_) {
+                    const anc = range.commonAncestorContainer;
+                    const ancEl = anc.nodeType === Node.ELEMENT_NODE ? anc : anc.parentNode;
+                    touchesPreview = Boolean(ancEl && (previewEl.contains(ancEl) || ancEl.contains(previewEl)));
+                }
+                if (!touchesPreview) return;
+
+                const frag = range.cloneContents();
+                const plainText = serializeDomToPlainText(frag) || selection.toString().replace(/\r\n/g, '\n').trim();
+                if (plainText) {
+                    event.clipboardData.setData('text/plain', plainText);
+                    event.preventDefault();
                 }
             });
         })();
