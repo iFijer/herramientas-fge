@@ -44,10 +44,20 @@
             align-items: center;
             justify-content: center;
             padding: 1.75rem 1.25rem 2.25rem;
-            background:
-                radial-gradient(circle 680px at 50% 54%, rgba(30, 58, 138, 0.24) 0%, rgba(15, 23, 42, 0.12) 48%, transparent 74%),
-                radial-gradient(ellipse 90% 45% at 50% 0%, rgba(14, 116, 144, 0.14) 0%, transparent 65%),
-                linear-gradient(180deg, #070d1b 0%, #04070f 100%);
+            background-color: #050505;
+        }
+
+        /* Fondo de Red Interactiva con partículas (mismo estilo que MENU01 y los módulos) */
+        #network-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            opacity: 0.65;
+            pointer-events: none;
         }
 
         a {
@@ -66,7 +76,7 @@
             pointer-events: none;
             z-index: 0;
             background: radial-gradient(circle 420px at 50% 54%, var(--hub-glow), transparent 72%);
-            opacity: 0.45;
+            opacity: 0.35;
             transition: background 0.4s ease, opacity 0.4s ease;
         }
 
@@ -553,6 +563,8 @@
     </style>
 </head>
 <body>
+    <!-- Fondo de partículas interactivo (mismo estilo que MENU01) -->
+    <canvas id="network-canvas"></canvas>
     <div class="hub-ambient-aura" aria-hidden="true"></div>
 
     <main class="page-wrap">
@@ -573,7 +585,7 @@
             <!-- ALA IZQUIERDA (3 MÓDULOS) -->
             <div class="wing wing-left">
                 <!-- 1. Reproductor Forense -->
-                <a href="reproductorforense/index.html" class="orbital-node tone-purple" data-side="left" data-accent="#c084fc" data-glow="rgba(192, 132, 252, 0.34)" data-label="01 · Reproductor Forense">
+                <a href="reproductorforense/index.html" class="orbital-node tone-purple" data-side="left" data-accent="#c084fc" data-glow="rgba(192, 132, 252, 0.34)" data-label="Reproductor Forense">
                     <div class="node-icon-circle">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="2" y="3" width="20" height="14" rx="2.5" fill="rgba(192, 132, 252, 0.08)"/>
@@ -592,7 +604,7 @@
                 </a>
 
                 <!-- 2. Hash y Metadatos -->
-                <a href="hash-meta/index.html" class="orbital-node tone-amber" data-side="left" data-accent="#fbbf24" data-glow="rgba(251, 191, 36, 0.32)" data-label="02 · Hash y Metadatos">
+                <a href="hash-meta/index.html" class="orbital-node tone-amber" data-side="left" data-accent="#fbbf24" data-glow="rgba(251, 191, 36, 0.32)" data-label="Hash y Metadatos">
                     <div class="node-icon-circle">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="rgba(251, 191, 36, 0.08)"/>
@@ -612,7 +624,7 @@
                 </a>
 
                 <!-- 3. Auto-Escáner Forense de Dispositivos -->
-                <a href="lectura-memoria/index.html" class="orbital-node tone-blue" data-side="left" data-accent="#60a5fa" data-glow="rgba(96, 165, 250, 0.34)" data-label="03 · Escáner de Dispositivos">
+                <a href="lectura-memoria/index.html" class="orbital-node tone-blue" data-side="left" data-accent="#60a5fa" data-glow="rgba(96, 165, 250, 0.34)" data-label="Escáner de Dispositivos">
                     <div class="node-icon-circle">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="6" y="8" width="12" height="14" rx="3" fill="rgba(96, 165, 250, 0.08)"/>
@@ -686,13 +698,13 @@
                         </svg>
                     </div>
                 </div>
-                <div id="hubStatusPill" class="hub-status-pill font-mono">06 Módulos Forenses</div>
+                <div id="hubStatusPill" class="hub-status-pill font-mono">Módulos Forenses</div>
             </div>
 
             <!-- ALA DERECHA (3 MÓDULOS) -->
             <div class="wing wing-right">
                 <!-- 4. Auto-Escáner Forense de WhatsApp -->
-                <a href="lectura-whatsapp/index.html" class="orbital-node tone-emerald" data-side="right" data-accent="#34d399" data-glow="rgba(52, 211, 153, 0.34)" data-label="04 · Escáner de WhatsApp">
+                <a href="lectura-whatsapp/index.html" class="orbital-node tone-emerald" data-side="right" data-accent="#34d399" data-glow="rgba(52, 211, 153, 0.34)" data-label="Escáner de WhatsApp">
                     <div class="node-icon-circle">
                         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M12 3a8.5 8.5 0 0 0-7.38 12.72L3.5 20.5l4.92-1.1A8.5 8.5 0 1 0 12 3z" fill="rgba(52, 211, 153, 0.08)" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
@@ -708,7 +720,7 @@
                 </a>
 
                 <!-- 5. Calculadora Forense de DVR -->
-                <a href="calculadora-dvr/index.html" class="orbital-node tone-cyan" data-side="right" data-accent="#22d3ee" data-glow="rgba(34, 211, 238, 0.34)" data-label="05 · Calculadora de DVR">
+                <a href="calculadora-dvr/index.html" class="orbital-node tone-cyan" data-side="right" data-accent="#22d3ee" data-glow="rgba(34, 211, 238, 0.34)" data-label="Calculadora de DVR">
                     <div class="node-icon-circle">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="4" y="2" width="16" height="20" rx="3" fill="rgba(34, 211, 238, 0.08)"/>
@@ -730,7 +742,7 @@
                 </a>
 
                 <!-- 6. Generador de Miniaturas -->
-                <a href="generador_miniaturas/index.html" class="orbital-node tone-pink" data-side="right" data-accent="#f472b6" data-glow="rgba(244, 114, 182, 0.34)" data-label="06 · Generador de Miniaturas">
+                <a href="generador_miniaturas/index.html" class="orbital-node tone-pink" data-side="right" data-accent="#f472b6" data-glow="rgba(244, 114, 182, 0.34)" data-label="Generador de Miniaturas">
                     <div class="node-icon-circle">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3" y="3" width="7.5" height="7.5" rx="1.8" fill="rgba(244, 114, 182, 0.1)"/>
@@ -871,7 +883,7 @@
                 root.style.setProperty('--hub-accent', '#38bdf8');
                 root.style.setProperty('--hub-glow', 'rgba(56, 189, 248, 0.28)');
                 hubRing.classList.remove('is-highlighted');
-                statusPill.textContent = '06 Módulos Forenses';
+                statusPill.textContent = 'Módulos Forenses';
                 statusPill.classList.remove('is-highlighted');
 
                 connectorRefs.forEach((ref) => {
@@ -904,6 +916,98 @@
             }
             tickClock();
             setInterval(tickClock, 1000);
+        })();
+
+        // =========================================================
+        // FONDO DE PARTÍCULAS INTERACTIVO (Idéntico a MENU01)
+        // =========================================================
+        (function initParticleNetwork() {
+            const canvas = document.getElementById('network-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let particlesArray = [];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initParticles();
+            });
+            resizeCanvas();
+
+            class Particle {
+                constructor(x, y, directionX, directionY, size, color) {
+                    this.x = x;
+                    this.y = y;
+                    this.directionX = directionX;
+                    this.directionY = directionY;
+                    this.size = size;
+                    this.color = color;
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+                update() {
+                    if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
+                    if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
+                    this.x += this.directionX;
+                    this.y += this.directionY;
+                    this.draw();
+                }
+            }
+
+            function initParticles() {
+                particlesArray = [];
+                const numberOfParticles = (canvas.height * canvas.width) / 18000;
+                const colors = ['#5dff00', '#bc13fe', '#00f3ff', '#3b82f6'];
+                for (let i = 0; i < numberOfParticles; i++) {
+                    const size = (Math.random() * 2) + 1;
+                    const x = (Math.random() * ((canvas.width - size * 2) - (size * 2)) + size * 2);
+                    const y = (Math.random() * ((canvas.height - size * 2) - (size * 2)) + size * 2);
+                    const directionX = (Math.random() * 1) - 0.5;
+                    const directionY = (Math.random() * 1) - 0.5;
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+                }
+            }
+
+            function connectParticles() {
+                for (let a = 0; a < particlesArray.length; a++) {
+                    for (let b = a; b < particlesArray.length; b++) {
+                        const dx = particlesArray[a].x - particlesArray[b].x;
+                        const dy = particlesArray[a].y - particlesArray[b].y;
+                        const distance = (dx * dx) + (dy * dy);
+                        if (distance < (canvas.width / 10) * (canvas.height / 10)) {
+                            const opacityValue = 1 - (distance / 20000);
+                            if (opacityValue > 0) {
+                                ctx.strokeStyle = 'rgba(93, 255, 0,' + (opacityValue * 0.3) + ')';
+                                ctx.lineWidth = 1;
+                                ctx.beginPath();
+                                ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                                ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                }
+            }
+
+            function animateParticles() {
+                requestAnimationFrame(animateParticles);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < particlesArray.length; i++) {
+                    particlesArray[i].update();
+                }
+                connectParticles();
+            }
+
+            initParticles();
+            animateParticles();
         })();
     </script>
 </body>
