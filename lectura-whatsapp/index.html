@@ -1618,7 +1618,7 @@
                         Vista Previa de Análisis Forense de Conversación
                     </span>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="copyConversationOnlyBtn" onclick="copyFilteredConversationOnly()" class="hidden btn-copy-conv-top" title="Copiar únicamente toda la conversación de la(s) fecha(s) seleccionada(s)">
+                        <button type="button" id="copyConversationOnlyBtn" onclick="copyFilteredConversationOnly()" class="hidden btn-copy-conv-top" title="Copiar únicamente toda la conversación de la(s) fecha(s) seleccionada(s) en formato de texto plano">
                             <svg class="svg-icon" style="width: 0.95rem; height: 0.95rem;" viewBox="0 0 24 24">
                                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -3715,20 +3715,39 @@
             return lines.join('\n');
         }
 
-        function renderFilteredConversationBox(data, range) {
-            let boxHeader = '';
+        function buildFilteredConversationHeaderText(range) {
+            if (!range) return 'CONVERSACIÓN DEL PERIODO SELECCIONADO:';
             if (range.mode === 'manual') {
                 const listLabel = formatIsoListEs(range.dates);
-                boxHeader = range.dates.length === 1
+                return range.dates.length === 1
                     ? `CONVERSACIÓN DEL DÍA SELECCIONADO (${listLabel}):`
                     : `CONVERSACIÓN DE LOS DÍAS SELECCIONADOS (${listLabel.toUpperCase()}):`;
-            } else {
-                const rangeHeaderLabel = range.start === range.end
-                    ? formatIsoToDisplay(range.start)
-                    : `DEL ${formatIsoToDisplay(range.start)} AL ${formatIsoToDisplay(range.end)}`;
-                boxHeader = `CONVERSACIÓN DEL PERIODO SELECCIONADO (${rangeHeaderLabel}):`;
+            }
+            const rangeHeaderLabel = range.start === range.end
+                ? formatIsoToDisplay(range.start)
+                : `DEL ${formatIsoToDisplay(range.start)} AL ${formatIsoToDisplay(range.end)}`;
+            return `CONVERSACIÓN DEL PERIODO SELECCIONADO (${rangeHeaderLabel}):`;
+        }
+
+        function buildFilteredConversationPlainParagraphsHTML(data, headerText) {
+            let html = `<p style="margin: 16pt 0 6pt 0; font-weight: bold;">${escapeHTML(headerText)}</p>`;
+            let lastDateStr = null;
+
+            for (const msg of data.messages) {
+                const dateLabel = msg.isoDate ? formatIsoToDisplay(msg.isoDate) : msg.date;
+                if (dateLabel !== lastDateStr) {
+                    html += `<p style="margin: 10pt 0 4pt 0; font-weight: bold;">${escapeHTML(dateLabel)}</p>`;
+                    lastDateStr = dateLabel;
+                }
+                const formattedBody = escapeHTML(msg.body || '').replace(/\n/g, '<br>');
+                html += `<p style="margin: 0 0 3pt 0;">[${escapeHTML(dateLabel)}, ${escapeHTML(msg.time)}] ${escapeHTML(msg.sender)}: ${formattedBody}</p>`;
             }
 
+            return html;
+        }
+
+        function renderFilteredConversationBox(data, range) {
+            const boxHeader = buildFilteredConversationHeaderText(range);
             const convHTML = buildFilteredConversationInnerHTML(data);
 
             return `
@@ -3746,6 +3765,76 @@
         // =========================================================
         // 4. COPIAR Y DESCARGAR EN WORD (.DOC)
         // =========================================================
+        function copyPlainTextFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-99999px';
+            textarea.style.top = '0';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+
+            try {
+                textarea.focus({ preventScroll: true });
+            } catch (_) {
+                textarea.focus();
+            }
+            textarea.select();
+            textarea.setSelectionRange(0, text.length);
+
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (_) {
+                copied = false;
+            }
+
+            document.body.removeChild(textarea);
+            return copied;
+        }
+
+        function copyPlainTextToClipboard(text, onSuccess, onError) {
+            if (window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(text)
+                    .then(() => {
+                        if (typeof onSuccess === 'function') onSuccess();
+                    })
+                    .catch(() => {
+                        if (copyPlainTextFallback(text)) {
+                            if (typeof onSuccess === 'function') onSuccess();
+                        } else if (typeof onError === 'function') {
+                            onError();
+                        }
+                    });
+                return;
+            }
+
+            if (copyPlainTextFallback(text)) {
+                if (typeof onSuccess === 'function') onSuccess();
+            } else if (typeof onError === 'function') {
+                onError();
+            }
+        }
+
+        function buildWordFriendlyPreviewHTML() {
+            const previewEl = document.getElementById('previewContent');
+            if (!previewEl) return '';
+
+            const clone = previewEl.cloneNode(true);
+            const convSection = clone.querySelector('#filteredConversationSection');
+            const activeRange = getEffectiveDateRange();
+
+            if (convSection && filteredWhatsappData && filteredWhatsappData.messages && filteredWhatsappData.messages.length > 0) {
+                const headerText = buildFilteredConversationHeaderText(activeRange);
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = buildFilteredConversationPlainParagraphsHTML(filteredWhatsappData, headerText);
+                convSection.replaceWith(...wrapper.childNodes);
+            }
+
+            return clone.innerHTML;
+        }
+
         function copyFilteredConversationOnly() {
             if (!currentWhatsappData || currentWhatsappData.totalMessages === 0) {
                 showToast("Primero carga un archivo .TXT o pega una conversación de WhatsApp.");
@@ -3761,48 +3850,16 @@
                 return;
             }
 
-            const convHtml = buildFilteredConversationInnerHTML(filteredWhatsappData);
             const plainText = buildFilteredConversationPlainText(filteredWhatsappData);
             const msgCount = filteredWhatsappData.messages.length;
             const msgWord = msgCount === 1 ? 'mensaje' : 'mensajes';
 
-            // Copiar con formato enriquecido (Word) y texto limpio 100% offline (compatible con file:// y https://)
-            const tempContainer = document.createElement('div');
-            tempContainer.style.position = 'fixed';
-            tempContainer.style.left = '-99999px';
-            tempContainer.style.top = '0';
-            tempContainer.style.background = '#ffffff';
-            tempContainer.style.color = '#000000';
-            tempContainer.style.fontFamily = "'Arial', sans-serif";
-            tempContainer.style.fontSize = '11pt';
-            tempContainer.innerHTML = convHtml;
-            document.body.appendChild(tempContainer);
-
-            const selection = window.getSelection();
-            const domRange = document.createRange();
-            domRange.selectNodeContents(tempContainer);
-            selection.removeAllRanges();
-            selection.addRange(domRange);
-
-            let copied = false;
-            try {
-                copied = document.execCommand('copy');
-            } catch (_) {
-                copied = false;
-            }
-
-            selection.removeAllRanges();
-            document.body.removeChild(tempContainer);
-
-            if (copied) {
-                showToast(`¡Conversación copiada (${msgCount.toLocaleString('es-MX')} ${msgWord})! Pégalo con Ctrl + V.`);
-            } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                navigator.clipboard.writeText(plainText)
-                    .then(() => showToast(`¡Conversación copiada (${msgCount.toLocaleString('es-MX')} ${msgWord})! Pégalo con Ctrl + V.`))
-                    .catch(() => showToast("No se pudo copiar automáticamente la conversación."));
-            } else {
-                showToast("No se pudo copiar automáticamente la conversación.");
-            }
+            // Copiar exclusivamente como texto plano (sin HTML, sin tablas ni recuadros)
+            copyPlainTextToClipboard(
+                plainText,
+                () => showToast(`¡Conversación copiada en texto plano (${msgCount.toLocaleString('es-MX')} ${msgWord})! Pégalo con Ctrl + V.`),
+                () => showToast("No se pudo copiar automáticamente la conversación.")
+            );
         }
 
         function copyToClipboard() {
@@ -3816,9 +3873,29 @@
                 return;
             }
 
+            const hasConvSection = Boolean(content && content.querySelector('#filteredConversationSection'));
+            let targetNode = content;
+            let tempContainer = null;
+
+            if (hasConvSection) {
+                tempContainer = document.createElement('div');
+                tempContainer.className = 'doc-list-container';
+                tempContainer.style.position = 'fixed';
+                tempContainer.style.left = '-99999px';
+                tempContainer.style.top = '0';
+                tempContainer.style.backgroundColor = '#ffffff';
+                tempContainer.style.color = '#000000';
+                tempContainer.style.fontFamily = "'Calibri', 'Arial', sans-serif";
+                tempContainer.style.fontSize = '11pt';
+                tempContainer.style.lineHeight = '1.5';
+                tempContainer.innerHTML = buildWordFriendlyPreviewHTML();
+                document.body.appendChild(tempContainer);
+                targetNode = tempContainer;
+            }
+
             const selection = window.getSelection();
             const range = document.createRange();
-            range.selectNodeContents(content);
+            range.selectNodeContents(targetNode);
             selection.removeAllRanges();
             selection.addRange(range);
 
@@ -3830,7 +3907,32 @@
             }
 
             selection.removeAllRanges();
+            if (tempContainer && tempContainer.parentNode) {
+                tempContainer.parentNode.removeChild(tempContainer);
+            }
         }
+
+        (function initPlainTextConversationManualCopy() {
+            const previewEl = document.getElementById('previewContent');
+            if (!previewEl) return;
+            previewEl.addEventListener('copy', function (event) {
+                const convSection = document.getElementById('filteredConversationSection');
+                if (!convSection) return;
+                const selection = window.getSelection();
+                if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+                const commonAncestor = selection.getRangeAt(0).commonAncestorContainer;
+                const ancestorEl = commonAncestor.nodeType === Node.ELEMENT_NODE
+                    ? commonAncestor
+                    : commonAncestor.parentNode;
+                if (ancestorEl && convSection.contains(ancestorEl)) {
+                    const selectedText = selection.toString().replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+                    if (selectedText && event.clipboardData) {
+                        event.clipboardData.setData('text/plain', selectedText);
+                        event.preventDefault();
+                    }
+                }
+            });
+        })();
 
         function exportToWord() {
             if (!currentWhatsappData || currentWhatsappData.totalMessages === 0) {
@@ -3842,7 +3944,7 @@
                 return;
             }
 
-            const htmlContent = document.getElementById('previewContent').innerHTML;
+            const htmlContent = buildWordFriendlyPreviewHTML();
 
             const wordDocument = `
                 <html xmlns:o="urn:schemas-microsoft-com:office:office"
