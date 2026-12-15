@@ -2911,7 +2911,8 @@
                 }
                 return;
             }
-            if (vFrame.timestamp + 30000 < state.swCurrentTime * 1000000) {
+            const dropGraceUs = Math.max(150000, (vFrame.duration || 66667) * 2);
+            if (vFrame.timestamp + dropGraceUs < state.swCurrentTime * 1000000) {
                 try { vFrame.close(); } catch (_) {}
                 return;
             }
@@ -5053,8 +5054,9 @@
                 if (b[0] === 0x4F && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53) return 'ogg';
                 // FLV ('FLV')
                 if (b[0] === 0x46 && b[1] === 0x4C && b[2] === 0x56) return 'flv';
-                // Dahua DHAV in first 64 bytes
-                for (let k = 0; k < Math.min(len - 4, 64); k++) {
+                // Dahua DAHUA (0x400 header) or DHAV magic in first 2048 bytes
+                if (b[0] === 0x44 && b[1] === 0x41 && b[2] === 0x48 && b[3] === 0x55 && b[4] === 0x41) return 'dhav';
+                for (let k = 0; k < Math.min(len - 4, 2048); k++) {
                     if (b[k] === 0x44 && b[k + 1] === 0x48 && b[k + 2] === 0x41 && b[k + 3] === 0x56) return 'dhav';
                 }
                 // Hikvision IMKH magic
@@ -5344,20 +5346,103 @@
                     return 'auto';
                 }
 
+                // FFmpeg libavformat/dhav.c compliant extended header parser
+                function parseDHAVExtHeader(buf, start, extLen, limit) {
+                    let p = start;
+                    const end = Math.min(limit, start + extLen);
+                    let width = 0, height = 0, fps = 0, videoCodec = 0, hasAudioTag = false;
+                    while (p < end) {
+                        const tag = buf[p];
+                        if (tag === 0x80 && p + 4 <= end) {
+                            const w = buf[p + 2] * 8, h = buf[p + 3] * 8;
+                            if (w >= 160 && w <= 4096 && h >= 120 && h <= 4096) { width = w; height = h; }
+                            p += 4;
+                        } else if (tag === 0x81 && p + 4 <= end) {
+                            const vc = buf[p + 2], fr = buf[p + 3];
+                            if (vc >= 1 && vc <= 16) videoCodec = vc;
+                            if (fr >= 1 && fr <= 120) fps = fr;
+                            p += 4;
+                        } else if (tag === 0x82 && p + 8 <= end) {
+                            const w = buf[p + 4] | (buf[p + 5] << 8);
+                            const h = buf[p + 6] | (buf[p + 7] << 8);
+                            if (w >= 160 && w <= 4096 && h >= 120 && h <= 4096) { width = w; height = h; }
+                            p += 8;
+                        } else if (tag === 0x83 && p + 4 <= end) {
+                            hasAudioTag = true;
+                            p += 4;
+                        } else if (tag === 0x8c && p + 8 <= end) {
+                            hasAudioTag = true;
+                            p += 8;
+                        } else if ((tag === 0x88 || tag === 0x91 || tag === 0x92 || tag === 0x93 || tag === 0x95 || tag === 0x9a || tag === 0x9b || tag === 0xb3) && p + 8 <= end) {
+                            p += 8;
+                        } else if ((tag === 0x84 || tag === 0x85 || tag === 0x8b || tag === 0x94 || tag === 0x96 || tag === 0xa0 || tag === 0xb2 || tag === 0xb4) && p + 4 <= end) {
+                            p += 4;
+                        } else {
+                            break;
+                        }
+                    }
+                    return { width, height, fps, videoCodec, hasAudioTag };
+                }
+
+                // Detect standard FFmpeg DHAV (0xFD key / 0xFC inter / 0xF0 audio) vs legacy (0xF0 key / 0xF1 inter)
+                function detectDHAVMode(bytes) {
+                    const len = bytes.length;
+                    let pos = 0;
+                    if (len >= 0x400 && bytes[0] === 0x44 && bytes[1] === 0x41 && bytes[2] === 0x48 && bytes[3] === 0x55 && bytes[4] === 0x41) {
+                        pos = 0x400;
+                    }
+                    let countStandardVideo = 0;
+                    let countLegacyVideo = 0;
+                    let scannedPkts = 0;
+                    while (pos < len - 24 && scannedPkts < 120) {
+                        if (bytes[pos] === 0x44 && bytes[pos + 1] === 0x48 && bytes[pos + 2] === 0x41 && bytes[pos + 3] === 0x56) {
+                            const pktType = bytes[pos + 4];
+                            const pktSize = (bytes[pos + 12] | (bytes[pos + 13] << 8) | (bytes[pos + 14] << 16) | ((bytes[pos + 15] << 24) >>> 0)) >>> 0;
+                            if (pktType === 0xFD || pktType === 0xFC) {
+                                countStandardVideo++;
+                            } else if (pktType === 0xF0) {
+                                const extLen = bytes[pos + 22] || 0;
+                                const extInfo = parseDHAVExtHeader(bytes, pos + 24, extLen, Math.min(len, pos + Math.max(24, pktSize)));
+                                if (!extInfo.hasAudioTag) {
+                                    const pStart = pos + 24 + extLen;
+                                    if (pStart + 4 < len && bytes[pStart] === 0x00 && bytes[pStart + 1] === 0x00 &&
+                                        (bytes[pStart + 2] === 0x01 || (bytes[pStart + 2] === 0x00 && bytes[pStart + 3] === 0x01))) {
+                                        countLegacyVideo++;
+                                    }
+                                }
+                            }
+                            scannedPkts++;
+                            if (pktSize >= 24 && pos + pktSize <= len) pos += pktSize;
+                            else pos += 4;
+                        } else {
+                            pos++;
+                        }
+                    }
+                    if (countStandardVideo > 0) return 'standard';
+                    if (countLegacyVideo > 0) return 'legacy';
+                    return 'standard';
+                }
+
                 function extractAnnexBFromDHAV(bytes, fileName) {
                     const len = bytes.length;
+                    const dhavMode = detectDHAVMode(bytes);
                     const chunks = [];
                     const chunkIntervals = [];
                     let totalBytes = 0;
-                    let headerTagFps = null, detectedWidth = 0, detectedHeight = 0;
+                    let headerTagFps = null, detectedWidth = 0, detectedHeight = 0, dhavVideoCodec = 0;
                     let primaryChannel = null, seenFirstKeyPacket = false;
                     let firstEpochSec = null, lastEpochSec = null;
                     let pos = 0;
+
+                    if (len >= 0x400 && bytes[0] === 0x44 && bytes[1] === 0x41 && bytes[2] === 0x48 && bytes[3] === 0x55 && bytes[4] === 0x41) {
+                        pos = 0x400;
+                    }
 
                     while (pos < len - 16) {
                         if (bytes[pos] === 0x44 && bytes[pos + 1] === 0x48 && bytes[pos + 2] === 0x41 && bytes[pos + 3] === 0x56) {
                             const pktType = bytes[pos + 4];
                             const channel = bytes[pos + 6];
+                            const frameSubNum = bytes[pos + 7];
                             const pktSize = (bytes[pos + 12] | (bytes[pos + 13] << 8) | (bytes[pos + 14] << 16) | ((bytes[pos + 15] << 24) >>> 0)) >>> 0;
                             let pktEnd = (pktSize >= 32 && pos + pktSize <= len) ? (pos + pktSize) : -1;
                             if (pktEnd === -1 || !(bytes[pktEnd - 8] === 0x64 && bytes[pktEnd - 7] === 0x68 && bytes[pktEnd - 6] === 0x61 && bytes[pktEnd - 5] === 0x76)) {
@@ -5373,68 +5458,64 @@
                                 if (pktEnd === -1) { pos += 4; continue; }
                             }
 
-                            if (pktType === 0xF0 || pktType === 0xF1 || pktType === 0xFD) {
-                                if (pktType === 0xF0 && primaryChannel === null) {
+                            const isVideoKey = (dhavMode === 'standard') ? (pktType === 0xFD) : (pktType === 0xF0);
+                            const isVideoInter = (dhavMode === 'standard') ? (pktType === 0xFC) : (pktType === 0xF1);
+
+                            if (isVideoKey || isVideoInter) {
+                                if (isVideoKey && primaryChannel === null) {
                                     primaryChannel = channel;
                                     seenFirstKeyPacket = true;
                                 }
                                 const isSameStream = (primaryChannel === null) || (channel === primaryChannel);
-                                if (isSameStream && (seenFirstKeyPacket || pktType === 0xFD)) {
+                                if (isSameStream && seenFirstKeyPacket) {
                                     const payloadLimit = pktEnd - 8;
                                     const extLen = bytes[pos + 22] || 0;
-                                    const extEnd = Math.min(payloadLimit, pos + 24 + extLen);
 
                                     let pktEpochSec = null;
-                                    if (pktType === 0xF0 || pktType === 0xF1) {
-                                        const packedDate = (bytes[pos + 16] | (bytes[pos + 17] << 8) | (bytes[pos + 18] << 16) | ((bytes[pos + 19] << 24) >>> 0)) >>> 0;
-                                        const sec = packedDate & 0x3F, min = (packedDate >>> 6) & 0x3F, hr = (packedDate >>> 12) & 0x1F;
-                                        const day = (packedDate >>> 17) & 0x1F, mon = (packedDate >>> 22) & 0x0F, yr = 2000 + ((packedDate >>> 26) & 0x3F);
-                                        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31 && hr <= 23 && min <= 59 && sec <= 59) {
-                                            pktEpochSec = Math.floor(Date.UTC(yr, mon - 1, day, hr, min, sec) / 1000);
-                                            if (firstEpochSec === null) firstEpochSec = pktEpochSec;
-                                            if (pktEpochSec >= firstEpochSec && (lastEpochSec === null || pktEpochSec - lastEpochSec <= 300)) {
-                                                lastEpochSec = pktEpochSec;
-                                            }
+                                    const packedDate = (bytes[pos + 16] | (bytes[pos + 17] << 8) | (bytes[pos + 18] << 16) | ((bytes[pos + 19] << 24) >>> 0)) >>> 0;
+                                    const sec = packedDate & 0x3F, min = (packedDate >>> 6) & 0x3F, hr = (packedDate >>> 12) & 0x1F;
+                                    const day = (packedDate >>> 17) & 0x1F, mon = (packedDate >>> 22) & 0x0F, yr = 2000 + ((packedDate >>> 26) & 0x3F);
+                                    if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31 && hr <= 23 && min <= 59 && sec <= 59) {
+                                        pktEpochSec = Math.floor(Date.UTC(yr, mon - 1, day, hr, min, sec) / 1000);
+                                        if (firstEpochSec === null) firstEpochSec = pktEpochSec;
+                                        if (pktEpochSec >= firstEpochSec && (lastEpochSec === null || pktEpochSec - lastEpochSec <= 300)) {
+                                            lastEpochSec = pktEpochSec;
                                         }
                                     }
 
-                                    if (pktType === 0xF0 && (detectedWidth === 0 || !headerTagFps)) {
-                                        for (let hPos = pos + 24; hPos + 3 < extEnd; hPos++) {
-                                            const tag = bytes[hPos];
-                                            if (tag === 0x80 && detectedWidth === 0 && bytes[hPos + 1] === 0x00) {
-                                                const w = bytes[hPos + 2] * 8, h = bytes[hPos + 3] * 8;
-                                                if (w >= 160 && w <= 4096 && h >= 120 && h <= 4096) { detectedWidth = w; detectedHeight = h; }
-                                            } else if (tag === 0x8c && detectedWidth === 0 && hPos + 7 < extEnd) {
-                                                const w = bytes[hPos + 2] | (bytes[hPos + 3] << 8), h = bytes[hPos + 4] | (bytes[hPos + 5] << 8);
-                                                if (w >= 160 && w <= 4096 && h >= 120 && h <= 4096) { detectedWidth = w; detectedHeight = h; }
-                                            } else if (tag === 0x81 && !headerTagFps) {
-                                                const cB = bytes[hPos + 2], fB = bytes[hPos + 3];
-                                                if (cB >= 1 && cB <= 16 && fB >= 4 && fB <= 60) headerTagFps = fB;
-                                            }
-                                        }
+                                    if (isVideoKey && extLen > 0 && (detectedWidth === 0 || !headerTagFps || !dhavVideoCodec)) {
+                                        const extInfo = parseDHAVExtHeader(bytes, pos + 24, extLen, payloadLimit);
+                                        if (extInfo.width && !detectedWidth) { detectedWidth = extInfo.width; detectedHeight = extInfo.height; }
+                                        if (extInfo.fps && !headerTagFps) headerTagFps = extInfo.fps;
+                                        if (extInfo.videoCodec && !dhavVideoCodec) dhavVideoCodec = extInfo.videoCodec;
                                     }
 
                                     const searchStart = (pos + 24 + extLen < payloadLimit) ? (pos + 24 + extLen) : (pos + 24);
                                     let annexBStart = -1;
-                                    const scanLimit = Math.min(payloadLimit - 3, searchStart + 128);
-                                    for (let s = searchStart; s < scanLimit; s++) {
-                                        if (bytes[s] === 0x00 && bytes[s + 1] === 0x00 &&
-                                            (bytes[s + 2] === 0x01 || (bytes[s + 2] === 0x00 && s + 3 < payloadLimit && bytes[s + 3] === 0x01))) {
-                                            annexBStart = s;
-                                            break;
-                                        }
-                                    }
-                                    if (annexBStart === -1 && totalBytes > 0 && searchStart < payloadLimit && (pktType === 0xF0 || pktType === 0xF1)) {
+                                    if (searchStart + 3 < payloadLimit && bytes[searchStart] === 0x00 && bytes[searchStart + 1] === 0x00 &&
+                                        (bytes[searchStart + 2] === 0x01 || (bytes[searchStart + 2] === 0x00 && bytes[searchStart + 3] === 0x01))) {
                                         annexBStart = searchStart;
+                                    } else if (totalBytes > 0 && frameSubNum > 0 && searchStart < payloadLimit) {
+                                        annexBStart = searchStart;
+                                    } else {
+                                        const scanLimit = Math.min(payloadLimit - 3, searchStart + 64);
+                                        for (let s = searchStart; s < scanLimit; s++) {
+                                            if (bytes[s] === 0x00 && bytes[s + 1] === 0x00 &&
+                                                (bytes[s + 2] === 0x01 || (bytes[s + 2] === 0x00 && s + 3 < payloadLimit && bytes[s + 3] === 0x01))) {
+                                                annexBStart = s;
+                                                break;
+                                            }
+                                        }
+                                        if (annexBStart === -1 && totalBytes > 0 && searchStart < payloadLimit) {
+                                            annexBStart = searchStart;
+                                        }
                                     }
                                     if (annexBStart !== -1 && annexBStart < payloadLimit) {
                                         const slice = bytes.subarray(annexBStart, payloadLimit);
                                         const startByte = totalBytes;
                                         chunks.push(slice);
                                         totalBytes += slice.length;
-                                        if (pktType === 0xF0 || pktType === 0xF1) {
-                                            chunkIntervals.push({ startByte, endByte: totalBytes, epochSec: pktEpochSec });
-                                        }
+                                        chunkIntervals.push({ startByte, endByte: totalBytes, epochSec: pktEpochSec });
                                     }
                                 }
                             }
@@ -5447,12 +5528,13 @@
                     const filenameSpanSec = parseDurationFromDvrFilename(fileName) || 0;
                     const wallClockSpanSec = (firstEpochSec !== null && lastEpochSec !== null && lastEpochSec > firstEpochSec) ? (lastEpochSec - firstEpochSec + 1) : 0;
                     const detectedFps = headerTagFps ? (snapToStandardCctvFps(headerTagFps) || headerTagFps) : null;
-                    if (totalBytes === 0) return { data: bytes, fps: detectedFps, width: 0, height: 0, durationSpanSec: filenameSpanSec, chunkIntervals: [] };
+                    const codecHint = (dhavVideoCodec === 0x0c) ? 'hevc' : ((dhavVideoCodec === 0x02 || dhavVideoCodec === 0x04 || dhavVideoCodec === 0x08) ? 'h264' : null);
+                    if (totalBytes === 0) return { data: bytes, fps: detectedFps, width: 0, height: 0, durationSpanSec: filenameSpanSec, chunkIntervals: [], dhavMode, codecHint };
 
                     const combined = new Uint8Array(totalBytes);
                     let off = 0;
                     for (let i = 0; i < chunks.length; i++) { combined.set(chunks[i], off); off += chunks[i].length; }
-                    return { data: combined, fps: detectedFps, width: detectedWidth, height: detectedHeight, durationSpanSec: wallClockSpanSec || filenameSpanSec || 0, chunkIntervals };
+                    return { data: combined, fps: detectedFps, width: detectedWidth, height: detectedHeight, durationSpanSec: wallClockSpanSec || filenameSpanSec || 0, chunkIntervals, dhavMode, codecHint };
                 }
 
                 function extractAnnexBFromMPEGPS(bytes) {
@@ -6015,39 +6097,120 @@
                     };
                 }
 
-                function buildSampleDeltas90kHz(sampleEpochs, sampleCount, fallbackFps, forceUniformFps) {
+                function buildSampleDeltas90kHz(sampleEpochs, sampleCount, fallbackFps, forceUniformFps, samplePtsMs) {
                     const timescale = 90000;
-                    const defaultDelta = Math.max(100, Math.round(timescale / (fallbackFps || 15)));
+                    const safeFallbackFps = (fallbackFps && fallbackFps >= 1 && fallbackFps <= 120) ? fallbackFps : 15;
+                    const defaultDelta = Math.max(750, Math.round(timescale / safeFallbackFps));
                     if (sampleCount === 0) return { timescale, deltas: new Uint32Array(0), totalDuration: 0 };
 
+                    if (forceUniformFps) {
+                        const deltas = new Uint32Array(sampleCount);
+                        deltas.fill(defaultDelta);
+                        return { timescale, deltas, totalDuration: sampleCount * defaultDelta };
+                    }
+
+                    // 1. Prefer millisecond-accurate PTS when available (e.g. Dahua DHAV 16-bit ms timestamps)
+                    if (samplePtsMs && sampleCount >= 4) {
+                        let validDiffs = 0;
+                        let diffSum = 0;
+                        for (let i = 0; i < sampleCount - 1; i++) {
+                            const t0 = samplePtsMs[i], t1 = samplePtsMs[i + 1];
+                            if (t0 > 0 && t1 > t0) {
+                                const dm = t1 - t0;
+                                if (dm >= 8 && dm <= 1000) {
+                                    validDiffs++;
+                                    diffSum += dm;
+                                }
+                            }
+                        }
+                        if (validDiffs >= (sampleCount - 1) * 0.7) {
+                            const avgMs = diffSum / validDiffs;
+                            const nominalTicks = Math.max(750, Math.round(avgMs * 90));
+                            // Check if stream is essentially CFR (within +-20% of avgMs): if so, smooth out 1-5ms DVR timer jitter
+                            let nearNominal = 0;
+                            const lo = avgMs * 0.80, hi = avgMs * 1.20;
+                            for (let i = 0; i < sampleCount - 1; i++) {
+                                const dm = samplePtsMs[i + 1] - samplePtsMs[i];
+                                if (dm >= lo && dm <= hi) nearNominal++;
+                            }
+                            if (nearNominal >= validDiffs * 0.88) {
+                                const rawFps = 1000 / avgMs;
+                                const smoothFps = snapToStandardCctvFps(rawFps) || +rawFps.toFixed(3);
+                                const smoothDelta = Math.max(750, Math.round(timescale / smoothFps));
+                                const deltas = new Uint32Array(sampleCount);
+                                deltas.fill(smoothDelta);
+                                return { timescale, deltas, totalDuration: sampleCount * smoothDelta };
+                            }
+                            // True VFR / Smart Codec: preserve per-frame millisecond cadence while clamping corrupt gaps
+                            const deltas = new Uint32Array(sampleCount);
+                            let totalDuration = 0;
+                            for (let i = 0; i < sampleCount; i++) {
+                                let d = nominalTicks;
+                                if (i < sampleCount - 1 && samplePtsMs[i] > 0 && samplePtsMs[i + 1] > samplePtsMs[i]) {
+                                    const dm = samplePtsMs[i + 1] - samplePtsMs[i];
+                                    if (dm >= 8 && dm <= 1000) d = Math.round(dm * 90);
+                                }
+                                deltas[i] = d;
+                                totalDuration += d;
+                            }
+                            return { timescale, deltas, totalDuration };
+                        }
+                    }
+
+                    // 2. Fallback: 1-second epoch buckets with strict monotonic & anti-freeze protection
                     let validCount = 0;
-                    if (!forceUniformFps && sampleEpochs) {
+                    if (sampleEpochs) {
                         for (let i = 0; i < sampleCount; i++) if (sampleEpochs[i] > 0) validCount++;
                     }
-                    if (forceUniformFps || !sampleEpochs || validCount < sampleCount * 0.7) {
+                    if (!sampleEpochs || validCount < sampleCount * 0.75) {
                         const deltas = new Uint32Array(sampleCount);
                         deltas.fill(defaultDelta);
                         return { timescale, deltas, totalDuration: sampleCount * defaultDelta };
                     }
 
                     const deltas = new Uint32Array(sampleCount);
-                    let totalDuration = 0, idx = 0;
+                    const minDelta = Math.max(750, Math.round(defaultDelta * 0.35));
+                    const maxDelta = Math.min(90000, Math.max(defaultDelta * 4, 18000));
+                    let totalDuration = 0, idx = 0, prevValidEpoch = 0;
+
                     while (idx < sampleCount) {
                         const secVal = sampleEpochs[idx];
                         let endIdx = idx + 1;
                         while (endIdx < sampleCount && sampleEpochs[endIdx] === secVal) endIdx++;
                         const cnt = endIdx - idx;
-                        let secTicks = timescale;
-                        if (endIdx < sampleCount && sampleEpochs[endIdx] > 0 && secVal > 0) {
-                            const diff = sampleEpochs[endIdx] - secVal;
-                            if (diff >= 1 && diff <= 5) secTicks = diff * timescale;
-                        }
-                        const base = Math.max(90, Math.floor(secTicks / cnt));
-                        const rem = Math.max(0, secTicks - base * cnt);
-                        for (let k = idx; k < endIdx; k++) {
-                            const d = (k === endIdx - 1) ? (base + rem) : base;
-                            deltas[k] = d;
-                            totalDuration += d;
+
+                        // Partial boundary seconds, zero epochs, or out-of-order epochs must NOT stretch into 1s freezes
+                        const isBoundaryPartial = (idx === 0 || endIdx === sampleCount) && cnt < safeFallbackFps * 0.7;
+                        const isNonMonotonic = secVal <= 0 || (prevValidEpoch > 0 && secVal <= prevValidEpoch);
+
+                        if (isBoundaryPartial || isNonMonotonic) {
+                            for (let k = idx; k < endIdx; k++) {
+                                deltas[k] = defaultDelta;
+                                totalDuration += defaultDelta;
+                            }
+                        } else {
+                            let secTicks = timescale;
+                            if (endIdx < sampleCount && sampleEpochs[endIdx] > secVal) {
+                                const diff = sampleEpochs[endIdx] - secVal;
+                                if (diff === 1) secTicks = timescale;
+                                else if (diff === 2 && cnt >= 2) secTicks = 2 * timescale;
+                            }
+                            let base = Math.floor(secTicks / cnt);
+                            if (base < minDelta || base > maxDelta) {
+                                base = Math.min(maxDelta, Math.max(minDelta, base));
+                                for (let k = idx; k < endIdx; k++) {
+                                    deltas[k] = base;
+                                    totalDuration += base;
+                                }
+                            } else {
+                                const rem = Math.max(0, secTicks - base * cnt);
+                                for (let k = idx; k < endIdx; k++) {
+                                    const d = (k === endIdx - 1) ? (base + rem) : base;
+                                    deltas[k] = d;
+                                    totalDuration += d;
+                                }
+                            }
+                            prevValidEpoch = secVal;
                         }
                         idx = endIdx;
                     }
@@ -6416,6 +6579,7 @@
                     let sampleSizes = new Uint32Array(fCap);
                     let sampleKey = new Uint8Array(fCap);
                     let sampleEpoch = new Int32Array(fCap);
+                    let samplePtsMs = new Float64Array(fCap);
                     let frameCount = 0;
 
                     const mdatBlobs = [];
@@ -6427,10 +6591,12 @@
                     let curFrameSize = 0;
                     let curIsKey = false, hasVcl = false, pendingKey = false, seenFirstKey = false;
                     let curEpoch = 0;
+                    let curPtsMs = 0;
                     let preKeyNals = [];
 
                     let tail = new Uint8Array(0);
                     let tailEpoch = 0;
+                    let tailPtsMs = 0;
                     let hasStartedStream = false;
 
                     const flushOutBuf = () => {
@@ -6455,16 +6621,18 @@
                         totalMdatPayload += 4 + nl;
                     };
 
-                    const pushFrameMeta = (size, isKey, epoch) => {
+                    const pushFrameMeta = (size, isKey, epoch, ptsMs) => {
                         if (frameCount >= fCap) {
                             fCap *= 2;
                             const a1 = new Uint32Array(fCap); a1.set(sampleSizes); sampleSizes = a1;
                             const a2 = new Uint8Array(fCap); a2.set(sampleKey); sampleKey = a2;
                             const a3 = new Int32Array(fCap); a3.set(sampleEpoch); sampleEpoch = a3;
+                            const a4 = new Float64Array(fCap); a4.set(samplePtsMs); samplePtsMs = a4;
                         }
                         sampleSizes[frameCount] = size;
                         sampleKey[frameCount] = isKey ? 1 : 0;
                         sampleEpoch[frameCount] = epoch || 0;
+                        samplePtsMs[frameCount] = ptsMs || 0;
                         frameCount++;
                     };
 
@@ -6486,7 +6654,7 @@
                                 return;
                             }
                         }
-                        pushFrameMeta(curFrameSize, curIsKey, curEpoch);
+                        pushFrameMeta(curFrameSize, curIsKey, curEpoch, curPtsMs);
                         curFrameSize = 0;
                         curIsKey = false;
                         hasVcl = false;
@@ -6503,7 +6671,7 @@
                         }
                     };
 
-                    const processNal = (buf, s, e, epoch) => {
+                    const processNal = (buf, s, e, epoch, ptsMs) => {
                         if (e - s < 2) return;
                         const b0 = buf[s];
                         if ((b0 & 0x80) !== 0) return;
@@ -6522,7 +6690,7 @@
                             } else if (nalType >= 1 && nalType <= 5) {
                                 const isFirstSlice = (buf[s + 1] & 0x80) !== 0;
                                 if (isFirstSlice && hasVcl) flushFrame();
-                                if (!hasVcl) curEpoch = epoch;
+                                if (!hasVcl) { curEpoch = epoch; curPtsMs = ptsMs; }
                                 hasVcl = true;
                                 appendVclNal(buf, s, e);
                                 if (nalType === 5 || pendingKey) { curIsKey = true; pendingKey = false; }
@@ -6546,7 +6714,7 @@
                             } else if (nalType <= 21) {
                                 const isFirstSlice = (buf[s + 2] & 0x80) !== 0;
                                 if (isFirstSlice && hasVcl) flushFrame();
-                                if (!hasVcl) curEpoch = epoch;
+                                if (!hasVcl) { curEpoch = epoch; curPtsMs = ptsMs; }
                                 hasVcl = true;
                                 appendVclNal(buf, s, e);
                                 if ((nalType >= 16 && nalType <= 21) || pendingKey) { curIsKey = true; pendingKey = false; }
@@ -6554,7 +6722,7 @@
                         }
                     };
 
-                    const feed = (chunk, epoch = 0) => {
+                    const feed = (chunk, epoch = 0, ptsMs = 0) => {
                         if (!chunk || chunk.length === 0) return;
                         const tailLen = tail.length;
                         let work;
@@ -6576,7 +6744,8 @@
                             if (b2 === 1 && work[i] === 0 && work[i + 1] === 0) {
                                 const scPos = (i > 0 && work[i - 1] === 0) ? (i - 1) : i;
                                 if (prevNalStart !== -1 && scPos > prevNalStart) {
-                                    processNal(work, prevNalStart, scPos, prevNalStart < tailLen ? tailEpoch : epoch);
+                                    const fromTail = prevNalStart < tailLen;
+                                    processNal(work, prevNalStart, scPos, fromTail ? tailEpoch : epoch, fromTail ? tailPtsMs : ptsMs);
                                 }
                                 hasStartedStream = true;
                                 lastScPos = scPos;
@@ -6592,9 +6761,13 @@
                             if (remLen > MAX_NAL_TAIL) {
                                 tail = work.slice(wLen - 4);
                                 tailEpoch = epoch;
+                                tailPtsMs = ptsMs;
                             } else {
                                 tail = work.slice(lastScPos);
-                                tailEpoch = (lastScPos < tailLen) ? tailEpoch : epoch;
+                                if (lastScPos >= tailLen) {
+                                    tailEpoch = epoch;
+                                    tailPtsMs = ptsMs;
+                                }
                             }
                         } else if (hasStartedStream && wLen <= MAX_NAL_TAIL) {
                             tail = (tailLen > 0) ? work : work.slice();
@@ -6602,6 +6775,7 @@
                             const keep = Math.min(4, wLen);
                             tail = work.slice(wLen - keep);
                             tailEpoch = epoch;
+                            tailPtsMs = ptsMs;
                         }
                     };
 
@@ -6611,7 +6785,7 @@
                             if (tail[0] === 0 && tail[1] === 0 && tail[2] === 1) nalStart = 3;
                             else if (tail[0] === 0 && tail[1] === 0 && tail[2] === 0 && tail[3] === 1) nalStart = 4;
                             if (nalStart !== -1 && tail.length > nalStart) {
-                                processNal(tail, nalStart, tail.length, tailEpoch);
+                                processNal(tail, nalStart, tail.length, tailEpoch, tailPtsMs);
                             }
                         }
                         tail = new Uint8Array(0);
@@ -6642,11 +6816,13 @@
                         const durationSpanSec = extraMeta.durationSpanSec || opts.durationSpanSec || 0;
                         const epochSet = new Set();
                         for (let i = 0; i < frameCount; i++) if (sampleEpoch[i] > 0) epochSet.add(sampleEpoch[i]);
-                        if (!detectedFps && epochSet.size >= 2 && frameCount > 5) {
-                            detectedFps = snapToStandardCctvFps(frameCount / epochSet.size) || +(frameCount / epochSet.size).toFixed(3);
+                        const spanFps = (durationSpanSec >= 3 && frameCount > 10) ? (frameCount / durationSpanSec) : 0;
+                        const epochFps = (epochSet.size >= 3 && frameCount > 10) ? (frameCount / epochSet.size) : 0;
+                        if (!detectedFps && epochFps >= 1 && epochFps <= 65) {
+                            detectedFps = snapToStandardCctvFps(epochFps) || +epochFps.toFixed(3);
                         }
-                        if (!detectedFps && durationSpanSec >= 2 && frameCount > 5) {
-                            detectedFps = snapToStandardCctvFps(frameCount / durationSpanSec) || +(frameCount / durationSpanSec).toFixed(3);
+                        if (!detectedFps && spanFps >= 1 && spanFps <= 65) {
+                            detectedFps = snapToStandardCctvFps(spanFps) || +spanFps.toFixed(3);
                         }
                         const useFps = opts.forceUniformFps || detectedFps || (opts.hasDHAV ? 15 : (opts.fallbackFps || 25));
 
@@ -6665,8 +6841,10 @@
                         }
                         if (syncSamples.length === 0) syncSamples.push(1);
 
-                        const timing = buildSampleDeltas90kHz(sampleEpoch, frameCount, useFps, Boolean(opts.forceUniformFps));
+                        const timing = buildSampleDeltas90kHz(sampleEpoch, frameCount, useFps, Boolean(opts.forceUniformFps), samplePtsMs);
                         const timescale = timing.timescale, totalDuration = timing.totalDuration;
+                        const actualDurSec = totalDuration / timescale;
+                        const finalFps = opts.forceUniformFps || ((actualDurSec > 0.5 && frameCount > 5) ? (snapToStandardCctvFps(frameCount / actualDurSec) || +(frameCount / actualDurSec).toFixed(3)) : useFps);
 
                         const runs = [];
                         let cDel = timing.deltas[0], cCnt = 1;
@@ -6802,7 +6980,7 @@
                         return {
                             blob: new Blob([ftyp, mdatHdr, ...mdatBlobs, moov], { type: 'video/mp4' }),
                             codec: isHevc ? 'hevc' : 'h264',
-                            fps: useFps,
+                            fps: finalFps,
                             width,
                             height,
                             frameCount
@@ -6818,19 +6996,21 @@
                     const buf = new Uint8Array(CAP);
                     let pos = 0;
                     let curEpoch = 0;
+                    let curPtsMs = 0;
                     const flush = () => {
                         if (pos > 0) {
-                            builder.feed(buf.subarray(0, pos), curEpoch);
+                            builder.feed(buf.subarray(0, pos), curEpoch, curPtsMs);
                             pos = 0;
                         }
                     };
-                    const push = (slice, epoch = 0) => {
+                    const push = (slice, epoch = 0, ptsMs = 0) => {
                         if (!slice || slice.length === 0) return;
-                        if (pos > 0 && epoch !== curEpoch) flush();
+                        if (pos > 0 && (epoch !== curEpoch || ptsMs !== curPtsMs)) flush();
                         curEpoch = epoch;
+                        curPtsMs = ptsMs;
                         if (slice.length > CAP) {
                             flush();
-                            builder.feed(slice, epoch);
+                            builder.feed(slice, epoch, ptsMs);
                             return;
                         }
                         if (pos + slice.length > CAP) flush();
@@ -6840,8 +7020,8 @@
                     return { push, flush };
                 }
 
-                // 8 MB Streaming DHAV (.DAV) Demuxer
-                async function streamDHAVToBuilder(file, fileName, builder) {
+                // 8 MB Streaming DHAV (.DAV) Demuxer (FFmpeg libavformat/dhav.c compliant: 0xFD key + 0xFC inter + 16-bit ms PTS, with legacy 0xF0/0xF1 fallback)
+                async function streamDHAVToBuilder(file, fileName, builder, dhavMode = 'standard') {
                     const READ_SZ = 8 * 1024 * 1024;
                     const totalSize = file.size;
                     const feeder = createStageFeeder(builder);
@@ -6851,6 +7031,7 @@
                     let headerTagFps = null, detectedWidth = 0, detectedHeight = 0;
                     let primaryChannel = null, seenFirstKeyPacket = false;
                     let firstEpochSec = null, lastEpochSec = null;
+                    let lastDateSec = null, lastRawTs16 = null, lastFrameNum = null, curPtsMs = 0;
                     let totalExtracted = 0;
                     let lastPct = 10;
 
@@ -6869,6 +7050,11 @@
                     };
 
                     await refill(READ_SZ);
+                    // Skip optional 1024-byte 'DAHUA' file header per FFmpeg dhav.c
+                    if (buf.length >= 0x400 && buf[0] === 0x44 && buf[1] === 0x41 && buf[2] === 0x48 && buf[3] === 0x55 && buf[4] === 0x41) {
+                        pos = 0x400;
+                    }
+
                     while (true) {
                         if (buf.length - pos < 2 * 1024 * 1024 && filePos < totalSize) {
                             await refill(READ_SZ);
@@ -6879,6 +7065,8 @@
                         if (buf[pos] === 0x44 && buf[pos + 1] === 0x48 && buf[pos + 2] === 0x41 && buf[pos + 3] === 0x56) {
                             const pktType = buf[pos + 4];
                             const channel = buf[pos + 6];
+                            const frameSubNum = buf[pos + 7];
+                            const frameNum = (buf[pos + 8] | (buf[pos + 9] << 8) | (buf[pos + 10] << 16) | ((buf[pos + 11] << 24) >>> 0)) >>> 0;
                             const pktSize = (buf[pos + 12] | (buf[pos + 13] << 8) | (buf[pos + 14] << 16) | ((buf[pos + 15] << 24) >>> 0)) >>> 0;
                             if (pktSize >= 32 && pktSize <= 8 * 1024 * 1024 && pos + pktSize > len && filePos < totalSize) {
                                 await refill(pktSize);
@@ -6898,63 +7086,104 @@
                                 if (pktEnd === -1) { pos += 4; continue; }
                             }
 
-                            if (pktType === 0xF0 || pktType === 0xF1 || pktType === 0xFD) {
-                                if (pktType === 0xF0 && primaryChannel === null) {
+                            const isVideoKey = (dhavMode === 'standard') ? (pktType === 0xFD) : (pktType === 0xF0);
+                            const isVideoInter = (dhavMode === 'standard') ? (pktType === 0xFC) : (pktType === 0xF1);
+
+                            if (isVideoKey || isVideoInter) {
+                                if (isVideoKey && primaryChannel === null) {
                                     primaryChannel = channel;
                                     seenFirstKeyPacket = true;
                                 }
                                 const isSameStream = (primaryChannel === null) || (channel === primaryChannel);
-                                if (isSameStream && (seenFirstKeyPacket || pktType === 0xFD)) {
+                                if (isSameStream && seenFirstKeyPacket) {
                                     const payloadLimit = pktEnd - 8;
                                     const extLen = buf[pos + 22] || 0;
-                                    const extEnd = Math.min(payloadLimit, pos + 24 + extLen);
 
-                                    let pktEpochSec = 0;
-                                    if (pktType === 0xF0 || pktType === 0xF1) {
-                                        const packedDate = (buf[pos + 16] | (buf[pos + 17] << 8) | (buf[pos + 18] << 16) | ((buf[pos + 19] << 24) >>> 0)) >>> 0;
-                                        const sec = packedDate & 0x3F, min = (packedDate >>> 6) & 0x3F, hr = (packedDate >>> 12) & 0x1F;
-                                        const day = (packedDate >>> 17) & 0x1F, mon = (packedDate >>> 22) & 0x0F, yr = 2000 + ((packedDate >>> 26) & 0x3F);
-                                        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31 && hr <= 23 && min <= 59 && sec <= 59) {
-                                            pktEpochSec = Math.floor(Date.UTC(yr, mon - 1, day, hr, min, sec) / 1000);
-                                            if (firstEpochSec === null) firstEpochSec = pktEpochSec;
-                                            if (pktEpochSec >= firstEpochSec && (lastEpochSec === null || pktEpochSec - lastEpochSec <= 300)) {
-                                                lastEpochSec = pktEpochSec;
-                                            }
-                                        }
+                                    if (isVideoKey && extLen > 0 && (detectedWidth === 0 || !headerTagFps)) {
+                                        const extInfo = parseDHAVExtHeader(buf, pos + 24, extLen, payloadLimit);
+                                        if (extInfo.width && !detectedWidth) { detectedWidth = extInfo.width; detectedHeight = extInfo.height; }
+                                        if (extInfo.fps && !headerTagFps) headerTagFps = extInfo.fps;
                                     }
 
-                                    if (pktType === 0xF0 && (detectedWidth === 0 || !headerTagFps)) {
-                                        for (let hPos = pos + 24; hPos + 3 < extEnd; hPos++) {
-                                            const tag = buf[hPos];
-                                            if (tag === 0x80 && detectedWidth === 0 && buf[hPos + 1] === 0x00) {
-                                                const w = buf[hPos + 2] * 8, h = buf[hPos + 3] * 8;
-                                                if (w >= 160 && w <= 4096 && h >= 120 && h <= 4096) { detectedWidth = w; detectedHeight = h; }
-                                            } else if (tag === 0x8c && detectedWidth === 0 && hPos + 7 < extEnd) {
-                                                const w = buf[hPos + 2] | (buf[hPos + 3] << 8), h = buf[hPos + 4] | (buf[hPos + 5] << 8);
-                                                if (w >= 160 && w <= 4096 && h >= 120 && h <= 4096) { detectedWidth = w; detectedHeight = h; }
-                                            } else if (tag === 0x81 && !headerTagFps) {
-                                                const cB = buf[hPos + 2], fB = buf[hPos + 3];
-                                                if (cB >= 1 && cB <= 16 && fB >= 4 && fB <= 60) headerTagFps = fB;
-                                            }
+                                    let pktEpochSec = 0;
+                                    let pktPtsMs = curPtsMs;
+                                    const packedDate = (buf[pos + 16] | (buf[pos + 17] << 8) | (buf[pos + 18] << 16) | ((buf[pos + 19] << 24) >>> 0)) >>> 0;
+                                    const rawTs16 = buf[pos + 20] | (buf[pos + 21] << 8);
+                                    const sec = packedDate & 0x3F, min = (packedDate >>> 6) & 0x3F, hr = (packedDate >>> 12) & 0x1F;
+                                    const day = (packedDate >>> 17) & 0x1F, mon = (packedDate >>> 22) & 0x0F, yr = 2000 + ((packedDate >>> 26) & 0x3F);
+
+                                    if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31 && hr <= 23 && min <= 59 && sec <= 59) {
+                                        pktEpochSec = Math.floor(Date.UTC(yr, mon - 1, day, hr, min, sec) / 1000);
+                                        if (firstEpochSec === null) firstEpochSec = pktEpochSec;
+                                        if (pktEpochSec >= firstEpochSec && (lastEpochSec === null || pktEpochSec - lastEpochSec <= 300)) {
+                                            lastEpochSec = pktEpochSec;
                                         }
+
+                                        // Compute smooth millisecond PTS per FFmpeg dhav.c get_pts(), only advancing on new frames (not sub-packet continuations)
+                                        const isNewFrame = (frameSubNum === 0) || (lastFrameNum === null) || (frameNum !== lastFrameNum);
+                                        if (isNewFrame) {
+                                            const estFps = headerTagFps || 15;
+                                            if (lastDateSec === null) {
+                                                curPtsMs = pktEpochSec * 1000;
+                                                lastDateSec = pktEpochSec;
+                                            } else {
+                                                let msDiff = rawTs16 - lastRawTs16;
+                                                if (msDiff < 0) msDiff += 65536;
+                                                const dateDiffSec = pktEpochSec - lastDateSec;
+                                                if (msDiff >= 8 && msDiff <= 1500 && dateDiffSec >= 0 && dateDiffSec <= 3) {
+                                                    curPtsMs += msDiff;
+                                                    if (pktEpochSec > lastDateSec) lastDateSec = pktEpochSec;
+                                                } else if (dateDiffSec === 0) {
+                                                    const fDiff = (lastFrameNum !== null && frameNum > lastFrameNum && frameNum - lastFrameNum <= 4) ? (frameNum - lastFrameNum) : 1;
+                                                    curPtsMs += Math.round((fDiff * 1000) / estFps);
+                                                } else if (dateDiffSec >= 1 && dateDiffSec <= 2) {
+                                                    const nominalStep = Math.round(1000 / estFps);
+                                                    const targetMs = pktEpochSec * 1000;
+                                                    // Only sync to wall-clock second if close to nominal cadence (prevents artificial pauses)
+                                                    curPtsMs = (targetMs > curPtsMs && (targetMs - curPtsMs) <= nominalStep * 3) ? targetMs : (curPtsMs + nominalStep);
+                                                    lastDateSec = pktEpochSec;
+                                                } else {
+                                                    curPtsMs += Math.round(1000 / estFps);
+                                                    if (pktEpochSec > lastDateSec && dateDiffSec <= 5) lastDateSec = pktEpochSec;
+                                                }
+                                            }
+                                            lastRawTs16 = rawTs16;
+                                            lastFrameNum = frameNum;
+                                        }
+                                        pktPtsMs = curPtsMs;
+                                    } else if (lastDateSec !== null) {
+                                        const isNewFrame = (frameSubNum === 0) || (lastFrameNum === null) || (frameNum !== lastFrameNum);
+                                        if (isNewFrame) {
+                                            curPtsMs += Math.round(1000 / (headerTagFps || 15));
+                                            lastFrameNum = frameNum;
+                                        }
+                                        pktPtsMs = curPtsMs;
                                     }
 
                                     const searchStart = (pos + 24 + extLen < payloadLimit) ? (pos + 24 + extLen) : (pos + 24);
                                     let annexBStart = -1;
-                                    const scanLimit = Math.min(payloadLimit - 3, searchStart + 128);
-                                    for (let s = searchStart; s < scanLimit; s++) {
-                                        if (buf[s] === 0x00 && buf[s + 1] === 0x00 &&
-                                            (buf[s + 2] === 0x01 || (buf[s + 2] === 0x00 && s + 3 < payloadLimit && buf[s + 3] === 0x01))) {
-                                            annexBStart = s;
-                                            break;
-                                        }
-                                    }
-                                    if (annexBStart === -1 && totalExtracted > 0 && searchStart < payloadLimit && (pktType === 0xF0 || pktType === 0xF1)) {
+                                    if (searchStart + 3 < payloadLimit && buf[searchStart] === 0x00 && buf[searchStart + 1] === 0x00 &&
+                                        (buf[searchStart + 2] === 0x01 || (buf[searchStart + 2] === 0x00 && buf[searchStart + 3] === 0x01))) {
                                         annexBStart = searchStart;
+                                    } else if (totalExtracted > 0 && frameSubNum > 0 && searchStart < payloadLimit) {
+                                        // Fragmented multi-packet continuation chunk: never scan inside CABAC bytes
+                                        annexBStart = searchStart;
+                                    } else {
+                                        const scanLimit = Math.min(payloadLimit - 3, searchStart + 64);
+                                        for (let s = searchStart; s < scanLimit; s++) {
+                                            if (buf[s] === 0x00 && buf[s + 1] === 0x00 &&
+                                                (buf[s + 2] === 0x01 || (buf[s + 2] === 0x00 && s + 3 < payloadLimit && buf[s + 3] === 0x01))) {
+                                                annexBStart = s;
+                                                break;
+                                            }
+                                        }
+                                        if (annexBStart === -1 && totalExtracted > 0 && searchStart < payloadLimit) {
+                                            annexBStart = searchStart;
+                                        }
                                     }
                                     if (annexBStart !== -1 && annexBStart < payloadLimit) {
                                         const slice = buf.subarray(annexBStart, payloadLimit);
-                                        feeder.push(slice, pktEpochSec);
+                                        feeder.push(slice, pktEpochSec, pktPtsMs);
                                         totalExtracted += slice.length;
                                     }
                                 }
@@ -7318,11 +7547,17 @@
                         let containerType = 'raw';
                         let probeAnnexB = probeBytes;
                         let probeFps = null, probeW = 0, probeH = 0;
+                        let dhavMode = 'standard', dhavCodecHint = null;
 
                         let hasDHAV = (ext === 'dav');
-                        if (!hasDHAV && probeBytes.length > 64) {
-                            for (let k = 0; k < 64; k++) {
-                                if (probeBytes[k] === 0x44 && probeBytes[k + 1] === 0x48 && probeBytes[k + 2] === 0x41 && probeBytes[k + 3] === 0x56) { hasDHAV = true; break; }
+                        if (!hasDHAV && probeBytes.length > 16) {
+                            if (probeBytes[0] === 0x44 && probeBytes[1] === 0x41 && probeBytes[2] === 0x48 && probeBytes[3] === 0x55 && probeBytes[4] === 0x41) {
+                                hasDHAV = true;
+                            } else {
+                                const dhScanEnd = Math.min(probeBytes.length - 4, 2048);
+                                for (let k = 0; k < dhScanEnd; k++) {
+                                    if (probeBytes[k] === 0x44 && probeBytes[k + 1] === 0x48 && probeBytes[k + 2] === 0x41 && probeBytes[k + 3] === 0x56) { hasDHAV = true; break; }
+                                }
                             }
                         }
 
@@ -7333,6 +7568,8 @@
                             if (dProbe.fps) probeFps = dProbe.fps;
                             if (dProbe.width) probeW = dProbe.width;
                             if (dProbe.height) probeH = dProbe.height;
+                            if (dProbe.dhavMode) dhavMode = dProbe.dhavMode;
+                            if (dProbe.codecHint) dhavCodecHint = dProbe.codecHint;
                         } else {
                             const psProbe = extractAnnexBFromMPEGPS(probeBytes);
                             if (psProbe && psProbe.data && psProbe.data.length > 0) {
@@ -7356,7 +7593,7 @@
 
                         let detectedCodec = detectAnnexBCodec(probeAnnexB);
                         if (detectedCodec === 'auto') {
-                            detectedCodec = (ext === '265' || ext === 'hevc') ? 'hevc' : 'h264';
+                            detectedCodec = dhavCodecHint || ((ext === '265' || ext === 'hevc') ? 'hevc' : 'h264');
                         }
 
                         const runStreamingPass = async (codecToUse) => {
@@ -7372,7 +7609,7 @@
                             const builder = createStreamingAnnexBBuilder(codecToUse, buildOpts);
                             let streamMeta = {};
                             if (containerType === 'dhav') {
-                                streamMeta = await streamDHAVToBuilder(file, fileName, builder);
+                                streamMeta = await streamDHAVToBuilder(file, fileName, builder, dhavMode);
                             } else if (containerType === 'mpegps') {
                                 streamMeta = await streamMPEGPSToBuilder(file, builder);
                             } else if (containerType === 'mpegts') {
