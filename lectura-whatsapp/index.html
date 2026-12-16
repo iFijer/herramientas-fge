@@ -1200,6 +1200,420 @@
         .leave-btn-confirm:hover {
             background: #fcd34d;
         }
+
+        /* =========================================================
+           PAQUETE MULTIMEDIA (CARPETA / ZIP), CRUCE HASH Y MINIATURAS
+           ========================================================= */
+        .wa-upload-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 0.55rem;
+        }
+        .wa-upload-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0.5rem 0.6rem;
+            border-radius: 0.6rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            border: 1px solid rgba(56, 189, 248, 0.38);
+            background: rgba(15, 23, 42, 0.85);
+            color: #e0f2fe;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .wa-upload-btn:hover {
+            background: rgba(14, 165, 233, 0.22);
+            border-color: rgba(56, 189, 248, 0.78);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+        .wa-upload-btn-folder {
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #d1fae5;
+        }
+        .wa-upload-btn-folder:hover {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: rgba(52, 211, 153, 0.8);
+            color: #ffffff;
+        }
+
+        .wa-pkg-banner {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(16, 185, 129, 0.42);
+            border-radius: 0.75rem;
+            padding: 0.75rem 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+        .wa-pkg-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+        .wa-pkg-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            padding: 0.18rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .wa-pkg-pill-ok {
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(52, 211, 153, 0.5);
+            color: #6ee7b7;
+        }
+        .wa-pkg-pill-miss {
+            background: rgba(220, 38, 38, 0.22);
+            border: 1px solid rgba(248, 113, 113, 0.55);
+            color: #fecaca;
+        }
+        .wa-pkg-pill-extra {
+            background: rgba(59, 130, 246, 0.18);
+            border: 1px solid rgba(96, 165, 250, 0.45);
+            color: #bfdbfe;
+        }
+
+        .file-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+            padding: 0.08rem 0.4rem;
+            border-radius: 9999px;
+            font-size: 9.5px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            white-space: nowrap;
+        }
+        .file-status-ok {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            color: #6ee7b7;
+        }
+        .file-status-miss {
+            background: rgba(220, 38, 38, 0.22);
+            border: 1px solid rgba(248, 113, 113, 0.55);
+            color: #fca5a5;
+        }
+
+        /* Panel inferior: Generador de Miniaturas para Dictamen */
+        .thumb-gen-card {
+            margin-top: 1.5rem;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 1rem;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.48);
+            overflow: hidden;
+        }
+        .thumb-gen-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.9rem 1.25rem;
+            background: rgba(15, 23, 42, 0.9);
+            border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+        }
+        .thumb-gen-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.85rem 1.25rem;
+            background: rgba(2, 6, 23, 0.55);
+            border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+        }
+        .thumb-filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .thumb-filter-btn {
+            padding: 0.32rem 0.68rem;
+            border-radius: 0.45rem;
+            font-size: 11px;
+            font-weight: 700;
+            color: #cbd5e1;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(71, 85, 105, 0.7);
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .thumb-filter-btn:hover {
+            border-color: rgba(56, 189, 248, 0.65);
+            color: #ffffff;
+        }
+        .thumb-filter-btn.is-active {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.32), rgba(16, 185, 129, 0.3));
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+        .thumb-controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 11px;
+            color: #cbd5e1;
+        }
+        .thumb-select {
+            background: #0f172a;
+            border: 1px solid rgba(71, 85, 105, 0.85);
+            border-radius: 0.4rem;
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 0.28rem 0.5rem;
+            outline: none;
+            cursor: pointer;
+        }
+        .thumb-select:focus {
+            border-color: #38bdf8;
+        }
+        .thumb-action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.45rem 0.85rem;
+            border-radius: 0.5rem;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            border: 1px solid transparent;
+        }
+        .thumb-btn-png {
+            background: linear-gradient(135deg, #059669, #0284c7);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.3);
+        }
+        .thumb-btn-png:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+        .thumb-btn-copy {
+            background: rgba(30, 41, 59, 0.92);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #e0f2fe;
+        }
+        .thumb-btn-copy:hover {
+            background: rgba(14, 165, 233, 0.25);
+            color: #ffffff;
+        }
+
+        /* Hoja blanca limpia para toma directa de captura o descarga PNG */
+        .thumb-sheet-wrap {
+            padding: 1.15rem;
+            background: rgba(2, 6, 23, 0.45);
+        }
+        .thumb-sheet-white {
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .thumb-sheet-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding-bottom: 0.65rem;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .thumb-sheet-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #0f172a;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .thumb-sheet-sub {
+            font-size: 11px;
+            color: #475569;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .thumb-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 1rem;
+        }
+        .thumb-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.55rem;
+            padding: 0.55rem;
+            transition: opacity 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .thumb-card:hover {
+            border-color: #0284c7;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.14);
+        }
+        .thumb-card.is-excluded {
+            opacity: 0.35;
+            filter: grayscale(0.8);
+            border-style: dashed;
+        }
+        .thumb-check-overlay {
+            position: absolute;
+            top: 0.4rem;
+            left: 0.4rem;
+            z-index: 3;
+            width: 18px;
+            height: 18px;
+            accent-color: #0284c7;
+            cursor: pointer;
+        }
+        .thumb-frame {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.4rem;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+        }
+        .thumb-frame.is-video-frame {
+            background: #0f172a;
+        }
+        .thumb-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+        .thumb-video-badge {
+            position: absolute;
+            right: 5px;
+            bottom: 5px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .thumb-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            width: 100%;
+            height: 100%;
+            padding: 0.6rem;
+            text-align: center;
+            color: #475569;
+        }
+        .thumb-placeholder-badge {
+            padding: 0.18rem 0.55rem;
+            border-radius: 0.3rem;
+            font-size: 10.5px;
+            font-weight: 800;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+        .thumb-meta {
+            width: 100%;
+            margin-top: 0.45rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 0.12rem;
+        }
+        .thumb-filename {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #0f172a;
+            word-break: break-all;
+            line-height: 1.25;
+        }
+        .thumb-subline {
+            font-size: 9.5px;
+            color: #475569;
+            line-height: 1.25;
+            word-break: break-word;
+        }
+        .thumb-hashline {
+            font-size: 8.5px;
+            color: #0369a1;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            word-break: break-all;
+        }
+
+        /* Lightbox de inspección forense de miniatura */
+        .thumb-lightbox-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 130;
+            background: rgba(2, 6, 23, 0.86);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+        }
+        .thumb-lightbox-card {
+            width: 100%;
+            max-width: 780px;
+            max-height: 90vh;
+            background: #0f172a;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 1rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+        }
+        .thumb-lightbox-body {
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.85rem;
+            overflow-y: auto;
+        }
+        .thumb-lightbox-media {
+            max-width: 100%;
+            max-height: 55vh;
+            border-radius: 0.5rem;
+            border: 1px solid #334155;
+            background: #020617;
+        }
+        @media (max-width: 768px) {
+            .thumb-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+        }
     </style>
 </head>
 <body class="relative min-h-screen flex flex-col py-8 px-4 md:px-8">
@@ -1323,23 +1737,53 @@
                      ondragleave="handleDragLeave(event)"
                      ondrop="handleDropTxtFile(event)"
                      onclick="document.getElementById('whatsappFileInput').click()"
-                     class="cursor-pointer bg-slate-900/60 border-2 border-dashed border-emerald-500/50 hover:border-emerald-400 rounded-xl p-5 transition-all group text-center select-none">
-                    <div class="flex flex-col items-center justify-center gap-2.5">
-                        <div class="w-14 h-14 rounded-2xl bg-gradient-whatsapp text-white flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
+                     class="cursor-pointer bg-slate-900/60 border-2 border-dashed border-emerald-500/50 hover:border-emerald-400 rounded-xl p-4 transition-all group text-center select-none">
+                    <div class="flex flex-col items-center justify-center gap-2">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-whatsapp text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M12.031 2c-5.506 0-9.989 4.478-9.99 9.984a9.964 9.964 0 0 0 1.333 4.993L2 22l5.233-1.237a9.994 9.994 0 0 0 4.779 1.217h.004c5.505 0 9.988-4.478 9.989-9.984 0-2.669-1.037-5.176-2.922-7.062A9.935 9.935 0 0 0 12.031 2zm0 18.295h-.003a8.29 8.29 0 0 1-4.228-1.157l-.303-.18-3.146.744.764-3.068-.197-.314a8.277 8.277 0 0 1-1.27-4.426c.002-4.578 3.726-8.303 8.307-8.303 2.218 0 4.303.865 5.871 2.434a8.25 8.25 0 0 1 2.43 5.873c-.002 4.58-3.726 8.305-8.305 8.305zm4.555-6.218c-.25-.125-1.477-.729-1.706-.812-.229-.083-.395-.125-.562.125-.166.25-.645.812-.791.979-.146.166-.291.187-.541.062-.25-.125-1.055-.389-2.01-1.24-.743-.662-1.244-1.481-1.39-1.731-.146-.25-.015-.385.11-.51.112-.112.25-.291.375-.437.125-.146.166-.25.25-.416.083-.166.042-.312-.021-.437-.062-.125-.562-1.354-.77-1.854-.203-.486-.409-.42-.562-.428l-.479-.008c-.166 0-.437.062-.666.312-.229.25-.874.854-.874 2.083s.895 2.416 1.02 2.583c.125.166 1.761 2.689 4.267 3.77.596.257 1.061.411 1.424.526.598.19 1.143.163 1.573.099.48-.072 1.477-.604 1.685-1.187.208-.583.208-1.083.146-1.187-.062-.104-.229-.166-.479-.291z"/>
                             </svg>
                         </div>
                         <div>
-                            <span class="block font-bold text-white text-sm sm:text-base tracking-wide">
-                                Selecciona/Arrastra archivo .TXT de WhatsApp
+                            <span class="block font-bold text-white text-sm tracking-wide">
+                                Arrastra .TXT, .ZIP o Carpeta de WhatsApp
                             </span>
-                            <span class="block text-xs text-slate-300 mt-1 leading-relaxed">
-                                Carga la exportación de chat (.txt) o pega abajo el texto marcado
+                            <span class="block text-[11px] text-slate-300 mt-1 leading-relaxed">
+                                Carga el paquete completo (.zip o carpeta) para cruzar adjuntos reales, calcular SHA-256 y generar miniaturas
                             </span>
                         </div>
-                        <input type="file" id="whatsappFileInput" accept=".txt,text/plain" onchange="handleWhatsappFileSelect(event)" onclick="event.stopPropagation()" class="hidden">
+                        <input type="file" id="whatsappFileInput" accept=".txt,.zip,text/plain,application/zip,application/x-zip-compressed" onchange="handleWhatsappFileSelect(event)" onclick="event.stopPropagation()" class="hidden">
+                        <input type="file" id="whatsappFolderInput" webkitdirectory directory multiple onchange="handleWhatsappFolderSelect(event)" onclick="event.stopPropagation()" class="hidden">
                     </div>
+                    <div class="wa-upload-actions" onclick="event.stopPropagation()">
+                        <button type="button" id="btnUploadTxtZip" onclick="document.getElementById('whatsappFileInput').click()" class="wa-upload-btn" title="Seleccionar archivo .TXT o exportación .ZIP de WhatsApp">
+                            <svg class="svg-icon" viewBox="0 0 24 24">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                            </svg>
+                            <span>.TXT / .ZIP</span>
+                        </button>
+                        <button type="button" id="btnUploadFolder" onclick="document.getElementById('whatsappFolderInput').click()" class="wa-upload-btn wa-upload-btn-folder" title="Seleccionar la carpeta completa con el .TXT y los archivos multimedia">
+                            <svg class="svg-icon" viewBox="0 0 24 24">
+                                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                            </svg>
+                            <span>Carpeta</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Estado del paquete físico cargado (Carpeta o .ZIP) -->
+                <div id="mediaPackageStatusBox" class="hidden wa-pkg-banner">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5 truncate">
+                            <svg class="svg-icon text-emerald-400 shrink-0" viewBox="0 0 24 24">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                            </svg>
+                            <span id="mediaPkgNameLabel" class="truncate">Paquete multimedia</span>
+                        </span>
+                        <span id="mediaPkgHashState" class="text-[10px] font-mono text-cyan-300 shrink-0">Listo</span>
+                    </div>
+                    <div id="mediaPkgPills" class="wa-pkg-pills"></div>
                 </div>
 
                 <!-- Área para pegar directamente el texto marcado de la conversación -->
@@ -1359,7 +1803,7 @@
                         </div>
                     </div>
                     <textarea id="whatsappRawInput"
-                              rows="6"
+                              rows="5"
                               oninput="processWhatsappText(this.value, 'Texto pegado manualmente')"
                               onpaste="handleWhatsappRawPaste(event)"
                               ondrop="handleWhatsappRawDrop(event)"
@@ -1403,6 +1847,12 @@
                             Incluir desglose diario por fecha
                         </label>
                         <input type="checkbox" id="showByDateToggle" onchange="reRenderWhatsappReport()" class="w-4 h-4 accent-cyan-500 rounded cursor-pointer">
+                    </div>
+                    <div id="showMediaCrossRefToggleWrap" class="hidden bg-slate-900/50 border border-emerald-500/40 rounded-lg px-3.5 py-2 flex items-center justify-between">
+                        <label for="showMediaCrossRefToggle" class="text-xs text-emerald-200 font-medium cursor-pointer select-none">
+                            Incluir cruce físico y hash SHA-256
+                        </label>
+                        <input type="checkbox" id="showMediaCrossRefToggle" checked onchange="reRenderWhatsappReport()" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
                     </div>
                 </div>
 
@@ -1637,10 +2087,108 @@
                         <svg class="w-14 h-14 text-slate-300" style="color: #cbd5e1;" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M12.031 2c-5.506 0-9.989 4.478-9.99 9.984a9.964 9.964 0 0 0 1.333 4.993L2 22l5.233-1.237a9.994 9.994 0 0 0 4.779 1.217h.004c5.505 0 9.988-4.478 9.989-9.984 0-2.669-1.037-5.176-2.922-7.062A9.935 9.935 0 0 0 12.031 2zm0 18.295h-.003a8.29 8.29 0 0 1-4.228-1.157l-.303-.18-3.146.744.764-3.068-.197-.314a8.277 8.277 0 0 1-1.27-4.426c.002-4.578 3.726-8.303 8.307-8.303 2.218 0 4.303.865 5.871 2.434a8.25 8.25 0 0 1 2.43 5.873c-.002 4.58-3.726 8.305-8.305 8.305zm4.555-6.218c-.25-.125-1.477-.729-1.706-.812-.229-.083-.395-.125-.562.125-.166.25-.645.812-.791.979-.146.166-.291.187-.541.062-.25-.125-1.055-.389-2.01-1.24-.743-.662-1.244-1.481-1.39-1.731-.146-.25-.015-.385.11-.51.112-.112.25-.291.375-.437.125-.146.166-.25.25-.416.083-.166.042-.312-.021-.437-.062-.125-.562-1.354-.77-1.854-.203-.486-.409-.42-.562-.428l-.479-.008c-.166 0-.437.062-.666.312-.229.25-.874.854-.874 2.083s.895 2.416 1.02 2.583c.125.166 1.761 2.689 4.267 3.77.596.257 1.061.411 1.424.526.598.19 1.143.163 1.573.099.48-.072 1.477-.604 1.685-1.187.208-.583.208-1.083.146-1.187-.062-.104-.229-.166-.479-.291z"/>
                         </svg>
-                        <span>Selecciona un archivo .TXT o pega el texto de la conversación de WhatsApp para generar el desglose pericial...</span>
+                        <span>Selecciona un archivo .TXT, un .ZIP o una carpeta completa de WhatsApp para generar el desglose pericial...</span>
                     </div>
                 </div>
             </div>
+
+            <!-- GENERADOR DE MINIATURAS DE LOS ARCHIVOS DE LAS FECHAS MARCADAS (PARA CAPTURAS DE DICTAMEN) -->
+            <section id="thumbGeneratorPanel" class="hidden thumb-gen-card" aria-label="Generador de miniaturas para dictamen por fechas marcadas">
+                <div class="thumb-gen-header">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-slate-900 border border-emerald-500/40 flex items-center justify-center shrink-0">
+                            <svg class="svg-icon text-emerald-400" style="width: 1.2rem; height: 1.2rem;" viewBox="0 0 24 24">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white" style="margin: 0;">
+                                Generador de Miniaturas para Dictamen
+                            </h3>
+                            <p id="thumbPeriodBadge" class="text-[11px] text-slate-300 font-mono" style="margin: 2px 0 0 0;">
+                                Archivos físicos de las fechas marcadas
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="thumbCountBadge" class="wa-pkg-pill wa-pkg-pill-ok">0 miniaturas</span>
+                        <button type="button" id="btnCopyThumbSheet" onclick="copyThumbSheetImage()" class="thumb-action-btn thumb-btn-copy" title="Copiar captura de la sábana de miniaturas como imagen PNG al portapapeles">
+                            <svg class="svg-icon" viewBox="0 0 24 24">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                            <span>Copiar Captura</span>
+                        </button>
+                        <button type="button" id="btnDownloadThumbPng" onclick="downloadThumbSheetPNG()" class="thumb-action-btn thumb-btn-png" title="Descargar captura en alta resolución (.PNG) lista para plasmar en el dictamen">
+                            <svg class="svg-icon" viewBox="0 0 24 24">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span>Descargar Captura (.PNG)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="thumb-gen-toolbar">
+                    <div class="thumb-filter-group" role="group" aria-label="Filtrar tipo de miniatura">
+                        <button type="button" id="thumbFilterAll" class="thumb-filter-btn is-active" onclick="setThumbMediaFilter('all')">Todos</button>
+                        <button type="button" id="thumbFilterVisual" class="thumb-filter-btn" onclick="setThumbMediaFilter('visual')">Imágenes y Videos</button>
+                        <button type="button" id="thumbFilterImage" class="thumb-filter-btn" onclick="setThumbMediaFilter('image')">Imágenes</button>
+                        <button type="button" id="thumbFilterVideo" class="thumb-filter-btn" onclick="setThumbMediaFilter('video')">Videos</button>
+                        <button type="button" id="thumbFilterOther" class="thumb-filter-btn" onclick="setThumbMediaFilter('other')">Audios / Docs</button>
+                    </div>
+
+                    <div class="thumb-controls-row">
+                        <label class="flex items-center gap-1.5">
+                            <span>Columnas:</span>
+                            <select id="thumbColsSelect" class="thumb-select" onchange="updateThumbLayoutSettings()">
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4" selected>4</option>
+                                <option value="5">5</option>
+                            </select>
+                        </label>
+                        <label class="flex items-center gap-1.5">
+                            <span>Lote PNG:</span>
+                            <select id="thumbBatchSelect" class="thumb-select">
+                                <option value="12">12</option>
+                                <option value="16">16</option>
+                                <option value="20" selected>20</option>
+                                <option value="all">Todo en 1</option>
+                            </select>
+                        </label>
+                        <label class="flex items-center gap-1 cursor-pointer select-none">
+                            <input type="checkbox" id="thumbShowDateChk" checked onchange="renderThumbGeneratorPanel()" class="accent-cyan-500">
+                            <span>Fecha/Hora</span>
+                        </label>
+                        <label class="flex items-center gap-1 cursor-pointer select-none">
+                            <input type="checkbox" id="thumbShowSenderChk" checked onchange="renderThumbGeneratorPanel()" class="accent-cyan-500">
+                            <span>Remitente</span>
+                        </label>
+                        <label class="flex items-center gap-1 cursor-pointer select-none">
+                            <input type="checkbox" id="thumbShowHashChk" checked onchange="renderThumbGeneratorPanel()" class="accent-emerald-500">
+                            <span>SHA-256</span>
+                        </label>
+                        <button type="button" onclick="toggleSelectAllThumbs(true)" class="thumb-filter-btn">Todas</button>
+                        <button type="button" onclick="toggleSelectAllThumbs(false)" class="thumb-filter-btn">Ninguna</button>
+                    </div>
+                </div>
+
+                <!-- Hoja blanca limpia para captura directa o exportación a PNG -->
+                <div class="thumb-sheet-wrap">
+                    <div id="thumbSheetWhite" class="thumb-sheet-white">
+                        <div class="thumb-sheet-head">
+                            <span id="thumbSheetTitle" class="thumb-sheet-title">SÁBANA DE MINIATURAS — EVIDENCIA WHATSAPP</span>
+                            <span id="thumbSheetSubtitle" class="thumb-sheet-sub">--</span>
+                        </div>
+                        <div id="thumbGrid" class="thumb-grid"></div>
+                    </div>
+                </div>
+            </section>
         </main>
 
     </div>
@@ -1692,7 +2240,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE CONFIRMACIÓN AL REEMPLAZAR EVIDENCIA CARGADA (TXT O TEXTO PEGADO) -->
+    <!-- MODAL DE CONFIRMACIÓN AL REEMPLAZAR EVIDENCIA CARGADA (TXT, ZIP, CARPETA O TEXTO PEGADO) -->
     <div id="replaceEvidenceModal" class="leave-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="replaceModalTitle">
         <div class="leave-modal-card">
             <div class="leave-modal-header">
@@ -1727,6 +2275,24 @@
                     Sí, borrar y cargar
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX DE INSPECCIÓN FORENSE DE ARCHIVO ADJUNTO -->
+    <div id="thumbLightboxModal" class="thumb-lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="thumbLightboxTitle" onclick="if (event.target === this) closeThumbLightbox()">
+        <div class="thumb-lightbox-card">
+            <div class="leave-modal-header" style="padding: 0.9rem 1.15rem; margin-bottom: 0;">
+                <h3 id="thumbLightboxTitle" class="leave-modal-title truncate" style="min-width: 0;">
+                    <span id="thumbLightboxName" class="truncate">Archivo</span>
+                </h3>
+                <button type="button" onclick="closeThumbLightbox()" class="leave-modal-close" aria-label="Cerrar vista previa">
+                    <svg style="width: 1.1rem; height: 1.1rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="thumbLightboxBody" class="thumb-lightbox-body"></div>
         </div>
     </div>
 
@@ -2228,7 +2794,549 @@
             });
         })();
 
-        // Manejo de Drag & Drop, selección de archivo .txt y pegado de texto
+        // =========================================================
+        // 3A-BIS. MOTOR OFFLINE SHA-256, LECTOR ZIP Y PAQUETE MULTIMEDIA
+        // =========================================================
+        const WA_SHA256_K = new Uint32Array([
+            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+            0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+            0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+            0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+            0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ]);
+
+        function computeSha256Hex(uint8) {
+            const len = uint8.length;
+            const bitLenHi = Math.floor(len / 0x20000000);
+            const bitLenLo = (len << 3) >>> 0;
+            const paddedLen = ((len + 9 + 63) >> 6) << 6;
+            const buf = new Uint8Array(paddedLen);
+            buf.set(uint8);
+            buf[len] = 0x80;
+            const dv = new DataView(buf.buffer);
+            dv.setUint32(paddedLen - 8, bitLenHi, false);
+            dv.setUint32(paddedLen - 4, bitLenLo, false);
+
+            let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+            let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+            const w = new Uint32Array(64);
+
+            for (let off = 0; off < paddedLen; off += 64) {
+                for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+                for (let i = 16; i < 64; i++) {
+                    const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+                    const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+                    w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+                }
+                let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+                for (let i = 0; i < 64; i++) {
+                    const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+                    const ch = (e & f) ^ ((~e) & g);
+                    const t1 = (h + S1 + ch + WA_SHA256_K[i] + w[i]) >>> 0;
+                    const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const t2 = (S0 + maj) >>> 0;
+                    h = g; g = f; f = e; e = (d + t1) >>> 0;
+                    d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+                }
+                h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+                h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+            }
+            return [h0, h1, h2, h3, h4, h5, h6, h7].map(x => x.toString(16).padStart(8, '0')).join('');
+        }
+
+        async function inflateZipRawBytes(compressedBytes) {
+            if (typeof DecompressionStream === 'undefined') return null;
+            try {
+                const ds = new DecompressionStream('deflate-raw');
+                const writer = ds.writable.getWriter();
+                writer.write(compressedBytes);
+                writer.close();
+                const res = await new Response(ds.readable).arrayBuffer();
+                return new Uint8Array(res);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function parseZipDirectoryOffline(file) {
+            if (!file || file.size < 22) return null;
+            const tailLen = Math.min(file.size, 65557);
+            const tailBuf = await file.slice(file.size - tailLen, file.size).arrayBuffer();
+            const tail = new Uint8Array(tailBuf);
+            const tv = new DataView(tailBuf);
+
+            let eocdPos = -1;
+            for (let i = tail.length - 22; i >= 0; i--) {
+                if (tail[i] === 0x50 && tail[i + 1] === 0x4B && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) {
+                    eocdPos = i;
+                    break;
+                }
+            }
+            if (eocdPos < 0) return null;
+
+            const cdSize = tv.getUint32(eocdPos + 12, true);
+            const cdOffset = tv.getUint32(eocdPos + 16, true);
+            if (cdSize === 0 || cdOffset + cdSize > file.size) return null;
+
+            const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+            const cd = new Uint8Array(cdBuf);
+            const cv = new DataView(cdBuf);
+            const decoder = new TextDecoder('utf-8');
+            const entries = [];
+            let pos = 0;
+
+            while (pos + 46 <= cd.length) {
+                if (cv.getUint32(pos, true) !== 0x02014b50) break;
+                const method = cv.getUint16(pos + 10, true);
+                const compSize = cv.getUint32(pos + 20, true);
+                const uncompSize = cv.getUint32(pos + 24, true);
+                const nameLen = cv.getUint16(pos + 28, true);
+                const extraLen = cv.getUint16(pos + 30, true);
+                const commentLen = cv.getUint16(pos + 32, true);
+                const localHeaderOffset = cv.getUint32(pos + 42, true);
+                const name = decoder.decode(cd.subarray(pos + 46, pos + 46 + nameLen));
+                entries.push({ name, method, compSize, uncompSize, localHeaderOffset });
+                pos += 46 + nameLen + extraLen + commentLen;
+            }
+            return entries;
+        }
+
+        async function readZipEntryBytesOffline(zipFile, entry) {
+            if (!zipFile || !entry) return null;
+            const lhBuf = await zipFile.slice(entry.localHeaderOffset, entry.localHeaderOffset + 30).arrayBuffer();
+            if (lhBuf.byteLength < 30) return null;
+            const lv = new DataView(lhBuf);
+            if (lv.getUint32(0, true) !== 0x04034b50) return null;
+            const nameLen = lv.getUint16(26, true);
+            const extraLen = lv.getUint16(28, true);
+            const dataStart = entry.localHeaderOffset + 30 + nameLen + extraLen;
+            const dataBuf = await zipFile.slice(dataStart, dataStart + entry.compSize).arrayBuffer();
+            const rawBytes = new Uint8Array(dataBuf);
+            if (entry.method === 0) return rawBytes;
+            if (entry.method === 8) return await inflateZipRawBytes(rawBytes);
+            return null;
+        }
+
+        // Estado global del paquete multimedia físico (Carpeta o .ZIP) y generador de miniaturas
+        let loadedMediaPackage = null; // { sourceType, packageName, chatTxtName, byKey: Map, allRecords: [], objectUrls: [], hashToken, isHashing, hashedCount, totalToHash }
+        let thumbMediaFilter = 'all'; // 'all' | 'visual' | 'image' | 'video' | 'other'
+        let excludedThumbKeys = new Set();
+        let activeThumbItemsCache = [];
+        let mediaHashJobCounter = 0;
+
+        const WA_IMG_EXTS = new Set(['JPG', 'JPEG', 'PNG', 'WEBP', 'GIF', 'BMP', 'SVG']);
+        const WA_VID_EXTS = new Set(['MP4', 'MOV', 'WEBM', 'MKV', '3GP', 'M4V', 'AVI', 'OGV']);
+        const WA_AUD_EXTS = new Set(['OPUS', 'OGG', 'OGA', 'MP3', 'M4A', 'WAV', 'AAC', 'AMR', 'FLAC']);
+
+        function guessMimeFromExt(ext) {
+            const e = String(ext || '').toUpperCase();
+            const map = {
+                JPG: 'image/jpeg', JPEG: 'image/jpeg', PNG: 'image/png', WEBP: 'image/webp',
+                GIF: 'image/gif', BMP: 'image/bmp', SVG: 'image/svg+xml',
+                MP4: 'video/mp4', MOV: 'video/quicktime', WEBM: 'video/webm', MKV: 'video/x-matroska',
+                '3GP': 'video/3gpp', M4V: 'video/mp4', AVI: 'video/x-msvideo',
+                OPUS: 'audio/ogg', OGG: 'audio/ogg', OGA: 'audio/ogg', MP3: 'audio/mpeg',
+                M4A: 'audio/mp4', WAV: 'audio/wav', AAC: 'audio/aac', PDF: 'application/pdf'
+            };
+            return map[e] || 'application/octet-stream';
+        }
+
+        function formatFileBytes(bytes) {
+            const n = Number(bytes) || 0;
+            if (n <= 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            const idx = Math.min(Math.floor(Math.log(n) / Math.log(1024)), units.length - 1);
+            return `${(n / Math.pow(1024, idx)).toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
+        }
+
+        function normalizeMediaFileKey(rawName) {
+            const cleaned = cleanInvisibleChars(String(rawName || ''))
+                .replace(/\\/g, '/')
+                .split('/')
+                .pop()
+                .trim()
+                .toLowerCase();
+            return cleaned;
+        }
+
+        function isIgnoredSystemEntry(pathStr) {
+            const p = String(pathStr || '').replace(/\\/g, '/');
+            const base = p.split('/').pop();
+            if (!base || p.endsWith('/')) return true;
+            if (p.includes('__MACOSX/') || base.startsWith('._')) return true;
+            if (/^(\.ds_store|thumbs\.db|desktop\.ini)$/i.test(base)) return true;
+            return false;
+        }
+
+        function disposeLoadedMediaPackage() {
+            mediaHashJobCounter++;
+            if (loadedMediaPackage && Array.isArray(loadedMediaPackage.objectUrls)) {
+                loadedMediaPackage.objectUrls.forEach(u => {
+                    try { URL.revokeObjectURL(u); } catch (_) {}
+                });
+            }
+            loadedMediaPackage = null;
+            excludedThumbKeys.clear();
+            activeThumbItemsCache = [];
+            const pkgBox = document.getElementById('mediaPackageStatusBox');
+            if (pkgBox) pkgBox.classList.add('hidden');
+            const toggleWrap = document.getElementById('showMediaCrossRefToggleWrap');
+            if (toggleWrap) toggleWrap.classList.add('hidden');
+            const thumbPanel = document.getElementById('thumbGeneratorPanel');
+            if (thumbPanel) thumbPanel.classList.add('hidden');
+        }
+
+        function createPhysicalRecord({ name, relPath, size, fileObj, zipFile, zipEntry }) {
+            const ext = name.includes('.') ? name.split('.').pop().toUpperCase() : '';
+            const key = normalizeMediaFileKey(name);
+            const mime = (fileObj && fileObj.type) ? fileObj.type : guessMimeFromExt(ext);
+            const rec = {
+                id: `phy-${Math.random().toString(36).slice(2, 10)}`,
+                name,
+                key,
+                relPath: relPath || name,
+                size: Number(size) || 0,
+                ext,
+                mime,
+                fileObj: fileObj || null,
+                zipFile: zipFile || null,
+                zipEntry: zipEntry || null,
+                sha256: null,
+                _cachedBytes: null,
+                blobUrl: null,
+                thumbDataUrl: null,
+                isVideoFrame: false,
+                async getBytes() {
+                    if (this._cachedBytes) return this._cachedBytes;
+                    if (this.fileObj) {
+                        const ab = await this.fileObj.arrayBuffer();
+                        return new Uint8Array(ab);
+                    }
+                    if (this.zipFile && this.zipEntry) {
+                        const bytes = await readZipEntryBytesOffline(this.zipFile, this.zipEntry);
+                        if (bytes && bytes.length <= 25 * 1024 * 1024) this._cachedBytes = bytes;
+                        return bytes;
+                    }
+                    return null;
+                },
+                async getBlob() {
+                    if (this.fileObj) return this.fileObj;
+                    const bytes = await this.getBytes();
+                    if (!bytes) return null;
+                    return new Blob([bytes], { type: this.mime });
+                },
+                async getBlobUrl() {
+                    if (this.blobUrl) return this.blobUrl;
+                    const blob = await this.getBlob();
+                    if (!blob) return null;
+                    const url = URL.createObjectURL(blob);
+                    this.blobUrl = url;
+                    if (loadedMediaPackage) loadedMediaPackage.objectUrls.push(url);
+                    return url;
+                },
+                async ensureSha256() {
+                    if (this.sha256) return this.sha256;
+                    const bytes = await this.getBytes();
+                    if (!bytes) return null;
+                    this.sha256 = computeSha256Hex(bytes);
+                    // Liberar buffer en memoria si es grande para ahorrar RAM
+                    if (bytes.length > 8 * 1024 * 1024) this._cachedBytes = null;
+                    return this.sha256;
+                }
+            };
+            return rec;
+        }
+
+        function findBestChatTxtRecord(records) {
+            const txtRecs = records.filter(r => r.ext === 'TXT');
+            if (txtRecs.length === 0) return null;
+            if (txtRecs.length === 1) return txtRecs[0];
+            // Priorizar nombres estándar de exportación WhatsApp (_chat.txt, Chat de WhatsApp..., WhatsApp Chat...)
+            const scored = txtRecs.map(r => {
+                const lower = r.name.toLowerCase();
+                let score = 0;
+                if (lower === '_chat.txt') score += 100;
+                else if (lower.includes('whatsapp') || lower.includes('chat')) score += 60;
+                score += Math.min(30, Math.log10(Math.max(10, r.size)) * 5);
+                return { r, score };
+            });
+            scored.sort((a, b) => b.score - a.score);
+            return scored[0].r;
+        }
+
+        function matchAttachmentToPhysicalRecord(fileName) {
+            if (!loadedMediaPackage) return null;
+            const key = normalizeMediaFileKey(fileName);
+            if (!key) return null;
+            if (loadedMediaPackage.byKey.has(key)) {
+                return loadedMediaPackage.byKey.get(key);
+            }
+            // Fallback: coincidencia tolerando prefijos numéricos de iOS/Android o espacios codificados
+            const simplified = key.replace(/[^a-z0-9.]/g, '');
+            for (const rec of loadedMediaPackage.allRecords) {
+                if (rec.key.endsWith(key) || key.endsWith(rec.key)) return rec;
+                if (simplified.length >= 8 && rec.key.replace(/[^a-z0-9.]/g, '') === simplified) return rec;
+            }
+            return null;
+        }
+
+        function computeCrossReferenceForData(dataObj) {
+            if (!loadedMediaPackage || !dataObj) return null;
+            const attList = dataObj.attachmentsList || [];
+            const presentList = [];
+            const missingList = [];
+            const matchedRecordIds = new Set();
+
+            for (let i = 0; i < attList.length; i++) {
+                const att = attList[i];
+                const rec = matchAttachmentToPhysicalRecord(att.fileName);
+                if (rec) {
+                    matchedRecordIds.add(rec.id);
+                    presentList.push({
+                        ...att,
+                        occurrenceId: `${rec.id}__${i}`,
+                        record: rec,
+                        exists: true
+                    });
+                } else {
+                    missingList.push({
+                        ...att,
+                        occurrenceId: `miss__${i}`,
+                        record: null,
+                        exists: false
+                    });
+                }
+            }
+
+            // Contar archivos físicos adicionales en el paquete no citados en el TXT completo
+            const allTxtMatchedIds = new Set();
+            if (currentWhatsappData && currentWhatsappData.attachmentsList) {
+                for (const att of currentWhatsappData.attachmentsList) {
+                    const r = matchAttachmentToPhysicalRecord(att.fileName);
+                    if (r) allTxtMatchedIds.add(r.id);
+                }
+            }
+            const unreferencedPhysical = loadedMediaPackage.allRecords.filter(r => !allTxtMatchedIds.has(r.id));
+
+            return {
+                totalReferenced: attList.length,
+                presentList,
+                missingList,
+                presentCount: presentList.length,
+                missingCount: missingList.length,
+                uniquePhysicalMatched: matchedRecordIds.size,
+                unreferencedPhysical
+            };
+        }
+
+        function updateMediaPackageStatusBanner() {
+            const box = document.getElementById('mediaPackageStatusBox');
+            const toggleWrap = document.getElementById('showMediaCrossRefToggleWrap');
+            if (!loadedMediaPackage) {
+                if (box) box.classList.add('hidden');
+                if (toggleWrap) toggleWrap.classList.add('hidden');
+                return;
+            }
+            if (box) box.classList.remove('hidden');
+            if (toggleWrap) toggleWrap.classList.remove('hidden');
+
+            const nameEl = document.getElementById('mediaPkgNameLabel');
+            const stateEl = document.getElementById('mediaPkgHashState');
+            const pillsEl = document.getElementById('mediaPkgPills');
+
+            const typeTag = loadedMediaPackage.sourceType === 'zip' ? 'ZIP' : 'CARPETA';
+            if (nameEl) nameEl.textContent = `${typeTag}: ${loadedMediaPackage.packageName}`;
+            if (stateEl) {
+                if (loadedMediaPackage.isHashing) {
+                    stateEl.textContent = `SHA-256 ${loadedMediaPackage.hashedCount}/${loadedMediaPackage.totalToHash}...`;
+                } else {
+                    stateEl.textContent = `${loadedMediaPackage.allRecords.length} archivos físicos`;
+                }
+            }
+
+            const data = filteredWhatsappData || currentWhatsappData;
+            const xref = computeCrossReferenceForData(data);
+            if (pillsEl && xref) {
+                pillsEl.innerHTML = `
+                    <span class="wa-pkg-pill wa-pkg-pill-ok" title="Adjuntos del periodo encontrados físicamente en el paquete">✔ Físicos: ${xref.presentCount}</span>
+                    <span class="wa-pkg-pill wa-pkg-pill-miss" title="Adjuntos citados en el .TXT que faltan físicamente">✖ Faltantes: ${xref.missingCount}</span>
+                    ${xref.unreferencedPhysical.length > 0 ? `<span class="wa-pkg-pill wa-pkg-pill-extra" title="Archivos en la carpeta/ZIP no mencionados en el TXT">+ Extra: ${xref.unreferencedPhysical.length}</span>` : ''}
+                `;
+            }
+        }
+
+        async function startBackgroundSha256Hashing() {
+            if (!loadedMediaPackage || !currentWhatsappData) return;
+            const token = ++mediaHashJobCounter;
+
+            // Recopilar registros físicos únicos citados en el TXT completo
+            const uniqueRecords = [];
+            const seen = new Set();
+            for (const att of (currentWhatsappData.attachmentsList || [])) {
+                const rec = matchAttachmentToPhysicalRecord(att.fileName);
+                if (rec && !seen.has(rec.id)) {
+                    seen.add(rec.id);
+                    uniqueRecords.push(rec);
+                }
+            }
+
+            loadedMediaPackage.isHashing = uniqueRecords.length > 0;
+            loadedMediaPackage.hashedCount = 0;
+            loadedMediaPackage.totalToHash = uniqueRecords.length;
+            updateMediaPackageStatusBanner();
+
+            for (let i = 0; i < uniqueRecords.length; i++) {
+                if (token !== mediaHashJobCounter || !loadedMediaPackage) return;
+                try {
+                    await uniqueRecords[i].ensureSha256();
+                } catch (_) {}
+                loadedMediaPackage.hashedCount = i + 1;
+                if (i % 4 === 0 || i === uniqueRecords.length - 1) {
+                    updateMediaPackageStatusBanner();
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+
+            if (token !== mediaHashJobCounter || !loadedMediaPackage) return;
+            loadedMediaPackage.isHashing = false;
+            updateMediaPackageStatusBanner();
+            renderDateBreakdownPanel();
+            reRenderWhatsappReport();
+            renderThumbGeneratorPanel();
+        }
+
+        async function ingestMediaPackageAndChat({ sourceType, packageName, records }) {
+            disposeLoadedMediaPackage();
+            const txtRecord = findBestChatTxtRecord(records);
+            if (!txtRecord) {
+                showToast("No se encontró ningún archivo .TXT de conversación dentro del paquete seleccionado.");
+                return;
+            }
+
+            const txtBytes = await txtRecord.getBytes();
+            if (!txtBytes) {
+                showToast("No se pudo descomprimir o leer el archivo .TXT del paquete.");
+                return;
+            }
+            const txtContent = new TextDecoder('utf-8').decode(txtBytes);
+
+            const mediaRecords = records.filter(r => r.id !== txtRecord.id);
+            const byKey = new Map();
+            for (const rec of mediaRecords) {
+                if (!byKey.has(rec.key)) {
+                    byKey.set(rec.key, rec);
+                }
+            }
+
+            loadedMediaPackage = {
+                sourceType,
+                packageName,
+                chatTxtName: txtRecord.name,
+                byKey,
+                allRecords: mediaRecords,
+                objectUrls: [],
+                isHashing: false,
+                hashedCount: 0,
+                totalToHash: 0
+            };
+
+            const rawInput = document.getElementById('whatsappRawInput');
+            if (rawInput) rawInput.value = txtContent;
+
+            const sourceLabel = packageName.replace(/\.zip$/i, '') || txtRecord.name.replace(/\.[^.]+$/, '');
+            processWhatsappText(txtContent, sourceLabel, { keepPackage: true });
+
+            showToast(`Paquete cargado (${mediaRecords.length} archivos multimedia). Calculando hashes SHA-256...`);
+            startBackgroundSha256Hashing();
+        }
+
+        async function loadWhatsappZipPackage(zipFile) {
+            showToast(`Leyendo paquete .ZIP "${zipFile.name}"...`);
+            const entries = await parseZipDirectoryOffline(zipFile);
+            if (!entries || entries.length === 0) {
+                showToast("El archivo .ZIP está vacío o tiene una estructura no válida.");
+                return;
+            }
+            const records = [];
+            for (const entry of entries) {
+                if (isIgnoredSystemEntry(entry.name)) continue;
+                const cleanPath = entry.name.replace(/\\/g, '/');
+                const baseName = cleanPath.split('/').pop();
+                records.push(createPhysicalRecord({
+                    name: baseName,
+                    relPath: cleanPath,
+                    size: entry.uncompSize || entry.compSize || 0,
+                    zipFile,
+                    zipEntry: entry
+                }));
+            }
+            await ingestMediaPackageAndChat({
+                sourceType: 'zip',
+                packageName: zipFile.name,
+                records
+            });
+        }
+
+        async function loadWhatsappFolderFiles(fileList, folderLabel) {
+            const records = [];
+            let inferredName = folderLabel || '';
+            for (const f of fileList) {
+                const relPath = (f.webkitRelativePath || f.customRelPath || f.name).replace(/\\/g, '/');
+                if (isIgnoredSystemEntry(relPath)) continue;
+                if (!inferredName && relPath.includes('/')) {
+                    inferredName = relPath.split('/')[0];
+                }
+                records.push(createPhysicalRecord({
+                    name: f.name,
+                    relPath,
+                    size: f.size,
+                    fileObj: f
+                }));
+            }
+            await ingestMediaPackageAndChat({
+                sourceType: 'folder',
+                packageName: inferredName || 'Carpeta_WhatsApp',
+                records
+            });
+        }
+
+        async function traverseDroppedEntry(entry, outFiles, pathPrefix = '') {
+            return new Promise((resolve) => {
+                if (entry.isFile) {
+                    entry.file(f => {
+                        f.customRelPath = pathPrefix ? `${pathPrefix}/${f.name}` : f.name;
+                        outFiles.push(f);
+                        resolve();
+                    }, () => resolve());
+                } else if (entry.isDirectory) {
+                    const reader = entry.createReader();
+                    const allEntries = [];
+                    const readBatch = () => {
+                        reader.readEntries(async (batch) => {
+                            if (batch && batch.length > 0) {
+                                allEntries.push(...batch);
+                                readBatch();
+                            } else {
+                                const nextPrefix = pathPrefix ? `${pathPrefix}/${entry.name}` : entry.name;
+                                for (const child of allEntries) {
+                                    await traverseDroppedEntry(child, outFiles, nextPrefix);
+                                }
+                                resolve();
+                            }
+                        }, () => resolve());
+                    };
+                    readBatch();
+                } else {
+                    resolve();
+                }
+            });
+        }
+
+        // Manejo de Drag & Drop, selección de archivo .txt/.zip, carpeta y pegado de texto
         function handleDragOver(event) {
             event.preventDefault();
             event.stopPropagation();
@@ -2243,23 +3351,68 @@
 
         function requestLoadWhatsappFile(file) {
             if (!file) return;
+            const isZip = /\.zip$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed';
+            const loaderFn = () => {
+                if (isZip) loadWhatsappZipPackage(file);
+                else readWhatsappFile(file);
+            };
             if (hasActiveWhatsappEvidence()) {
-                openReplaceEvidenceModal(`el archivo "${file.name}"`, () => {
-                    readWhatsappFile(file);
-                });
+                openReplaceEvidenceModal(`el archivo "${file.name}"`, loaderFn);
             } else {
-                readWhatsappFile(file);
+                loaderFn();
             }
         }
 
-        function handleDropTxtFile(event) {
+        function requestLoadWhatsappFolder(filesArr, folderLabel) {
+            if (!filesArr || filesArr.length === 0) return;
+            const desc = folderLabel
+                ? `la carpeta "${folderLabel}" (${filesArr.length} archivos)`
+                : `el lote de ${filesArr.length} archivos`;
+            const loaderFn = () => loadWhatsappFolderFiles(filesArr, folderLabel);
+            if (hasActiveWhatsappEvidence()) {
+                openReplaceEvidenceModal(desc, loaderFn);
+            } else {
+                loaderFn();
+            }
+        }
+
+        async function handleDropTxtFile(event) {
             event.preventDefault();
             event.stopPropagation();
             document.getElementById('dropZone').classList.remove('border-emerald-400', 'bg-slate-800/70');
 
+            const items = event.dataTransfer ? event.dataTransfer.items : null;
+            if (items && items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
+                const entries = [];
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].kind === 'file') {
+                        const ent = items[i].webkitGetAsEntry();
+                        if (ent) entries.push(ent);
+                    }
+                }
+                const hasDir = entries.some(e => e.isDirectory);
+                if (hasDir || entries.length > 1) {
+                    const collected = [];
+                    const rootDir = entries.find(e => e.isDirectory);
+                    for (const ent of entries) {
+                        await traverseDroppedEntry(ent, collected, '');
+                    }
+                    if (collected.length === 1 && !hasDir) {
+                        requestLoadWhatsappFile(collected[0]);
+                    } else if (collected.length > 0) {
+                        requestLoadWhatsappFolder(collected, rootDir ? rootDir.name : 'Carpeta_WhatsApp');
+                    }
+                    return;
+                }
+            }
+
             const files = event.dataTransfer ? event.dataTransfer.files : null;
             if (!files || files.length === 0) return;
-            requestLoadWhatsappFile(files[0]);
+            if (files.length === 1) {
+                requestLoadWhatsappFile(files[0]);
+            } else {
+                requestLoadWhatsappFolder(Array.from(files), 'Archivos_WhatsApp');
+            }
         }
 
         function handleWhatsappFileSelect(event) {
@@ -2268,6 +3421,15 @@
             const selectedFile = files[0];
             event.target.value = '';
             requestLoadWhatsappFile(selectedFile);
+        }
+
+        function handleWhatsappFolderSelect(event) {
+            const files = event.target.files ? Array.from(event.target.files) : [];
+            event.target.value = '';
+            if (files.length === 0) return;
+            const firstRel = (files[0].webkitRelativePath || '').replace(/\\/g, '/');
+            const folderName = firstRel.includes('/') ? firstRel.split('/')[0] : 'Carpeta_WhatsApp';
+            requestLoadWhatsappFolder(files, folderName);
         }
 
         function handleWhatsappRawPaste(event) {
@@ -2290,7 +3452,7 @@
             if (files && files.length > 0) {
                 event.preventDefault();
                 event.stopPropagation();
-                requestLoadWhatsappFile(files[0]);
+                handleDropTxtFile(event);
                 return;
             }
             if (!hasActiveWhatsappEvidence()) return;
@@ -2308,6 +3470,7 @@
         }
 
         function readWhatsappFile(file) {
+            disposeLoadedMediaPackage();
             const reader = new FileReader();
             reader.onload = function(e) {
                 const text = e.target.result || '';
@@ -2318,8 +3481,11 @@
         }
 
         function clearChatInput() {
+            disposeLoadedMediaPackage();
             document.getElementById('whatsappRawInput').value = '';
             document.getElementById('whatsappFileInput').value = '';
+            const folderInp = document.getElementById('whatsappFolderInput');
+            if (folderInp) folderInp.value = '';
             currentWhatsappData = null;
             filteredWhatsappData = null;
             selectedStartIso = null;
@@ -2341,7 +3507,7 @@
                     <svg class="w-14 h-14" style="color: #cbd5e1;" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12.031 2c-5.506 0-9.989 4.478-9.99 9.984a9.964 9.964 0 0 0 1.333 4.993L2 22l5.233-1.237a9.994 9.994 0 0 0 4.779 1.217h.004c5.505 0 9.988-4.478 9.989-9.984 0-2.669-1.037-5.176-2.922-7.062A9.935 9.935 0 0 0 12.031 2zm0 18.295h-.003a8.29 8.29 0 0 1-4.228-1.157l-.303-.18-3.146.744.764-3.068-.197-.314a8.277 8.277 0 0 1-1.27-4.426c.002-4.578 3.726-8.303 8.307-8.303 2.218 0 4.303.865 5.871 2.434a8.25 8.25 0 0 1 2.43 5.873c-.002 4.58-3.726 8.305-8.305 8.305zm4.555-6.218c-.25-.125-1.477-.729-1.706-.812-.229-.083-.395-.125-.562.125-.166.25-.645.812-.791.979-.146.166-.291.187-.541.062-.25-.125-1.055-.389-2.01-1.24-.743-.662-1.244-1.481-1.39-1.731-.146-.25-.015-.385.11-.51.112-.112.25-.291.375-.437.125-.146.166-.25.25-.416.083-.166.042-.312-.021-.437-.062-.125-.562-1.354-.77-1.854-.203-.486-.409-.42-.562-.428l-.479-.008c-.166 0-.437.062-.666.312-.229.25-.874.854-.874 2.083s.895 2.416 1.02 2.583c.125.166 1.761 2.689 4.267 3.77.596.257 1.061.411 1.424.526.598.19 1.143.163 1.573.099.48-.072 1.477-.604 1.685-1.187.208-.583.208-1.083.146-1.187-.062-.104-.229-.166-.479-.291z"/>
                     </svg>
-                    <span>Selecciona un archivo .TXT o pega el texto de la conversación de WhatsApp para generar el desglose pericial...</span>
+                    <span>Selecciona un archivo .TXT, un .ZIP o una carpeta completa de WhatsApp para generar el desglose pericial...</span>
                 </div>
             `;
         }
@@ -2661,11 +3827,14 @@
             }
         }
 
-        function processWhatsappText(rawText, sourceLabel = 'Conversación WhatsApp') {
+        function processWhatsappText(rawText, sourceLabel = 'Conversación WhatsApp', options = {}) {
             const trimmed = (rawText || '').trim();
             if (!trimmed) {
                 clearChatInput();
                 return;
+            }
+            if (!options || !options.keepPackage) {
+                disposeLoadedMediaPackage();
             }
 
             currentSourceName = sourceLabel;
@@ -3123,7 +4292,9 @@
             renderCalendarGrid();
             renderDateBreakdownPanel();
             updateSidebarStats();
+            updateMediaPackageStatusBanner();
             reRenderWhatsappReport();
+            renderThumbGeneratorPanel();
         }
 
         function renderCalendarGrid() {
@@ -3396,6 +4567,16 @@
             for (let i = 0; i < limit; i++) {
                 const item = list[i];
                 const catClass = getChipCategoryClass(item.ext);
+                let physBadge = '';
+                if (loadedMediaPackage) {
+                    const rec = matchAttachmentToPhysicalRecord(item.fileName);
+                    if (rec) {
+                        const shortHash = rec.sha256 ? rec.sha256.slice(0, 10) + '…' : 'calculando…';
+                        physBadge = `<span class="file-status-pill file-status-ok" title="${rec.sha256 ? 'SHA-256: ' + rec.sha256 : 'Calculando SHA-256'}">✔ Físico · ${escapeHTML(shortHash)}</span>`;
+                    } else {
+                        physBadge = `<span class="file-status-pill file-status-miss" title="Archivo citado en el .TXT pero ausente físicamente">✖ Faltante</span>`;
+                    }
+                }
                 html += `
                     <div class="file-list-row">
                         <div class="truncate" style="min-width: 0;">
@@ -3403,9 +4584,12 @@
                             <span class="text-slate-400"> · ${escapeHTML(item.sender)}: </span>
                             <span class="text-white font-semibold" title="${escapeHTML(item.fileName)}">${escapeHTML(item.fileName)}</span>
                         </div>
-                        <span class="ext-chip ${catClass} shrink-0" style="padding: 0.1rem 0.4rem; font-size: 10px;">
-                            .${escapeHTML(item.ext)}
-                        </span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${physBadge}
+                            <span class="ext-chip ${catClass} shrink-0" style="padding: 0.1rem 0.4rem; font-size: 10px;">
+                                .${escapeHTML(item.ext)}
+                            </span>
+                        </div>
                     </div>
                 `;
             }
@@ -3515,6 +4699,8 @@
 
             const showByParticipant = document.getElementById('showByParticipantToggle').checked;
             const showByDate = document.getElementById('showByDateToggle').checked;
+            const crossRefChk = document.getElementById('showMediaCrossRefToggle');
+            const showCrossRef = Boolean(loadedMediaPackage && crossRefChk && crossRefChk.checked);
 
             const participantNames = sortAlpha(Object.keys(data.participants));
             const sortedGlobalExts = sortAlpha(Object.keys(data.globalExtensions));
@@ -3583,6 +4769,14 @@
             // 3. RECUADRO ESMERALDA RESALTADO (OPCIONAL): DESGLOSE DIARIO POR FECHA
             if (showByDate && data.dailyBreakdown && data.dailyBreakdown.length > 0) {
                 html += renderDateBreakdownBox(data);
+            }
+
+            // 3B. CRUCE FORENSE TXT VS ARCHIVOS MULTIMEDIA FÍSICOS (CON HASH SHA-256 Y FALTANTES)
+            if (showCrossRef) {
+                const xref = computeCrossReferenceForData(data);
+                if (xref && (xref.totalReferenced > 0 || xref.unreferencedPhysical.length > 0)) {
+                    html += renderMediaCrossRefBox(xref);
+                }
             }
 
             // 4. CONVERSACIÓN DEL PERIODO SELECCIONADO (SOLO CUANDO SE SELECCIONA UNA FECHA, RANGO O DÍAS MANUALES)
@@ -3668,6 +4862,674 @@
                     </ul>
                 </div>
             `;
+        }
+
+        function renderMediaCrossRefBox(xref) {
+            const presLetters = capitalizeFirstLetter(numToWords(xref.presentCount));
+            const presDigits = String(xref.presentCount).padStart(2, '0');
+            const missLetters = capitalizeFirstLetter(numToWords(xref.missingCount));
+            const missDigits = String(xref.missingCount).padStart(2, '0');
+            const refLetters = capitalizeFirstLetter(numToWords(xref.totalReferenced));
+            const refDigits = String(xref.totalReferenced).padStart(2, '0');
+
+            let presentHTML = '';
+            if (xref.presentList.length > 0) {
+                presentHTML = xref.presentList.map(item => {
+                    const rec = item.record;
+                    const hashLabel = rec.sha256 ? rec.sha256 : 'Calculando SHA-256...';
+                    return `<li>[${escapeHTML(item.displayDate)} ${escapeHTML(item.time)}] <strong>${escapeHTML(item.fileName)}</strong> (${escapeHTML(formatFileBytes(rec.size))}) — Remitente: ${escapeHTML(item.sender)} — SHA-256: <span style="font-family: monospace; font-size: 9.5pt; word-break: break-all;">${escapeHTML(hashLabel)}</span>.</li>`;
+                }).join('');
+            } else {
+                presentHTML = `<li>Ningún archivo adjunto del periodo fue localizado físicamente en el paquete cargado.</li>`;
+            }
+
+            let missingHTML = '';
+            if (xref.missingList.length > 0) {
+                missingHTML = xref.missingList.map(item => {
+                    return `<li style="color: #991b1b;">[${escapeHTML(item.displayDate)} ${escapeHTML(item.time)}] <strong>${escapeHTML(item.fileName)}</strong> — Remitente: ${escapeHTML(item.sender)} — <strong>FALTANTE (no localizado físicamente)</strong>.</li>`;
+                }).join('');
+            } else {
+                missingHTML = `<li>Sin archivos faltantes: el 100% de los adjuntos citados en el periodo existen físicamente.</li>`;
+            }
+
+            let extraLine = '';
+            if (xref.unreferencedPhysical && xref.unreferencedPhysical.length > 0) {
+                const exCount = xref.unreferencedPhysical.length;
+                const exLetters = capitalizeFirstLetter(numToWords(exCount));
+                const exDigits = String(exCount).padStart(2, '0');
+                const exWord = exCount === 1 ? 'archivo adicional presente' : 'archivos adicionales presentes';
+                extraLine = `<li><strong>Archivos físicos adicionales no referenciados en el .TXT:</strong> ${exLetters} (${exDigits}) ${exWord} en el paquete cargado.</li>`;
+            }
+
+            const pkgTypeLabel = loadedMediaPackage && loadedMediaPackage.sourceType === 'zip' ? 'archivo .ZIP' : 'carpeta de exportación';
+            const pkgNameSafe = loadedMediaPackage ? escapeHTML(loadedMediaPackage.packageName) : '';
+            const presVerb = xref.presentCount === 1 ? 'existe físicamente' : 'existen físicamente';
+            const missVerb = xref.missingCount === 1 ? 'falta físicamente' : 'faltan físicamente';
+            const refWord = xref.totalReferenced === 1 ? 'adjunto referenciado' : 'adjuntos referenciados';
+
+            return `
+                <div id="mediaCrossRefSection" style="margin-top: 24px; padding: 16px 22px; background-color: #f0fdf4; border: 2px solid #0d9488; border-left: 6px solid #0d9488; border-radius: 8px;">
+                    <p style="margin: 0 0 8px 0; font-weight: bold; color: #0f766e; text-transform: uppercase; font-size: 10.5pt; letter-spacing: 0.03em;">
+                        VERIFICACIÓN FÍSICA DE ADJUNTOS (CRUCE .TXT VS ${escapeHTML(pkgTypeLabel.toUpperCase())}: ${pkgNameSafe}):
+                    </p>
+                    <ul style="margin-top: 4px; margin-bottom: 4px;">
+                        <li><strong>Resumen de cotejo físico:</strong> De ${refLetters.toLowerCase()} (${refDigits}) ${refWord} en el periodo, <strong>${presLetters.toLowerCase()} (${presDigits}) ${presVerb}</strong> con firma criptográfica SHA-256 y <strong>${missLetters.toLowerCase()} (${missDigits}) ${missVerb}</strong>.</li>
+                        <li><strong>Archivos adjuntos existentes físicamente (${presDigits}):</strong><ul>${presentHTML}</ul></li>
+                        <li><strong>Archivos adjuntos faltantes (${missDigits}):</strong><ul>${missingHTML}</ul></li>
+                        ${extraLine}
+                    </ul>
+                </div>
+            `;
+        }
+
+        // =========================================================
+        // 3C. GENERADOR DE MINIATURAS POR FECHAS MARCADAS (PARA DICTAMEN)
+        // =========================================================
+        function classifyMediaKind(ext) {
+            const e = String(ext || '').toUpperCase();
+            if (WA_IMG_EXTS.has(e)) return 'image';
+            if (WA_VID_EXTS.has(e)) return 'video';
+            if (WA_AUD_EXTS.has(e)) return 'audio';
+            return 'doc';
+        }
+
+        function setThumbMediaFilter(filter) {
+            thumbMediaFilter = filter;
+            const ids = {
+                all: 'thumbFilterAll',
+                visual: 'thumbFilterVisual',
+                image: 'thumbFilterImage',
+                video: 'thumbFilterVideo',
+                other: 'thumbFilterOther'
+            };
+            Object.entries(ids).forEach(([k, id]) => {
+                const btn = document.getElementById(id);
+                if (btn) btn.classList.toggle('is-active', k === filter);
+            });
+            renderThumbGeneratorPanel();
+        }
+
+        function updateThumbLayoutSettings() {
+            const cols = parseInt(document.getElementById('thumbColsSelect')?.value || '4', 10) || 4;
+            const grid = document.getElementById('thumbGrid');
+            if (grid) {
+                grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            }
+        }
+
+        function toggleThumbSelection(occId, isChecked) {
+            if (isChecked) excludedThumbKeys.delete(occId);
+            else excludedThumbKeys.add(occId);
+            const card = document.querySelector(`.thumb-card[data-occ-id="${CSS.escape(occId)}"]`);
+            if (card) card.classList.toggle('is-excluded', !isChecked);
+            updateThumbSelectedCounter();
+        }
+
+        function toggleSelectAllThumbs(selectAll) {
+            for (const item of activeThumbItemsCache) {
+                if (selectAll) excludedThumbKeys.delete(item.occurrenceId);
+                else excludedThumbKeys.add(item.occurrenceId);
+            }
+            renderThumbGeneratorPanel();
+        }
+
+        function updateThumbSelectedCounter() {
+            const badge = document.getElementById('thumbCountBadge');
+            if (!badge) return;
+            const total = activeThumbItemsCache.length;
+            const selected = activeThumbItemsCache.filter(it => !excludedThumbKeys.has(it.occurrenceId)).length;
+            badge.textContent = `${selected}/${total} seleccionadas`;
+        }
+
+        function getThumbPeriodDescription() {
+            const range = getEffectiveDateRange();
+            if (!range) return 'Todo el TXT (sin filtro de fecha)';
+            if (range.mode === 'manual') {
+                return `Fechas marcadas: ${formatIsoListEs(range.dates)}`;
+            }
+            if (range.start === range.end) {
+                return `Fecha marcada: ${formatIsoToDisplay(range.start)}`;
+            }
+            return `Periodo marcado: del ${formatIsoToDisplay(range.start)} al ${formatIsoToDisplay(range.end)}`;
+        }
+
+        function extractVideoFrameDataUrl(blobUrl) {
+            return new Promise((resolve) => {
+                const video = document.createElement('video');
+                video.muted = true;
+                video.playsInline = true;
+                video.preload = 'auto';
+                let done = false;
+
+                const finish = (val) => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    video.removeAttribute('src');
+                    try { video.load(); } catch (_) {}
+                    resolve(val);
+                };
+
+                const timer = setTimeout(() => finish(null), 4000);
+
+                video.onloadeddata = () => {
+                    try {
+                        const targetT = (video.duration && isFinite(video.duration) && video.duration > 0.3)
+                            ? Math.min(0.6, video.duration * 0.25)
+                            : 0.05;
+                        video.currentTime = targetT;
+                    } catch (_) {
+                        captureFrame();
+                    }
+                };
+
+                const captureFrame = () => {
+                    try {
+                        const vw = video.videoWidth || 320;
+                        const vh = video.videoHeight || 240;
+                        const maxSide = 420;
+                        const scale = Math.min(1, maxSide / Math.max(vw, vh));
+                        const c = document.createElement('canvas');
+                        c.width = Math.max(1, Math.round(vw * scale));
+                        c.height = Math.max(1, Math.round(vh * scale));
+                        const cctx = c.getContext('2d');
+                        cctx.drawImage(video, 0, 0, c.width, c.height);
+                        finish(c.toDataURL('image/jpeg', 0.86));
+                    } catch (_) {
+                        finish(null);
+                    }
+                };
+
+                video.onseeked = captureFrame;
+                video.onerror = () => finish(null);
+                video.src = blobUrl;
+            });
+        }
+
+        async function hydrateThumbElement(occId, rec) {
+            const frameEl = document.getElementById(`thumb-frame-${occId}`);
+            if (!frameEl || !rec) return;
+            const kind = classifyMediaKind(rec.ext);
+
+            if (kind === 'image') {
+                const url = await rec.getBlobUrl();
+                if (!url) return;
+                rec.thumbDataUrl = url;
+                rec.isVideoFrame = false;
+                if (document.getElementById(`thumb-frame-${occId}`)) {
+                    frameEl.innerHTML = `<img src="${url}" alt="${escapeHTML(rec.name)}" loading="lazy">`;
+                }
+            } else if (kind === 'video') {
+                if (!rec.thumbDataUrl) {
+                    const url = await rec.getBlobUrl();
+                    if (url) {
+                        const frameUrl = await extractVideoFrameDataUrl(url);
+                        if (frameUrl) {
+                            rec.thumbDataUrl = frameUrl;
+                            rec.isVideoFrame = true;
+                        }
+                    }
+                }
+                if (rec.thumbDataUrl && document.getElementById(`thumb-frame-${occId}`)) {
+                    frameEl.classList.add('is-video-frame');
+                    frameEl.innerHTML = `<img src="${rec.thumbDataUrl}" alt="${escapeHTML(rec.name)}"><span class="thumb-video-badge">▶ ${escapeHTML(rec.ext)}</span>`;
+                }
+            }
+        }
+
+        function renderThumbGeneratorPanel() {
+            const panel = document.getElementById('thumbGeneratorPanel');
+            if (!panel) return;
+
+            if (!loadedMediaPackage || !currentWhatsappData) {
+                panel.classList.add('hidden');
+                activeThumbItemsCache = [];
+                return;
+            }
+
+            panel.classList.remove('hidden');
+
+            const data = filteredWhatsappData || currentWhatsappData;
+            const xref = computeCrossReferenceForData(data);
+            const allPresent = xref ? xref.presentList : [];
+
+            const filteredItems = allPresent.filter(item => {
+                const kind = classifyMediaKind(item.ext);
+                if (thumbMediaFilter === 'all') return true;
+                if (thumbMediaFilter === 'visual') return kind === 'image' || kind === 'video';
+                if (thumbMediaFilter === 'image') return kind === 'image';
+                if (thumbMediaFilter === 'video') return kind === 'video';
+                if (thumbMediaFilter === 'other') return kind === 'audio' || kind === 'doc';
+                return true;
+            });
+
+            activeThumbItemsCache = filteredItems;
+
+            const periodText = getThumbPeriodDescription();
+            const periodBadge = document.getElementById('thumbPeriodBadge');
+            const sheetTitle = document.getElementById('thumbSheetTitle');
+            const sheetSub = document.getElementById('thumbSheetSubtitle');
+            if (periodBadge) periodBadge.textContent = periodText;
+            if (sheetTitle) sheetTitle.textContent = `SÁBANA DE MINIATURAS — ${currentSourceName.toUpperCase()}`;
+            if (sheetSub) sheetSub.textContent = `${periodText} · ${filteredItems.length} archivo(s) físico(s)`;
+
+            updateThumbSelectedCounter();
+            updateThumbLayoutSettings();
+
+            const grid = document.getElementById('thumbGrid');
+            if (!grid) return;
+
+            if (filteredItems.length === 0) {
+                grid.style.gridTemplateColumns = '1fr';
+                const range = getEffectiveDateRange();
+                const emptyMsg = range
+                    ? 'No hay archivos multimedia físicos coincidentes en las fechas marcadas (o para el filtro seleccionado).'
+                    : 'No se encontraron archivos multimedia físicos que coincidan con el filtro seleccionado.';
+                grid.innerHTML = `<div style="text-align:center;color:#64748b;padding:2.5rem 1rem;font-size:12px;font-style:italic;">${escapeHTML(emptyMsg)}</div>`;
+                return;
+            }
+
+            const showDate = Boolean(document.getElementById('thumbShowDateChk')?.checked);
+            const showSender = Boolean(document.getElementById('thumbShowSenderChk')?.checked);
+            const showHash = Boolean(document.getElementById('thumbShowHashChk')?.checked);
+
+            let html = '';
+            for (const item of filteredItems) {
+                const rec = item.record;
+                const kind = classifyMediaKind(rec.ext);
+                const isExcluded = excludedThumbKeys.has(item.occurrenceId);
+                const safeOcc = escapeHTML(item.occurrenceId);
+
+                let frameInner = '';
+                if (kind === 'image' && rec.thumbDataUrl) {
+                    frameInner = `<img src="${rec.thumbDataUrl}" alt="${escapeHTML(rec.name)}">`;
+                } else if (kind === 'video' && rec.thumbDataUrl) {
+                    frameInner = `<img src="${rec.thumbDataUrl}" alt="${escapeHTML(rec.name)}"><span class="thumb-video-badge">▶ ${escapeHTML(rec.ext)}</span>`;
+                } else {
+                    const iconLabel = kind === 'audio' ? '🎵 AUDIO' : (kind === 'video' ? '🎬 VIDEO' : (kind === 'image' ? '🖼 IMAGEN' : '📄 DOC'));
+                    frameInner = `
+                        <div class="thumb-placeholder">
+                            <span style="font-size: 20px;">${iconLabel.split(' ')[0]}</span>
+                            <span class="thumb-placeholder-badge">.${escapeHTML(rec.ext || 'FILE')}</span>
+                            <span style="font-size: 9.5px; color: #64748b;">${escapeHTML(formatFileBytes(rec.size))}</span>
+                        </div>
+                    `;
+                }
+
+                const hashShort = rec.sha256 ? `SHA256: ${rec.sha256.slice(0, 14)}…` : 'SHA256: calculando…';
+
+                html += `
+                    <div class="thumb-card ${isExcluded ? 'is-excluded' : ''}" data-occ-id="${safeOcc}">
+                        <input type="checkbox" class="thumb-check-overlay" ${isExcluded ? '' : 'checked'}
+                               title="Incluir o excluir esta miniatura en la captura PNG"
+                               onchange="toggleThumbSelection('${safeOcc}', this.checked)">
+                        <div id="thumb-frame-${safeOcc}" class="thumb-frame ${rec.isVideoFrame ? 'is-video-frame' : ''}"
+                             onclick="openThumbLightbox('${safeOcc}')" title="Clic para inspeccionar archivo completo">
+                            ${frameInner}
+                        </div>
+                        <div class="thumb-meta">
+                            <div class="thumb-filename" title="${escapeHTML(rec.name)}">${escapeHTML(rec.name)}</div>
+                            ${showDate ? `<div class="thumb-subline">${escapeHTML(item.displayDate)} ${escapeHTML(item.time)}</div>` : ''}
+                            ${showSender ? `<div class="thumb-subline">${escapeHTML(item.sender)}</div>` : ''}
+                            ${showHash ? `<div class="thumb-hashline" title="${escapeHTML(rec.sha256 || '')}">${escapeHTML(hashShort)}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = html;
+
+            // Hidratar asíncronamente miniaturas de imágenes y fotogramas de video
+            for (const item of filteredItems) {
+                const kind = classifyMediaKind(item.record.ext);
+                if ((kind === 'image' || kind === 'video') && !item.record.thumbDataUrl) {
+                    hydrateThumbElement(item.occurrenceId, item.record);
+                }
+            }
+        }
+
+        async function openThumbLightbox(occId) {
+            const item = activeThumbItemsCache.find(it => it.occurrenceId === occId);
+            if (!item || !item.record) return;
+            const rec = item.record;
+            const modal = document.getElementById('thumbLightboxModal');
+            const nameEl = document.getElementById('thumbLightboxName');
+            const bodyEl = document.getElementById('thumbLightboxBody');
+            if (!modal || !bodyEl) return;
+
+            if (nameEl) nameEl.textContent = rec.name;
+            const url = await rec.getBlobUrl();
+            const sha = await rec.ensureSha256();
+            const kind = classifyMediaKind(rec.ext);
+
+            let mediaHtml = '';
+            if (kind === 'image' && url) {
+                mediaHtml = `<img src="${url}" alt="${escapeHTML(rec.name)}" class="thumb-lightbox-media">`;
+            } else if (kind === 'video' && url) {
+                mediaHtml = `<video src="${url}" controls class="thumb-lightbox-media"></video>`;
+            } else if (kind === 'audio' && url) {
+                mediaHtml = `<audio src="${url}" controls style="width:100%;max-width:460px;"></audio>`;
+            } else {
+                mediaHtml = `<div style="padding:1.5rem 2.5rem;background:#1e293b;border-radius:0.75rem;color:#e2e8f0;font-family:monospace;font-weight:700;">Archivo .${escapeHTML(rec.ext)} (${escapeHTML(formatFileBytes(rec.size))})</div>`;
+            }
+
+            bodyEl.innerHTML = `
+                ${mediaHtml}
+                <div style="width:100%;background:#020617;border:1px solid #334155;border-radius:0.65rem;padding:0.8rem 1rem;font-size:12px;color:#cbd5e1;display:flex;flex-direction:column;gap:0.35rem;font-family:monospace;">
+                    <div><strong style="color:#38bdf8;">Fecha / Hora:</strong> ${escapeHTML(item.displayDate)} ${escapeHTML(item.time)}</div>
+                    <div><strong style="color:#38bdf8;">Remitente:</strong> ${escapeHTML(item.sender)}</div>
+                    <div><strong style="color:#38bdf8;">Tamaño:</strong> ${escapeHTML(formatFileBytes(rec.size))} (${rec.size.toLocaleString('es-MX')} bytes)</div>
+                    <div style="word-break:break-all;"><strong style="color:#34d399;">SHA-256:</strong> ${escapeHTML(sha || 'No disponible')}</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.6rem;justify-content:center;">
+                    ${sha ? `<button type="button" onclick="copyPlainTextToClipboard('${sha}', () => showToast('SHA-256 copiado al portapapeles'))" class="thumb-action-btn thumb-btn-copy">Copiar SHA-256</button>` : ''}
+                    ${url ? `<a href="${url}" download="${escapeHTML(rec.name)}" class="thumb-action-btn thumb-btn-png" style="text-decoration:none;">Descargar archivo</a>` : ''}
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function closeThumbLightbox() {
+            const modal = document.getElementById('thumbLightboxModal');
+            const bodyEl = document.getElementById('thumbLightboxBody');
+            if (bodyEl) bodyEl.innerHTML = '';
+            if (modal) modal.classList.add('hidden');
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const lb = document.getElementById('thumbLightboxModal');
+                if (lb && !lb.classList.contains('hidden')) closeThumbLightbox();
+            }
+        });
+
+        // Utilidades Canvas 2x de alta resolución para sábana de miniaturas del dictamen
+        function drawRoundedRectPath(cctx, x, y, w, h, r) {
+            cctx.beginPath();
+            cctx.moveTo(x + r, y);
+            cctx.lineTo(x + w - r, y);
+            cctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            cctx.lineTo(x + w, y + h - r);
+            cctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            cctx.lineTo(x + r, y + h);
+            cctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            cctx.lineTo(x, y + r);
+            cctx.quadraticCurveTo(x, y, x + r, y);
+            cctx.closePath();
+        }
+
+        function wrapCanvasLines(mCtx, text, maxWidth, maxLines = 3) {
+            const str = String(text || '');
+            if (!str) return [];
+            const lines = [];
+            let cur = '';
+            for (let i = 0; i < str.length; i++) {
+                const test = cur + str[i];
+                if (mCtx.measureText(test).width > maxWidth && cur.length > 0) {
+                    lines.push(cur);
+                    cur = str[i];
+                    if (lines.length >= maxLines - 1) {
+                        let rem = cur + str.slice(i + 1);
+                        while (rem.length > 3 && mCtx.measureText(rem + '…').width > maxWidth) {
+                            rem = rem.slice(0, -1);
+                        }
+                        lines.push(rem.length < (cur + str.slice(i + 1)).length ? rem + '…' : rem);
+                        return lines;
+                    }
+                } else {
+                    cur = test;
+                }
+            }
+            if (cur) lines.push(cur);
+            return lines;
+        }
+
+        function loadCanvasImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+
+        async function renderThumbSheetBatchCanvas(batchItems, cols, pageIdx, totalPages) {
+            const scale = 2;
+            const thumbSize = 190;
+            const padding = 26;
+            const gapX = 16;
+            const gapY = 20;
+            const headerH = 48;
+
+            const showDate = Boolean(document.getElementById('thumbShowDateChk')?.checked);
+            const showSender = Boolean(document.getElementById('thumbShowSenderChk')?.checked);
+            const showHash = Boolean(document.getElementById('thumbShowHashChk')?.checked);
+
+            // Asegurar hidratación de miniaturas visuales antes de pintar
+            for (const item of batchItems) {
+                const rec = item.record;
+                const kind = classifyMediaKind(rec.ext);
+                if (kind === 'image' && !rec.thumbDataUrl) {
+                    rec.thumbDataUrl = await rec.getBlobUrl();
+                } else if (kind === 'video' && !rec.thumbDataUrl) {
+                    const u = await rec.getBlobUrl();
+                    if (u) {
+                        const frame = await extractVideoFrameDataUrl(u);
+                        if (frame) { rec.thumbDataUrl = frame; rec.isVideoFrame = true; }
+                    }
+                }
+            }
+
+            const mCanvas = document.createElement('canvas');
+            const mCtx = mCanvas.getContext('2d');
+            mCtx.font = '700 11px Arial, Helvetica, sans-serif';
+
+            const rows = Math.ceil(batchItems.length / cols);
+            const cardMetaLines = batchItems.map(item => {
+                const lines = [];
+                wrapCanvasLines(mCtx, item.record.name, thumbSize - 4, 2).forEach(l => lines.push({ text: l, bold: true, color: '#0f172a', size: 11 }));
+                if (showDate) lines.push({ text: `${item.displayDate} ${item.time}`, bold: false, color: '#475569', size: 10 });
+                if (showSender) {
+                    wrapCanvasLines(mCtx, item.sender, thumbSize - 4, 1).forEach(l => lines.push({ text: l, bold: false, color: '#475569', size: 10 }));
+                }
+                if (showHash && item.record.sha256) {
+                    lines.push({ text: `SHA256: ${item.record.sha256.slice(0, 14)}…`, bold: false, color: '#0369a1', size: 9, mono: true });
+                }
+                return lines;
+            });
+
+            const rowHeights = [];
+            for (let r = 0; r < rows; r++) {
+                let maxMetaH = 20;
+                for (let c = 0; c < cols; c++) {
+                    const idx = r * cols + c;
+                    if (idx < batchItems.length) {
+                        const h = cardMetaLines[idx].reduce((acc, ln) => acc + Math.round(ln.size * 1.32), 8);
+                        if (h > maxMetaH) maxMetaH = h;
+                    }
+                }
+                rowHeights.push(thumbSize + maxMetaH);
+            }
+
+            const totalWidth = (padding * 2) + (cols * thumbSize) + ((cols - 1) * gapX);
+            const totalHeight = (padding * 2) + headerH + rowHeights.reduce((a, b) => a + b, 0) + ((rows - 1) * gapY);
+
+            const c = document.createElement('canvas');
+            c.width = Math.round(totalWidth * scale);
+            c.height = Math.round(totalHeight * scale);
+            const cctx = c.getContext('2d');
+            cctx.scale(scale, scale);
+            cctx.imageSmoothingEnabled = true;
+            cctx.imageSmoothingQuality = 'high';
+
+            // Fondo blanco puro para dictamen pericial
+            cctx.fillStyle = '#ffffff';
+            cctx.fillRect(0, 0, totalWidth, totalHeight);
+
+            // Encabezado limpio
+            cctx.fillStyle = '#0f172a';
+            cctx.font = '800 13px Arial, Helvetica, sans-serif';
+            cctx.textAlign = 'left';
+            cctx.textBaseline = 'top';
+            const pageLabel = totalPages > 1 ? ` (Lote ${pageIdx + 1}/${totalPages})` : '';
+            cctx.fillText(`SÁBANA DE MINIATURAS WHATSAPP — ${currentSourceName.toUpperCase()}${pageLabel}`, padding, padding);
+
+            cctx.fillStyle = '#475569';
+            cctx.font = '500 10.5px Arial, Helvetica, sans-serif';
+            cctx.fillText(`${getThumbPeriodDescription()} · ${batchItems.length} archivo(s)`, padding, padding + 19);
+
+            cctx.strokeStyle = '#cbd5e1';
+            cctx.lineWidth = 1.5;
+            cctx.beginPath();
+            cctx.moveTo(padding, padding + headerH - 10);
+            cctx.lineTo(totalWidth - padding, padding + headerH - 10);
+            cctx.stroke();
+
+            let curY = padding + headerH;
+            for (let r = 0; r < rows; r++) {
+                for (let col = 0; col < cols; col++) {
+                    const idx = r * cols + col;
+                    if (idx >= batchItems.length) break;
+
+                    const item = batchItems[idx];
+                    const rec = item.record;
+                    const cellX = padding + col * (thumbSize + gapX);
+                    const cellY = curY;
+
+                    if (rec.thumbDataUrl) {
+                        try {
+                            const img = await loadCanvasImage(rec.thumbDataUrl);
+                            cctx.save();
+                            drawRoundedRectPath(cctx, cellX, cellY, thumbSize, thumbSize, 8);
+                            cctx.fillStyle = rec.isVideoFrame ? '#0f172a' : '#f8fafc';
+                            cctx.fill();
+                            cctx.clip();
+
+                            const avail = thumbSize - 6;
+                            const ratio = Math.min(avail / img.naturalWidth, avail / img.naturalHeight);
+                            const dw = img.naturalWidth * ratio;
+                            const dh = img.naturalHeight * ratio;
+                            cctx.drawImage(img, cellX + (thumbSize - dw) / 2, cellY + (thumbSize - dh) / 2, dw, dh);
+
+                            if (rec.isVideoFrame) {
+                                const tag = `▶ ${rec.ext}`;
+                                cctx.font = '700 9.5px monospace';
+                                const tw = cctx.measureText(tag).width + 10;
+                                drawRoundedRectPath(cctx, cellX + thumbSize - tw - 6, cellY + thumbSize - 22, tw, 16, 4);
+                                cctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                                cctx.fill();
+                                cctx.fillStyle = '#ffffff';
+                                cctx.textAlign = 'center';
+                                cctx.textBaseline = 'middle';
+                                cctx.fillText(tag, cellX + thumbSize - tw / 2 - 6, cellY + thumbSize - 14);
+                            }
+                            cctx.restore();
+                        } catch (_) {
+                            drawPlaceholderTileOnCanvas(cctx, cellX, cellY, thumbSize, rec);
+                        }
+                    } else {
+                        drawPlaceholderTileOnCanvas(cctx, cellX, cellY, thumbSize, rec);
+                    }
+
+                    // Borde del marco
+                    drawRoundedRectPath(cctx, cellX, cellY, thumbSize, thumbSize, 8);
+                    cctx.strokeStyle = '#cbd5e1';
+                    cctx.lineWidth = 1.25;
+                    cctx.stroke();
+
+                    // Metadatos debajo de la miniatura
+                    let ty = cellY + thumbSize + 7;
+                    cctx.textAlign = 'center';
+                    cctx.textBaseline = 'top';
+                    for (const ln of cardMetaLines[idx]) {
+                        cctx.fillStyle = ln.color;
+                        cctx.font = `${ln.bold ? '700' : '400'} ${ln.size}px ${ln.mono ? 'monospace' : 'Arial, Helvetica, sans-serif'}`;
+                        cctx.fillText(ln.text, cellX + thumbSize / 2, ty, thumbSize);
+                        ty += Math.round(ln.size * 1.32);
+                    }
+                }
+                curY += rowHeights[r] + gapY;
+            }
+
+            return c;
+        }
+
+        function drawPlaceholderTileOnCanvas(cctx, x, y, size, rec) {
+            cctx.save();
+            drawRoundedRectPath(cctx, x, y, size, size, 8);
+            cctx.fillStyle = '#f8fafc';
+            cctx.fill();
+            cctx.fillStyle = '#e2e8f0';
+            drawRoundedRectPath(cctx, x + size / 2 - 42, y + size / 2 - 18, 84, 30, 6);
+            cctx.fill();
+            cctx.fillStyle = '#1e293b';
+            cctx.font = '800 13px monospace';
+            cctx.textAlign = 'center';
+            cctx.textBaseline = 'middle';
+            cctx.fillText(`.${rec.ext || 'FILE'}`, x + size / 2, y + size / 2 - 3);
+            cctx.fillStyle = '#64748b';
+            cctx.font = '500 10px Arial, Helvetica, sans-serif';
+            cctx.fillText(formatFileBytes(rec.size), x + size / 2, y + size / 2 + 24);
+            cctx.restore();
+        }
+
+        function getSelectedThumbItems() {
+            return activeThumbItemsCache.filter(it => !excludedThumbKeys.has(it.occurrenceId));
+        }
+
+        async function downloadThumbSheetPNG() {
+            const selected = getSelectedThumbItems();
+            if (selected.length === 0) {
+                showToast("No hay miniaturas seleccionadas para generar la captura PNG.");
+                return;
+            }
+            const cols = parseInt(document.getElementById('thumbColsSelect')?.value || '4', 10) || 4;
+            const batchVal = document.getElementById('thumbBatchSelect')?.value || '20';
+            const batchSize = batchVal === 'all' ? selected.length : (parseInt(batchVal, 10) || 20);
+            const totalPages = Math.ceil(selected.length / batchSize);
+            const safeSrc = (currentSourceName || 'WhatsApp').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+            showToast(`Generando ${totalPages} captura(s) PNG de alta resolución...`);
+            for (let p = 0; p < totalPages; p++) {
+                const slice = selected.slice(p * batchSize, (p + 1) * batchSize);
+                const c = await renderThumbSheetBatchCanvas(slice, cols, p, totalPages);
+                const link = document.createElement('a');
+                const partTag = totalPages > 1 ? `_Parte_${p + 1}_de_${totalPages}` : '';
+                link.download = `Sabana_Miniaturas_${safeSrc}${partTag}_${Date.now()}.png`;
+                link.href = c.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                if (p < totalPages - 1) await new Promise(r => setTimeout(r, 250));
+            }
+            showToast(`¡Captura PNG descargada (${selected.length} miniatura${selected.length === 1 ? '' : 's'})!`);
+        }
+
+        async function copyThumbSheetImage() {
+            const selected = getSelectedThumbItems();
+            if (selected.length === 0) {
+                showToast("No hay miniaturas seleccionadas para copiar.");
+                return;
+            }
+            const cols = parseInt(document.getElementById('thumbColsSelect')?.value || '4', 10) || 4;
+            const c = await renderThumbSheetBatchCanvas(selected.slice(0, 24), cols, 0, 1);
+
+            if (navigator.clipboard && typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+                c.toBlob(async (blob) => {
+                    if (!blob) {
+                        showToast("No se pudo generar la imagen. Usa 'Descargar Captura (.PNG)'.");
+                        return;
+                    }
+                    try {
+                        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                        showToast(`¡Captura copiada al portapapeles (${Math.min(selected.length, 24)} miniaturas)! Pégalo en Word con Ctrl + V.`);
+                    } catch (_) {
+                        showToast("El navegador bloqueó la copia directa de imagen; usa 'Descargar Captura (.PNG)'.");
+                    }
+                }, 'image/png');
+            } else {
+                showToast("Tu navegador no permite copiar imágenes directamente en modo local; usa 'Descargar Captura (.PNG)'.");
+            }
         }
 
         function buildFilteredConversationInnerHTML(data) {
