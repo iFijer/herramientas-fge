@@ -159,15 +159,29 @@
             text-decoration: underline;
         }
 
-        /* Layout principal */
+        /* Layout principal dividido en 2 columnas: Izquierda (Analizador) | Derecha (Transcripción por Hablante) */
         .workspace {
             position: relative;
             z-index: 10;
             width: 100%;
-            max-width: 1460px;
+            max-width: 1780px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.32fr) minmax(390px, 0.92fr);
+            gap: 1.15rem;
+            align-items: start;
+        }
+        .workspace-left {
             display: flex;
             flex-direction: column;
-            gap: 1.15rem;
+            gap: 1.1rem;
+            min-width: 0;
+        }
+        .workspace-right {
+            position: sticky;
+            top: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
         }
         .glass-panel {
             background: var(--surface-glass);
@@ -181,8 +195,8 @@
         /* Zona de carga y metadatos */
         .top-grid {
             display: grid;
-            grid-template-columns: minmax(280px, 370px) minmax(0, 1fr);
-            gap: 1.15rem;
+            grid-template-columns: minmax(220px, 285px) minmax(0, 1fr);
+            gap: 1rem;
         }
         .drop-zone {
             padding: 1.35rem 1.25rem;
@@ -594,140 +608,328 @@
             background: #020617;
         }
 
-        /* Sección de Marcadores y Transcripción por Hablante */
-        .markers-panel {
-            padding: 1.2rem 1.3rem;
+        /* Sección de Transcripción Automática por Hablante (Columna Derecha) */
+        .transcript-panel {
+            padding: 1.1rem 1.15rem;
             display: flex;
             flex-direction: column;
-            gap: 0.95rem;
+            gap: 0.78rem;
+            max-height: calc(100vh - 2.2rem);
         }
-        .speakers-bar {
+        .ai-controls-bar {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 0.45rem;
-            background: rgba(2, 6, 23, 0.55);
-            border: 1px solid rgba(71, 85, 105, 0.5);
-            border-radius: 0.7rem;
-            padding: 0.6rem 0.8rem;
+            gap: 0.5rem;
+            background: rgba(2, 6, 23, 0.62);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 0.72rem;
+            padding: 0.65rem 0.75rem;
         }
-        .speaker-pill {
+        .ai-control-group {
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
-            padding: 0.25rem 0.62rem;
-            border-radius: 9999px;
-            font-size: 11.5px;
+            font-size: 11px;
+            color: #cbd5e1;
+        }
+        .ai-control-group label {
+            font-size: 10px;
             font-weight: 700;
-            border: 1px solid transparent;
-            cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-        .speaker-pill.is-selected {
-            box-shadow: 0 0 0 2px #ffffff;
-            transform: translateY(-1px);
-        }
-        .speaker-add-input {
-            background: #0f172a;
-            border: 1px solid rgba(71, 85, 105, 0.75);
-            border-radius: 0.45rem;
-            padding: 0.28rem 0.55rem;
-            font-size: 11.5px;
-            color: #f8fafc;
-            outline: none;
-            width: 175px;
-        }
-        .speaker-add-input:focus { border-color: #38bdf8; }
-
-        .marker-composer {
-            display: grid;
-            grid-template-columns: 155px 150px 1fr auto;
-            gap: 0.6rem;
-            align-items: start;
-            background: rgba(2, 6, 23, 0.68);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            border-radius: 0.75rem;
-            padding: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #94a3b8;
+            white-space: nowrap;
         }
         .field-dark {
-            width: 100%;
             background: #0f172a;
             border: 1px solid rgba(71, 85, 105, 0.8);
-            border-radius: 0.5rem;
-            padding: 0.48rem 0.65rem;
-            font-size: 0.8rem;
+            border-radius: 0.45rem;
+            padding: 0.34rem 0.52rem;
+            font-size: 0.75rem;
             color: #f8fafc;
             outline: none;
         }
         .field-dark:focus { border-color: #38bdf8; }
-        .btn-add-marker {
-            padding: 0.56rem 1rem;
-            border-radius: 0.55rem;
+        .ai-check-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            padding-top: 0.25rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.12);
+        }
+        .ai-check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+            font-size: 11px;
+            color: #cbd5e1;
+            cursor: pointer;
+            user-select: none;
+        }
+        .ai-check-label input {
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+        .btn-transcribe-ai {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.46rem 0.9rem;
+            border-radius: 0.5rem;
             border: 1px solid rgba(52, 211, 153, 0.55);
             background: linear-gradient(135deg, #059669, #0284c7);
             color: #ffffff;
-            font-size: 0.78rem;
+            font-size: 0.74rem;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.04em;
             white-space: nowrap;
             transition: all 0.18s ease;
+            margin-left: auto;
         }
-        .btn-add-marker:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .btn-transcribe-ai:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+        .btn-transcribe-ai:disabled { opacity: 0.55; cursor: not-allowed; }
 
-        .markers-list {
+        .ai-privacy-hint {
+            font-size: 10.5px;
+            color: #94a3b8;
+            line-height: 1.42;
+            padding: 0.42rem 0.65rem;
+            border-radius: 0.5rem;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+
+        .ai-progress-box {
+            background: rgba(2, 6, 23, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            border-radius: 0.65rem;
+            padding: 0.65rem 0.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.38rem;
+        }
+        .ai-progress-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+        .ai-progress-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 9999px;
+            background: rgba(30, 41, 59, 0.95);
+            overflow: hidden;
+        }
+        .ai-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #38bdf8, #34d399);
+            transition: width 0.22s ease;
+        }
+        .ai-progress-fill.is-indeterminate {
+            width: 38% !important;
+            animation: aiPulseSlide 1.3s ease-in-out infinite;
+        }
+        @keyframes aiPulseSlide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(300%); }
+        }
+        .ai-progress-sub {
+            font-size: 10.5px;
+            color: #94a3b8;
+        }
+
+        .ai-notice-box {
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            border-radius: 0.6rem;
+            padding: 0.58rem 0.78rem;
+            font-size: 11px;
+            color: #fde68a;
+            line-height: 1.45;
+        }
+
+        /* Barra compacta de hablantes detectados (renombrables en línea) */
+        .detected-speakers-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.65rem;
+            border-radius: 0.6rem;
+            background: rgba(2, 6, 23, 0.58);
+            border: 1px solid rgba(71, 85, 105, 0.48);
+        }
+        .speaker-rename-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.18rem 0.45rem;
+            border-radius: 9999px;
+            border: 1px solid currentColor;
+            background: rgba(15, 23, 42, 0.85);
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .speaker-rename-input {
+            background: transparent;
+            border: none;
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 700;
+            width: 84px;
+            outline: none;
+            padding: 0.06rem 0.12rem;
+        }
+        .speaker-rename-input:focus {
+            background: rgba(15, 23, 42, 0.95);
+            border-radius: 4px;
+        }
+
+        .transcript-view-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+        }
+        .view-tabs {
+            display: inline-flex;
+            gap: 0.25rem;
+            background: rgba(2, 6, 23, 0.72);
+            border: 1px solid rgba(71, 85, 105, 0.55);
+            border-radius: 0.5rem;
+            padding: 0.18rem;
+        }
+        .view-tab-btn {
+            padding: 0.28rem 0.62rem;
+            border-radius: 0.38rem;
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            transition: all 0.16s ease;
+        }
+        .view-tab-btn.is-active {
+            background: rgba(14, 165, 233, 0.28);
+            color: #f8fafc;
+        }
+
+        /* Cuerpo con scroll de la columna derecha */
+        .transcript-scroll-body {
+            flex: 1 1 auto;
+            min-height: 260px;
+            overflow-y: auto;
             display: flex;
             flex-direction: column;
             gap: 0.55rem;
-            max-height: 430px;
-            overflow-y: auto;
             padding-right: 0.2rem;
         }
-        .marker-row {
-            display: grid;
-            grid-template-columns: 132px 150px 130px 1fr auto;
+        .transcript-dialogue-list {
+            display: flex;
+            flex-direction: column;
             gap: 0.55rem;
-            align-items: center;
-            background: rgba(15, 23, 42, 0.82);
-            border: 1px solid rgba(71, 85, 105, 0.5);
+        }
+        .speaker-turn-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.38rem;
+            background: rgba(15, 23, 42, 0.84);
+            border: 1px solid rgba(71, 85, 105, 0.48);
             border-left: 4px solid #38bdf8;
-            border-radius: 0.6rem;
+            border-radius: 0.62rem;
             padding: 0.55rem 0.7rem;
-            transition: border-color 0.16s ease, background 0.16s ease;
+            transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
         }
-        .marker-row:hover {
-            background: rgba(30, 41, 59, 0.86);
-            border-color: rgba(56, 189, 248, 0.6);
+        .speaker-turn-card:hover {
+            background: rgba(30, 41, 59, 0.88);
+            border-color: rgba(56, 189, 248, 0.55);
         }
-        .marker-time-btn {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        .speaker-turn-card.is-playing {
+            background: rgba(14, 165, 233, 0.14);
+            border-color: rgba(56, 189, 248, 0.85);
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
+        }
+        .turn-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        .turn-speaker-select {
+            background: rgba(2, 6, 23, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+            padding: 0.16rem 0.55rem;
             font-size: 11px;
             font-weight: 800;
-            padding: 0.34rem 0.5rem;
-            border-radius: 0.42rem;
-            background: rgba(14, 165, 233, 0.18);
-            border: 1px solid rgba(56, 189, 248, 0.48);
+            outline: none;
+            cursor: pointer;
+        }
+        .turn-speaker-select option {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+        .seg-time-btn {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 0.22rem 0.48rem;
+            border-radius: 0.38rem;
+            background: rgba(14, 165, 233, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.42);
             color: #7dd3fc;
             text-align: center;
             white-space: nowrap;
         }
-        .marker-time-btn:hover {
-            background: rgba(14, 165, 233, 0.35);
+        .seg-time-btn:hover {
+            background: rgba(14, 165, 233, 0.34);
             color: #ffffff;
         }
-        .marker-text-edit {
+        .seg-text-edit {
             width: 100%;
-            background: rgba(2, 6, 23, 0.65);
-            border: 1px solid rgba(71, 85, 105, 0.55);
+            background: rgba(2, 6, 23, 0.58);
+            border: 1px solid rgba(71, 85, 105, 0.45);
             border-radius: 0.45rem;
-            padding: 0.38rem 0.55rem;
-            font-size: 0.8rem;
+            padding: 0.42rem 0.58rem;
+            font-size: 0.82rem;
+            line-height: 1.5;
             color: #f8fafc;
             resize: vertical;
-            min-height: 36px;
+            min-height: 44px;
             outline: none;
         }
-        .marker-text-edit:focus { border-color: #38bdf8; }
+        .seg-text-edit:focus { border-color: #38bdf8; }
+
+        .transcript-full-textarea {
+            width: 100%;
+            min-height: 290px;
+            flex: 1 1 auto;
+            background: rgba(2, 6, 23, 0.74);
+            border: 1px solid rgba(71, 85, 105, 0.68);
+            border-radius: 0.68rem;
+            padding: 0.8rem 0.9rem;
+            font-size: 0.84rem;
+            line-height: 1.65;
+            color: #f8fafc;
+            resize: vertical;
+            outline: none;
+        }
+        .transcript-full-textarea:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+        }
 
         .export-bar {
             display: flex;
@@ -860,13 +1062,17 @@
         }
         .leave-btn-confirm:hover { background: #fcd34d; }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 1380px) {
+            .controls-split { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 1180px) {
+            .workspace { grid-template-columns: 1fr; }
+            .workspace-right { position: static; }
+            .transcript-panel { max-height: none; }
+            .controls-split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+        }
+        @media (max-width: 900px) {
             .top-grid, .controls-split { grid-template-columns: 1fr; }
-            .marker-composer { grid-template-columns: 1fr 1fr; }
-            .marker-composer textarea { grid-column: 1 / -1; }
-            .marker-composer button { grid-column: 1 / -1; }
-            .marker-row { grid-template-columns: 1fr 1fr; }
-            .marker-row textarea { grid-column: 1 / -1; }
             .logo-fge { width: 64px; height: 64px; top: 12px; right: 12px; }
             .btn-inicio { top: 14px; left: 12px; padding: 0.45rem 0.85rem; font-size: 0.76rem; }
         }
@@ -946,6 +1152,8 @@
     </header>
 
     <main class="workspace">
+        <!-- COLUMNA IZQUIERDA: CARGA, FICHA/HASH, ONDA/ESPECTROGRAMA, REPRODUCCIÓN Y FILTROS DSP -->
+        <div class="workspace-left">
         <!-- FILA 1: CARGA + FICHA TÉCNICA & HASH -->
         <section class="top-grid">
             <div class="glass-panel" style="padding: 0.9rem;">
@@ -1183,80 +1391,136 @@
                 </div>
             </div>
         </section>
+        </div><!-- /.workspace-left -->
 
-        <!-- FILA 4: MARCADORES CON TRANSCRIPCIÓN POR HABLANTE + EXPORTACIÓN .DOCX -->
-        <section class="glass-panel markers-panel">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.55rem;">
-                    <h2 class="section-title">Marcadores y Transcripción por Hablante</h2>
-                    <span id="markersCountBadge" class="badge-pill badge-rose">0 marcadores</span>
+        <!-- COLUMNA DERECHA: TRANSCRIPCIÓN AUTOMÁTICA DEL AUDIO SEPARADA POR HABLANTE -->
+        <aside class="workspace-right" aria-label="Transcripción automática del audio por hablante">
+            <section class="glass-panel transcript-panel">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;">
+                        <h2 class="section-title">Transcripción Automática por Hablante</h2>
+                        <span id="aiStatusBadge" class="badge-pill badge-cyan">En espera</span>
+                    </div>
+                    <span style="font-size:10.5px;color:#94a3b8;">Atajos: <b class="font-mono" style="color:#e2e8f0;">Ctrl+Espacio</b> Play/Pausa · <b class="font-mono" style="color:#e2e8f0;">Ctrl+←/→</b> ±2s</span>
                 </div>
-                <span style="font-size:11px;color:#94a3b8;">Atajos: <b class="font-mono" style="color:#e2e8f0;">Ctrl+Espacio</b> Play/Pausa · <b class="font-mono" style="color:#e2e8f0;">Ctrl+M</b> Insertar marcador · <b class="font-mono" style="color:#e2e8f0;">Ctrl+←/→</b> ±2s</span>
-            </div>
 
-            <!-- Barra de hablantes -->
-            <div class="speakers-bar">
-                <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;margin-right:0.2rem;">Hablantes:</span>
-                <div id="speakersPillsWrap" style="display:flex;flex-wrap:wrap;gap:0.4rem;"></div>
-                <div style="display:inline-flex;align-items:center;gap:0.35rem;margin-left:auto;">
-                    <input type="text" id="newSpeakerInput" class="speaker-add-input" placeholder="Nuevo hablante (ej. Víctima)" onkeydown="if (event.key==='Enter'){ event.preventDefault(); addCustomSpeaker(); }">
-                    <button type="button" class="btn-mini" onclick="addCustomSpeaker()">+ Hablante</button>
-                </div>
-            </div>
+                <!-- Controles del motor local Whisper + Separación por hablante -->
+                <div class="ai-controls-bar">
+                    <div class="ai-control-group">
+                        <label for="whisperModelSelect">Modelo</label>
+                        <select id="whisperModelSelect" class="field-dark">
+                            <option value="onnx-community/whisper-tiny">Rápido · Tiny (~41 MB)</option>
+                            <option value="onnx-community/whisper-base" selected>Equilibrado · Base (~77 MB)</option>
+                            <option value="onnx-community/whisper-small">Alta Precisión · Small (~249 MB)</option>
+                        </select>
+                    </div>
+                    <div class="ai-control-group">
+                        <label for="whisperLangSelect">Idioma</label>
+                        <select id="whisperLangSelect" class="field-dark">
+                            <option value="spanish" selected>Español</option>
+                            <option value="english">Inglés</option>
+                        </select>
+                    </div>
+                    <div class="ai-control-group">
+                        <label for="whisperSpeakersSelect">Hablantes</label>
+                        <select id="whisperSpeakersSelect" class="field-dark" onchange="reclusterDetectedSpeakers()">
+                            <option value="auto" selected>Auto (por voz)</option>
+                            <option value="1">1 hablante</option>
+                            <option value="2">2 hablantes</option>
+                            <option value="3">3 hablantes</option>
+                            <option value="4">4 hablantes</option>
+                        </select>
+                    </div>
 
-            <!-- Compositor rápido de marcador -->
-            <div class="marker-composer">
-                <div>
-                    <label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:0.25rem;text-transform:uppercase;">Hablante</label>
-                    <select id="markerSpeakerSelect" class="field-dark"></select>
+                    <div class="ai-check-row">
+                        <label class="ai-check-label">
+                            <input type="checkbox" id="chkAutoTranscribeOnLoad" checked>
+                            <span>Transcribir al cargar</span>
+                        </label>
+                        <label class="ai-check-label">
+                            <input type="checkbox" id="chkApplyDspToTranscribe" checked>
+                            <span>Usar filtros activos</span>
+                        </label>
+                        <button type="button" id="btnCancelTranscribe" class="btn-mini hidden" style="color:#fca5a5;border-color:rgba(248,113,113,0.45);" onclick="cancelAutomaticTranscription()">Cancelar</button>
+                        <button type="button" id="btnTranscribeAuto" class="btn-transcribe-ai" onclick="startAutomaticTranscription()">
+                            <svg style="width:0.95rem;height:0.95rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                                <line x1="12" y1="19" x2="12" y2="22"/>
+                            </svg>
+                            <span id="btnTranscribeLabel">Transcribir</span>
+                        </button>
+                    </div>
                 </div>
-                <div>
-                    <label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:0.25rem;text-transform:uppercase;">Clasificación</label>
-                    <select id="markerTagSelect" class="field-dark">
-                        <option value="Diálogo">Diálogo</option>
-                        <option value="Dato relevante">Dato relevante</option>
-                        <option value="Amenaza / Clave">Amenaza / Clave</option>
-                        <option value="Ruido / Inaudible">Ruido / Inaudible</option>
-                        <option value="Corte / Anomalía">Corte / Anomalía</option>
-                    </select>
-                </div>
-                <div>
-                    <label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:0.25rem;text-transform:uppercase;">Transcripción / Observación (en tiempo actual <span id="composerTimeHint" class="font-mono" style="color:#7dd3fc;">00:00.00</span>)</label>
-                    <textarea id="markerTextInput" rows="2" class="field-dark" placeholder="Escribe lo que expresa el hablante en este instante y presiona Agregar (o Ctrl+Enter)..." onkeydown="if ((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); addMarkerAtCurrentTime(); }"></textarea>
-                </div>
-                <div style="padding-top:1.15rem;">
-                    <button type="button" id="btnAddMarker" class="btn-add-marker" onclick="addMarkerAtCurrentTime()">+ Agregar Marcador</button>
-                </div>
-            </div>
 
-            <!-- Lista de marcadores -->
-            <div id="markersList" class="markers-list">
-                <div style="text-align:center;color:#64748b;padding:2rem 1rem;font-size:0.84rem;font-style:italic;">
-                    Carga un archivo de audio y presiona <strong>+ Agregar Marcador</strong> (o <strong>Ctrl + M</strong>) para ir registrando cada intervención por hablante con marca de tiempo exacta.
+                <div class="ai-privacy-hint">
+                    🔒 <strong>Procesamiento local:</strong> el audio se transcribe y separa por timbre de voz dentro de tu navegador (nunca se envía a servidores). El modelo Whisper se descarga una sola vez y queda en caché local.
                 </div>
-            </div>
 
-            <!-- Barra de exportación -->
-            <div class="export-bar">
-                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-                    <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:11.5px;color:#cbd5e1;cursor:pointer;">
+                <!-- Progreso de descarga / transcripción -->
+                <div id="aiProgressBox" class="ai-progress-box hidden">
+                    <div class="ai-progress-head">
+                        <span id="aiProgressLabel">Preparando transcripción automática...</span>
+                        <span id="aiProgressPercent" class="font-mono" style="color:#7dd3fc;">0%</span>
+                    </div>
+                    <div class="ai-progress-track">
+                        <div id="aiProgressFill" class="ai-progress-fill"></div>
+                    </div>
+                    <div id="aiProgressSub" class="ai-progress-sub">Iniciando motor local Whisper...</div>
+                </div>
+
+                <!-- Aviso de estado / sin conexión -->
+                <div id="aiNoticeBox" class="ai-notice-box hidden"></div>
+
+                <!-- Hablantes detectados automáticamente (editables para renombrar) -->
+                <div id="detectedSpeakersBar" class="detected-speakers-bar hidden">
+                    <span style="font-size:10px;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:0.05em;">Hablantes detectados:</span>
+                    <div id="detectedSpeakersWrap" style="display:flex;flex-wrap:wrap;gap:0.35rem;flex:1;"></div>
+                    <button type="button" class="btn-mini" onclick="addExtraSpeakerSlot()" title="Agregar etiqueta de hablante adicional">+ Hablante</button>
+                </div>
+
+                <!-- Barra de vista: Por Hablante / Texto Plano + contador -->
+                <div class="transcript-view-bar">
+                    <div class="view-tabs" role="tablist">
+                        <button type="button" id="tabViewDialogue" class="view-tab-btn is-active" onclick="setTranscriptViewMode('dialogue')">Por Hablante</button>
+                        <button type="button" id="tabViewPlain" class="view-tab-btn" onclick="setTranscriptViewMode('plain')">Texto Completo</button>
+                    </div>
+                    <div style="display:inline-flex;align-items:center;gap:0.4rem;">
+                        <span id="transcriptStatsBadge" class="badge-pill badge-rose">0 intervenciones</span>
+                        <button type="button" class="btn-mini" onclick="clearAutoTranscript()" title="Limpiar transcripción">Limpiar</button>
+                    </div>
+                </div>
+
+                <!-- Contenido con scroll: Diálogo por hablante O Texto completo -->
+                <div class="transcript-scroll-body">
+                    <div id="transcriptDialogueView" class="transcript-dialogue-list">
+                        <div style="text-align:center;color:#64748b;padding:2.6rem 1rem;font-size:0.82rem;line-height:1.55;font-style:italic;">
+                            Carga un archivo de audio en el panel izquierdo para iniciar automáticamente la <strong>transcripción y separación por hablante</strong>.
+                        </div>
+                    </div>
+                    <textarea id="transcriptFullText" class="transcript-full-textarea hidden" placeholder="Aquí aparecerá el texto completo separado por hablante. Puedes editarlo libremente antes de copiar o exportar a .docx..." oninput="handlePlainTextEdit()"></textarea>
+                </div>
+
+                <!-- Barra de exportación -->
+                <div class="export-bar">
+                    <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:11px;color:#cbd5e1;cursor:pointer;">
                         <input type="checkbox" id="chkIncludeVizInDocx" checked style="accent-color:#38bdf8;">
-                        <span>Incluir gráfica de forma de onda y espectrograma en el .docx</span>
+                        <span>Incluir onda y espectrograma en .docx</span>
                     </label>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+                        <button type="button" id="btnCopyTranscript" class="btn-ctrl" onclick="copyTranscriptPlainText()">Copiar Texto</button>
+                        <button type="button" id="btnExportDocx" class="btn-docx" onclick="exportBitacoraDocx()">
+                            <svg style="width:1.02rem;height:1.02rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <path d="M8 13l1.5 5 1.5-5 1.5 5 1.5-5"/>
+                            </svg>
+                            <span>Exportar .DOCX con Hash</span>
+                        </button>
+                    </div>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
-                    <button type="button" id="btnCopyTranscript" class="btn-ctrl" onclick="copyTranscriptPlainText()">Copiar Bitácora (Texto Plano)</button>
-                    <button type="button" id="btnExportDocx" class="btn-docx" onclick="exportBitacoraDocx()">
-                        <svg style="width:1.05rem;height:1.05rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                            <polyline points="14 2 14 8 20 8"/>
-                            <path d="M8 13l1.5 5 1.5-5 1.5 5 1.5-5"/>
-                        </svg>
-                        <span>Exportar Bitácora (.DOCX con Hash)</span>
-                    </button>
-                </div>
-            </div>
-        </section>
+            </section>
+        </aside>
     </main>
 
     <!-- Elemento HTML5 Audio (preservesPitch = true -> conectado a Web Audio API) -->
@@ -1279,7 +1543,7 @@
                 <button type="button" id="closeLeaveModalBtn" class="leave-modal-close" aria-label="Cerrar">✕</button>
             </div>
             <p class="leave-modal-text">
-                Tienes <strong id="leaveEvidenceCountText" class="leave-modal-count">1 audio</strong> cargado en el analizador actual. Si regresas al inicio, recargas o cierras el sistema, los marcadores y transcripciones que no hayas exportado a <strong>.docx</strong> se perderán.
+                Tienes <strong id="leaveEvidenceCountText" class="leave-modal-count">1 audio</strong> cargado en el analizador actual. Si regresas al inicio, recargas o cierras el sistema, la transcripción automática que no hayas exportado a <strong>.docx</strong> se perderá.
             </p>
             <p class="leave-modal-question">¿Deseas continuar y salir al inicio?</p>
             <div class="leave-modal-footer">
@@ -1547,14 +1811,24 @@
         let isDraggingRange = false;
         let dragStartSec = 0;
 
-        const SPEAKER_COLORS = ['#38bdf8', '#fb7185', '#34d399', '#fbbf24', '#c084fc', '#f97316', '#2dd4bf', '#f472b6'];
-        let speakers = [
-            { name: 'Hablante 1', color: SPEAKER_COLORS[0] },
-            { name: 'Hablante 2', color: SPEAKER_COLORS[1] },
-            { name: 'Hablante 3', color: SPEAKER_COLORS[2] }
-        ];
-        let activeSpeakerName = 'Hablante 1';
-        let markers = []; // [{ id, startSec, endSec, speaker, tag, text }]
+        const SPEAKER_PALETTE = ['#38bdf8', '#fb7185', '#34d399', '#fbbf24', '#c084fc', '#f97316', '#2dd4bf', '#f472b6'];
+        const TRANSFORMERS_CDN_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+        let autoTranscript = {
+            segments: [], // [{ id, startSec, endSec, speakerId, text }]
+            speakerNames: {}, // { 1: 'Hablante 1', 2: 'Hablante 2', ... }
+            plainTextOverride: '',
+            modelUsed: '',
+            language: 'spanish',
+            deviceUsed: '',
+            elapsedMs: 0,
+            usedDsp: false
+        };
+        let transcriptViewMode = 'dialogue'; // 'dialogue' | 'plain'
+        let activeSegmentIndex = -1;
+        let isTranscribing = false;
+        let transcribeRunId = 0;
+        let whisperWorker = null;
+        let mainThreadPipelines = {};
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -1876,7 +2150,12 @@
                 buildSpectrogramCache(mono, decoded.sampleRate);
                 drawVisualizations();
                 updateTimeUI();
+                resetAutoTranscriptState(false);
                 showToast(`Audio "${file.name}" cargado y analizado (${formatTime(decoded.duration)}).`);
+
+                if (document.getElementById('chkAutoTranscribeOnLoad').checked) {
+                    startAutomaticTranscription();
+                }
             } catch (err) {
                 console.warn('Error decodeAudioData:', err);
                 document.getElementById('metaDecodeStatus').textContent = 'Formato no decodificable por Web Audio';
@@ -1886,6 +2165,7 @@
         }
 
         function clearAudioSession() {
+            cancelAutomaticTranscription(true);
             audioEl.pause();
             audioEl.removeAttribute('src');
             try { audioEl.load(); } catch (_) {}
@@ -1894,7 +2174,6 @@
             }
             loadedAudio = null;
             spectrogramCache = null;
-            markers = [];
             loopA = null; loopB = null; loopEnabled = false;
             zoomLevel = 1; viewStartFrac = 0;
 
@@ -1913,8 +2192,8 @@
             document.getElementById('panRow').classList.add('hidden');
             updatePlayButtonUI(false);
             updateTimeUI();
+            resetAutoTranscriptState(false);
             drawVisualizations();
-            renderMarkersList();
             showToast('Sesión de audio limpiada.');
         }
 
@@ -2108,8 +2387,8 @@
                 if (i < ticks) g.fillText(formatTime(tSec, false), tx + 4, h - 3);
             }
 
-            // Pines de marcadores de transcripción
-            drawMarkersOverlay(g, w, h, win);
+            // Franja sutil superior de hablantes detectados automáticamente y segmento activo
+            drawSpeakerSegmentsOverlay(g, w, h, win, true);
 
             // Cabezal de reproducción actual
             const cur = audioEl.currentTime || 0;
@@ -2188,7 +2467,7 @@
                 }
             });
 
-            drawMarkersOverlay(g, w, h, win);
+            drawSpeakerSegmentsOverlay(g, w, h, win, false);
 
             const cur = audioEl.currentTime || 0;
             if (cur >= win.start && cur <= win.end) {
@@ -2199,20 +2478,23 @@
             }
         }
 
-        function drawMarkersOverlay(g, w, h, win) {
-            if (!markers.length || !win.span) return;
-            for (const mk of markers) {
-                if (mk.startSec < win.start || mk.startSec > win.end) continue;
-                const x = ((mk.startSec - win.start) / win.span) * w;
-                const color = getSpeakerColor(mk.speaker);
-                g.strokeStyle = color;
-                g.lineWidth = 1.6;
-                g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
-                g.fillStyle = color;
-                g.beginPath();
-                g.moveTo(x - 5, 0); g.lineTo(x + 5, 0); g.lineTo(x, 8); g.closePath();
-                g.fill();
-            }
+        function drawSpeakerSegmentsOverlay(g, w, h, win, showTopStrip) {
+            if (!autoTranscript.segments.length || !win.span) return;
+            autoTranscript.segments.forEach((seg, idx) => {
+                if (seg.endSec < win.start || seg.startSec > win.end) return;
+                const x1 = Math.max(0, ((seg.startSec - win.start) / win.span) * w);
+                const x2 = Math.min(w, ((seg.endSec - win.start) / win.span) * w);
+                const bw = Math.max(2, x2 - x1);
+                const color = getSpeakerColorById(seg.speakerId);
+                if (idx === activeSegmentIndex) {
+                    g.fillStyle = `${color}24`;
+                    g.fillRect(x1, 0, bw, h);
+                }
+                if (showTopStrip) {
+                    g.fillStyle = color;
+                    g.fillRect(x1, 0, bw, 3.5);
+                }
+            });
         }
 
         // Interacción de clic / arrastre A-B en ambos canvas
@@ -2343,7 +2625,7 @@
             const cur = audioEl.currentTime || 0;
             const dur = (loadedAudio && loadedAudio.duration) ? loadedAudio.duration : (isFinite(audioEl.duration) ? audioEl.duration : 0);
             document.getElementById('timeDisplay').textContent = `${formatTime(cur, true)} / ${formatTime(dur, true)}`;
-            document.getElementById('composerTimeHint').textContent = formatTime(cur, true);
+            syncActiveSegmentHighlight(cur);
         }
 
         audioEl.addEventListener('play', () => { updatePlayButtonUI(true); startAnimLoop(); });
@@ -2413,9 +2695,6 @@
             } else if (!inText && e.code === 'Space') {
                 e.preventDefault();
                 togglePlayPause();
-            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') {
-                e.preventDefault();
-                addMarkerAtCurrentTime();
             } else if ((e.ctrlKey || e.metaKey) && e.key === 'ArrowLeft') {
                 e.preventDefault();
                 skipSeconds(-2);
@@ -2426,142 +2705,949 @@
         });
 
         // =========================================================
-        // 8. HABLANTES, MARCADORES Y BITÁCORA DE TRANSCRIPCIÓN
+        // 8. TRANSCRIPCIÓN AUTOMÁTICA (WHISPER IA LOCAL) Y SEPARACIÓN POR HABLANTE
         // =========================================================
-        function getSpeakerColor(name) {
-            const found = speakers.find(s => s.name === name);
-            return found ? found.color : '#38bdf8';
+        function getSpeakerColorById(speakerId) {
+            const idx = Math.max(0, (Number(speakerId) || 1) - 1);
+            return SPEAKER_PALETTE[idx % SPEAKER_PALETTE.length];
         }
 
-        function renderSpeakersUI() {
-            const wrap = document.getElementById('speakersPillsWrap');
-            const sel = document.getElementById('markerSpeakerSelect');
-            wrap.innerHTML = speakers.map(sp => {
-                const isSel = sp.name === activeSpeakerName;
-                return `<button type="button" class="speaker-pill ${isSel ? 'is-selected' : ''}"
-                                style="background:${sp.color}22;border-color:${sp.color};color:${sp.color};"
-                                onclick="selectActiveSpeaker('${escapeHTML(sp.name)}')">
-                            <span>●</span><span>${escapeHTML(sp.name)}</span>
-                        </button>`;
-            }).join('');
-
-            sel.innerHTML = speakers.map(sp =>
-                `<option value="${escapeHTML(sp.name)}" ${sp.name === activeSpeakerName ? 'selected' : ''}>${escapeHTML(sp.name)}</option>`
-            ).join('');
-            sel.onchange = () => { activeSpeakerName = sel.value; renderSpeakersUI(); };
+        function getSpeakerNameById(speakerId) {
+            const id = Math.max(1, Number(speakerId) || 1);
+            return autoTranscript.speakerNames[id] || `Hablante ${id}`;
         }
 
-        function selectActiveSpeaker(name) {
-            activeSpeakerName = name;
-            renderSpeakersUI();
-        }
-
-        function addCustomSpeaker() {
-            const inp = document.getElementById('newSpeakerInput');
-            const name = (inp.value || '').trim();
-            if (!name) return;
-            if (!speakers.some(s => s.name.toLowerCase() === name.toLowerCase())) {
-                speakers.push({ name, color: SPEAKER_COLORS[speakers.length % SPEAKER_COLORS.length] });
-            }
-            activeSpeakerName = name;
-            inp.value = '';
-            renderSpeakersUI();
-            renderMarkersList();
-            showToast(`Hablante "${name}" agregado.`);
-        }
-
-        function addMarkerAtCurrentTime() {
-            if (!loadedAudio) {
-                showToast('Primero carga un archivo de audio para agregar marcadores.');
-                return;
-            }
-            const startSec = (loopEnabled && loopA !== null) ? loopA : (audioEl.currentTime || 0);
-            const endSec = (loopEnabled && loopB !== null && loopB > startSec) ? loopB : null;
-            const speaker = document.getElementById('markerSpeakerSelect').value || activeSpeakerName || 'Hablante 1';
-            const tag = document.getElementById('markerTagSelect').value || 'Diálogo';
-            const textEl = document.getElementById('markerTextInput');
-            const text = (textEl.value || '').trim();
-
-            markers.push({
-                id: `mk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                startSec,
-                endSec,
-                speaker,
-                tag,
-                text
+        function getAvailableSpeakerIds() {
+            const set = new Set();
+            Object.keys(autoTranscript.speakerNames).forEach(k => {
+                const n = parseInt(k, 10);
+                if (n > 0) set.add(n);
             });
-            markers.sort((a, b) => a.startSec - b.startSec);
-            textEl.value = '';
-            renderMarkersList();
-            drawVisualizations();
-            showToast(`Marcador agregado en ${formatTime(startSec, true)} (${speaker}).`);
+            autoTranscript.segments.forEach(seg => {
+                if (seg.speakerId > 0) set.add(seg.speakerId);
+            });
+            if (set.size === 0) set.add(1);
+            return Array.from(set).sort((a, b) => a - b);
         }
 
-        function jumpToMarker(id) {
-            const mk = markers.find(m => m.id === id);
-            if (!mk || !loadedAudio) return;
-            audioEl.currentTime = mk.startSec;
-            if (mk.endSec !== null && mk.endSec > mk.startSec) {
-                loopA = mk.startSec; loopB = mk.endSec; loopEnabled = true;
-                updateLoopBadgeUI();
+        function setAiStatusBadge(text, styleClass = 'badge-cyan') {
+            const badge = document.getElementById('aiStatusBadge');
+            if (!badge) return;
+            badge.textContent = text;
+            badge.className = `badge-pill ${styleClass}`;
+        }
+
+        function setAiProgressUI(visible, label = '', pct = 0, sub = '', indeterminate = false) {
+            const box = document.getElementById('aiProgressBox');
+            const fill = document.getElementById('aiProgressFill');
+            if (!box || !fill) return;
+            box.classList.toggle('hidden', !visible);
+            if (!visible) return;
+            document.getElementById('aiProgressLabel').textContent = label;
+            document.getElementById('aiProgressPercent').textContent = indeterminate ? '...' : `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
+            fill.classList.toggle('is-indeterminate', Boolean(indeterminate));
+            if (!indeterminate) fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+            document.getElementById('aiProgressSub').textContent = sub;
+        }
+
+        function setAiNotice(htmlMsg) {
+            const box = document.getElementById('aiNoticeBox');
+            if (!box) return;
+            if (!htmlMsg) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+            } else {
+                box.innerHTML = htmlMsg;
+                box.classList.remove('hidden');
             }
-            updateTimeUI();
-            drawVisualizations();
         }
 
-        function updateMarkerField(id, field, value) {
-            const mk = markers.find(m => m.id === id);
-            if (!mk) return;
-            mk[field] = value;
-            if (field === 'speaker') {
-                renderMarkersList();
-                drawVisualizations();
+        function setTranscribingState(running) {
+            isTranscribing = running;
+            const btn = document.getElementById('btnTranscribeAuto');
+            const lbl = document.getElementById('btnTranscribeLabel');
+            const cancelBtn = document.getElementById('btnCancelTranscribe');
+            if (btn) btn.disabled = running;
+            if (lbl) lbl.textContent = running ? 'Transcribiendo...' : (autoTranscript.segments.length ? 'Re-transcribir' : 'Transcribir');
+            if (cancelBtn) cancelBtn.classList.toggle('hidden', !running);
+        }
+
+        // Remuestreo a 16 kHz mono + aplicación opcional de la cadena DSP forense (300–3400 Hz, notch, compresor)
+        async function renderAudioForWhisper16kHz(audioBuffer, useDspFilters) {
+            if (!audioBuffer) throw new Error('AudioBuffer no disponible.');
+            const targetRate = 16000;
+            const targetLen = Math.max(1, Math.ceil(audioBuffer.duration * targetRate));
+            const OfflineCtxCls = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            const offCtx = new OfflineCtxCls(1, targetLen, targetRate);
+
+            const src = offCtx.createBufferSource();
+            src.buffer = audioBuffer;
+
+            const bpOn = document.getElementById('chkVoiceBandpass').checked;
+            const humOn = document.getElementById('chkHumNotch').checked;
+            const presOn = document.getElementById('chkVocalPresence').checked;
+            const compOn = document.getElementById('chkCompressor').checked;
+            const gainPct = parseFloat(document.getElementById('masterGainSlider').value) || 100;
+            const shouldApplyDsp = Boolean(useDspFilters && !dspBypass && (bpOn || humOn || presOn || compOn || gainPct !== 100));
+
+            if (shouldApplyDsp) {
+                const nyquist = targetRate / 2;
+                const hpfFreq = bpOn ? Math.min(parseFloat(document.getElementById('hpfFreqSlider').value) || 300, nyquist - 200) : 10;
+                const lpfFreq = bpOn ? Math.min(parseFloat(document.getElementById('lpfFreqSlider').value) || 3400, nyquist - 100) : nyquist - 50;
+                const presDb = parseFloat(document.getElementById('presenceGainSlider').value) || 6;
+
+                const hpf1 = offCtx.createBiquadFilter(); hpf1.type = 'highpass'; hpf1.frequency.value = hpfFreq; hpf1.Q.value = 0.707;
+                const hpf2 = offCtx.createBiquadFilter(); hpf2.type = 'highpass'; hpf2.frequency.value = hpfFreq; hpf2.Q.value = 0.707;
+                const lpf1 = offCtx.createBiquadFilter(); lpf1.type = 'lowpass'; lpf1.frequency.value = lpfFreq; lpf1.Q.value = 0.707;
+                const lpf2 = offCtx.createBiquadFilter(); lpf2.type = 'lowpass'; lpf2.frequency.value = lpfFreq; lpf2.Q.value = 0.707;
+
+                const notch60 = offCtx.createBiquadFilter(); notch60.type = 'peaking'; notch60.frequency.value = 60; notch60.Q.value = 12; notch60.gain.value = humOn ? -28 : 0;
+                const notch120 = offCtx.createBiquadFilter(); notch120.type = 'peaking'; notch120.frequency.value = 120; notch120.Q.value = 12; notch120.gain.value = humOn ? -22 : 0;
+                const presence = offCtx.createBiquadFilter(); presence.type = 'peaking'; presence.frequency.value = 2200; presence.Q.value = 1.2; presence.gain.value = presOn ? presDb : 0;
+
+                const compressor = offCtx.createDynamicsCompressor();
+                compressor.threshold.value = compOn ? -28 : 0;
+                compressor.knee.value = 30;
+                compressor.ratio.value = compOn ? 6 : 1;
+                compressor.attack.value = 0.005;
+                compressor.release.value = 0.18;
+
+                const gainNode = offCtx.createGain();
+                gainNode.gain.value = (gainPct / 100) * (compOn ? 1.35 : 1.0);
+
+                src.connect(hpf1).connect(hpf2)
+                    .connect(lpf1).connect(lpf2)
+                    .connect(notch60).connect(notch120)
+                    .connect(presence)
+                    .connect(compressor)
+                    .connect(gainNode)
+                    .connect(offCtx.destination);
+            } else {
+                src.connect(offCtx.destination);
+            }
+
+            src.start(0);
+            const rendered = await offCtx.startRendering();
+            const pcm = new Float32Array(rendered.getChannelData(0));
+
+            // Normalización segura contra recorte si el usuario elevó ganancia DSP
+            let maxAbs = 0;
+            for (let i = 0; i < pcm.length; i++) {
+                const a = Math.abs(pcm[i]);
+                if (a > maxAbs) maxAbs = a;
+            }
+            if (maxAbs > 0.99) {
+                const scale = 0.96 / maxAbs;
+                for (let i = 0; i < pcm.length; i++) pcm[i] *= scale;
+            }
+            return { pcm, appliedDsp: shouldApplyDsp };
+        }
+
+        // Extractor de firma acústica por segmento para diarización automática por hablante (F0 + 8 bandas espectrales + centroide)
+        function extractSpeakerFeatures(monoSamples, sampleRate, startSec, endSec) {
+            if (!monoSamples || !monoSamples.length || !sampleRate) return null;
+            const s0 = Math.max(0, Math.floor(startSec * sampleRate));
+            const s1 = Math.min(monoSamples.length, Math.max(s0 + 256, Math.ceil(endSec * sampleRate)));
+            const rawLen = s1 - s0;
+            if (rawLen < 256) return null;
+
+            // Decimación con promediado a ~16 kHz para F0 preciso y 1024-pt FFT exacto
+            const decim = Math.max(1, Math.round(sampleRate / 16000));
+            const effRate = sampleRate / decim;
+            const effLen = Math.floor(rawLen / decim);
+            if (effLen < 256) return null;
+
+            const segSamples = new Float32Array(effLen);
+            if (decim === 1) {
+                for (let i = 0; i < effLen; i++) segSamples[i] = monoSamples[s0 + i];
+            } else {
+                for (let i = 0; i < effLen; i++) {
+                    let acc = 0;
+                    const base = s0 + i * decim;
+                    for (let d = 0; d < decim; d++) acc += monoSamples[base + d];
+                    segSamples[i] = acc / decim;
+                }
+            }
+
+            const fftN = FFT_TABLES.n; // 1024
+            const bins = fftN >> 1;    // 512
+            const hop = 512;
+            const re = new Float32Array(fftN);
+            const im = new Float32Array(fftN);
+            const frame = new Float32Array(fftN);
+
+            // 8 bandas log-espaciadas en rango vocal (100 Hz – 3800 Hz)
+            const bandEdges = [100, 180, 300, 500, 820, 1300, 2000, 2900, 3800];
+            const bandSums = new Float64Array(8);
+            const bandBinCounts = new Uint32Array(8);
+            for (let b = 1; b < bins; b++) {
+                const hz = (b * effRate) / fftN;
+                for (let bi = 0; bi < 8; bi++) {
+                    if (hz >= bandEdges[bi] && hz < bandEdges[bi + 1]) {
+                        bandBinCounts[bi]++;
+                        break;
+                    }
+                }
+            }
+
+            let centroidSum = 0;
+            let f0Sum = 0;
+            let f0Count = 0;
+            let voicedFrames = 0;
+
+            const minLag = Math.max(16, Math.floor(effRate / 360)); // ~360 Hz
+            const maxLag = Math.min(Math.floor(fftN * 0.45), Math.floor(effRate / 75)); // ~75 Hz
+
+            const maxFrames = 60;
+            const totalPossibleFrames = Math.max(1, Math.floor((Math.max(effLen, fftN) - fftN) / hop) + 1);
+            const frameStride = Math.max(1, Math.floor(totalPossibleFrames / maxFrames));
+
+            for (let fIdx = 0; fIdx < totalPossibleFrames; fIdx += frameStride) {
+                const pos = fIdx * hop;
+                let energy = 0;
+                for (let i = 0; i < fftN; i++) {
+                    const v = (pos + i < effLen) ? segSamples[pos + i] : 0;
+                    frame[i] = v;
+                    energy += v * v;
+                }
+                const rms = Math.sqrt(energy / fftN);
+                if (rms < 0.008) continue; // Saltar silencio
+
+                voicedFrames++;
+
+                // Autocorrelación normalizada para pitch fundamental F0
+                let bestCorr = 0;
+                let bestLag = 0;
+                for (let lag = minLag; lag <= maxLag; lag++) {
+                    let dot = 0, e1 = 0, e2 = 0;
+                    const lim = fftN - lag;
+                    for (let i = 0; i < lim; i += 2) {
+                        const a = frame[i], b = frame[i + lag];
+                        dot += a * b;
+                        e1 += a * a;
+                        e2 += b * b;
+                    }
+                    const denom = Math.sqrt(e1 * e2) + 1e-9;
+                    const corr = dot / denom;
+                    if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
+                }
+                if (bestCorr > 0.30 && bestLag > 0) {
+                    f0Sum += effRate / bestLag;
+                    f0Count++;
+                }
+
+                // FFT 1024-pt para perfil espectral y centroide
+                const mags = computeFftMagnitudesDb(frame, re, im);
+                let num = 0, den = 0;
+                for (let b = 1; b < bins; b++) {
+                    const hz = (b * effRate) / fftN;
+                    if (hz < 85) continue;
+                    if (hz > 4000) break;
+                    const m = mags[b];
+                    num += hz * m;
+                    den += m;
+                    for (let bi = 0; bi < 8; bi++) {
+                        if (hz >= bandEdges[bi] && hz < bandEdges[bi + 1]) {
+                            bandSums[bi] += m;
+                            break;
+                        }
+                    }
+                }
+                if (den > 0) centroidSum += (num / den);
+            }
+
+            if (voicedFrames === 0) return null;
+
+            const meanF0 = f0Count > 0 ? (f0Sum / f0Count) : 165;
+            const meanCentroid = centroidSum / voicedFrames;
+            const f0Norm = Math.max(0, Math.min(1, (Math.log2(Math.max(75, meanF0)) - Math.log2(75)) / (Math.log2(360) - Math.log2(75))));
+            const centNorm = Math.max(0, Math.min(1, meanCentroid / 3500));
+
+            // Normalizar perfil espectral de 8 bandas (promedio por bin -> media 0 / varianza unitaria)
+            let bMean = 0;
+            for (let i = 0; i < 8; i++) {
+                bandSums[i] = bandSums[i] / (voicedFrames * Math.max(1, bandBinCounts[i]));
+                bMean += bandSums[i];
+            }
+            bMean /= 8;
+            let bVar = 0;
+            for (let i = 0; i < 8; i++) bVar += (bandSums[i] - bMean) ** 2;
+            const bStd = Math.sqrt(bVar / 8) + 1e-6;
+
+            const vec = new Float64Array(10);
+            vec[0] = f0Norm * 2.8;
+            vec[1] = centNorm * 1.6;
+            for (let i = 0; i < 8; i++) vec[2 + i] = ((bandSums[i] - bMean) / bStd) * 0.65;
+            return vec;
+        }
+
+        function featureDistance(a, b) {
+            if (!a || !b) return 0;
+            let sum = 0;
+            for (let i = 0; i < a.length; i++) {
+                const d = a[i] - b[i];
+                sum += d * d;
+            }
+            return Math.sqrt(sum);
+        }
+
+        function assignSpeakersToSegments(segments, monoSamples, sampleRate, speakerMode = 'auto') {
+            if (!segments || !segments.length) return [];
+            const mode = String(speakerMode || 'auto');
+
+            if (segments.length === 1 || mode === '1') {
+                return segments.map(seg => ({ ...seg, speakerId: 1 }));
+            }
+
+            const feats = segments.map(seg => extractSpeakerFeatures(monoSamples, sampleRate, seg.startSec, seg.endSec));
+            const validIdx = [];
+            feats.forEach((f, i) => { if (f) validIdx.push(i); });
+
+            if (validIdx.length <= 1) {
+                return segments.map(seg => ({ ...seg, speakerId: 1 }));
+            }
+
+            let rawAssign = new Array(segments.length).fill(0);
+            let kTarget = mode === 'auto' ? 0 : Math.min(parseInt(mode, 10) || 2, validIdx.length);
+
+            if (mode === 'auto') {
+                // Clustering por umbral de distancia acústica (detecta 1 a 4 hablantes por timbre/pitch)
+                const centroids = [Float64Array.from(feats[validIdx[0]])];
+                const counts = [1];
+                const threshold = 1.45;
+                const maxSpeakers = 4;
+
+                rawAssign[validIdx[0]] = 0;
+                for (let m = 1; m < validIdx.length; m++) {
+                    const i = validIdx[m];
+                    const f = feats[i];
+                    let bestC = 0, bestD = Infinity;
+                    for (let c = 0; c < centroids.length; c++) {
+                        const d = featureDistance(f, centroids[c]);
+                        if (d < bestD) { bestD = d; bestC = c; }
+                    }
+                    if (bestD > threshold && centroids.length < maxSpeakers) {
+                        centroids.push(Float64Array.from(f));
+                        counts.push(1);
+                        rawAssign[i] = centroids.length - 1;
+                    } else {
+                        rawAssign[i] = bestC;
+                        const cnt = counts[bestC];
+                        for (let j = 0; j < f.length; j++) {
+                            centroids[bestC][j] = (centroids[bestC][j] * cnt + f[j]) / (cnt + 1);
+                        }
+                        counts[bestC]++;
+                    }
+                }
+                kTarget = centroids.length;
+            }
+
+            // Refinamiento determinista K-Means++ para kTarget >= 2
+            if (kTarget >= 2) {
+                const dim = feats[validIdx[0]].length;
+                const centroids = [Float64Array.from(feats[validIdx[0]])];
+
+                while (centroids.length < kTarget) {
+                    let farIdx = validIdx[0];
+                    let maxMinDist = -1;
+                    for (const i of validIdx) {
+                        let minD = Infinity;
+                        for (const c of centroids) {
+                            const d = featureDistance(feats[i], c);
+                            if (d < minD) minD = d;
+                        }
+                        if (minD > maxMinDist) { maxMinDist = minD; farIdx = i; }
+                    }
+                    centroids.push(Float64Array.from(feats[farIdx]));
+                }
+
+                for (let iter = 0; iter < 12; iter++) {
+                    let changed = false;
+                    for (const i of validIdx) {
+                        let bestC = 0, bestD = Infinity;
+                        for (let c = 0; c < centroids.length; c++) {
+                            const d = featureDistance(feats[i], centroids[c]);
+                            if (d < bestD) { bestD = d; bestC = c; }
+                        }
+                        if (rawAssign[i] !== bestC) { rawAssign[i] = bestC; changed = true; }
+                    }
+                    const sums = Array.from({ length: kTarget }, () => new Float64Array(dim));
+                    const cnts = new Array(kTarget).fill(0);
+                    for (const i of validIdx) {
+                        const c = rawAssign[i];
+                        cnts[c]++;
+                        for (let d = 0; d < dim; d++) sums[c][d] += feats[i][d];
+                    }
+                    for (let c = 0; c < kTarget; c++) {
+                        if (cnts[c] > 0) {
+                            for (let d = 0; d < dim; d++) centroids[c][d] = sums[c][d] / cnts[c];
+                        }
+                    }
+                    if (!changed) break;
+                }
+            }
+
+            // Propagar asignación a segmentos sin voz detectada desde el vecino previo
+            for (let i = 0; i < segments.length; i++) {
+                if (!feats[i]) rawAssign[i] = i > 0 ? rawAssign[i - 1] : 0;
+            }
+
+            // Renumerar hablantes en orden cronológico de primera aparición (Hablante 1, Hablante 2...)
+            const orderMap = new Map();
+            let nextId = 1;
+            return segments.map((seg, i) => {
+                const raw = rawAssign[i];
+                if (!orderMap.has(raw)) orderMap.set(raw, nextId++);
+                return { ...seg, speakerId: orderMap.get(raw) };
+            });
+        }
+
+        function reclusterDetectedSpeakers() {
+            if (!autoTranscript.segments.length || !loadedAudio || !loadedAudio.monoSamples) return;
+            const mode = document.getElementById('whisperSpeakersSelect').value || 'auto';
+            autoTranscript.segments = assignSpeakersToSegments(autoTranscript.segments, loadedAudio.monoSamples, loadedAudio.sampleRate, mode);
+            ensureSpeakerNamesForSegments();
+            autoTranscript.plainTextOverride = '';
+            renderTranscriptionUI();
+            drawVisualizations();
+            const spCount = new Set(autoTranscript.segments.map(s => s.speakerId)).size;
+            showToast(`Separación actualizada: ${spCount} hablante${spCount === 1 ? '' : 's'} identificado${spCount === 1 ? '' : 's'}.`);
+        }
+
+        function ensureSpeakerNamesForSegments() {
+            autoTranscript.segments.forEach(seg => {
+                if (!autoTranscript.speakerNames[seg.speakerId]) {
+                    autoTranscript.speakerNames[seg.speakerId] = `Hablante ${seg.speakerId}`;
+                }
+            });
+        }
+
+        // Constructor de Worker local (Blob Module Worker) para ejecutar Whisper sin congelar la interfaz
+        function createWhisperWorker() {
+            const workerSrc = `
+                const CDN_URL = ${JSON.stringify(TRANSFORMERS_CDN_URL)};
+                let transformersMod = null;
+                const pipelines = {};
+                const devices = {};
+
+                async function loadPipeline(modelId, onProgress) {
+                    if (pipelines[modelId]) {
+                        return { transcriber: pipelines[modelId], device: devices[modelId] || 'wasm' };
+                    }
+                    if (!transformersMod) {
+                        transformersMod = await import(CDN_URL);
+                        if (transformersMod.env) {
+                            transformersMod.env.allowLocalModels = false;
+                            transformersMod.env.useBrowserCache = true;
+                        }
+                    }
+                    const { pipeline } = transformersMod;
+                    let hasWebGPU = false;
+                    try {
+                        if (typeof navigator !== 'undefined' && navigator.gpu) {
+                            const adapter = await navigator.gpu.requestAdapter();
+                            hasWebGPU = Boolean(adapter);
+                        }
+                    } catch (_) { hasWebGPU = false; }
+
+                    if (hasWebGPU) {
+                        try {
+                            const pipe = await pipeline('automatic-speech-recognition', modelId, {
+                                device: 'webgpu',
+                                dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
+                                progress_callback: (p) => onProgress({ ...p, device: 'webgpu' })
+                            });
+                            pipelines[modelId] = pipe;
+                            devices[modelId] = 'WebGPU';
+                            return { transcriber: pipe, device: 'WebGPU' };
+                        } catch (_) {
+                            // Fallback limpio a WASM q8
+                        }
+                    }
+
+                    const pipe = await pipeline('automatic-speech-recognition', modelId, {
+                        device: 'wasm',
+                        dtype: 'q8',
+                        progress_callback: (p) => onProgress({ ...p, device: 'wasm' })
+                    });
+                    pipelines[modelId] = pipe;
+                    devices[modelId] = 'WASM';
+                    return { transcriber: pipe, device: 'WASM' };
+                }
+
+                self.addEventListener('message', async (ev) => {
+                    const { runId, modelId, language, audio } = ev.data || {};
+                    try {
+                        const t0 = performance.now();
+                        const { transcriber, device } = await loadPipeline(modelId, (info) => {
+                            self.postMessage({ type: 'progress', runId, info });
+                        });
+                        self.postMessage({ type: 'transcribing', runId, device });
+                        const output = await transcriber(audio, {
+                            chunk_length_s: 30,
+                            stride_length_s: 5,
+                            return_timestamps: true,
+                            language: language || 'spanish',
+                            task: 'transcribe'
+                        });
+                        const elapsedMs = Math.round(performance.now() - t0);
+                        self.postMessage({ type: 'complete', runId, output, device, elapsedMs });
+                    } catch (err) {
+                        self.postMessage({ type: 'error', runId, message: err && err.message ? err.message : String(err) });
+                    }
+                });
+            `;
+            const blob = new Blob([workerSrc], { type: 'text/javascript' });
+            const url = URL.createObjectURL(blob);
+            const w = new Worker(url, { type: 'module' });
+            w._blobUrl = url;
+            return w;
+        }
+
+        function handleWhisperProgressInfo(info) {
+            if (!info) return;
+            const fileShort = info.file ? String(info.file).split('/').pop() : '';
+            const dev = info.device === 'webgpu' ? 'WebGPU' : 'WASM';
+            if (info.status === 'progress' && typeof info.progress === 'number') {
+                setAiStatusBadge('Descargando modelo...', 'badge-amber');
+                const mbTxt = (info.loaded && info.total)
+                    ? `${(info.loaded / 1048576).toFixed(1)} / ${(info.total / 1048576).toFixed(1)} MB`
+                    : '';
+                setAiProgressUI(true, `Descargando modelo Whisper (${dev})...`, info.progress, `${fileShort} ${mbTxt}`.trim(), false);
+            } else if (info.status === 'initiate' || info.status === 'download') {
+                setAiStatusBadge('Cargando modelo...', 'badge-amber');
+                setAiProgressUI(true, `Inicializando modelo Whisper (${dev})...`, 8, `Preparando ${fileShort || 'pesos ONNX'} (se guarda en caché local)...`, true);
+            } else if (info.status === 'ready') {
+                setAiStatusBadge('Transcribiendo...', 'badge-cyan');
+                setAiProgressUI(true, `Transcribiendo audio (${dev})...`, 100, 'Analizando voz y generando marcas temporales...', true);
             }
         }
 
-        function deleteMarker(id) {
-            markers = markers.filter(m => m.id !== id);
-            renderMarkersList();
-            drawVisualizations();
+        async function runWhisperMainThreadFallback(runId, modelId, language, pcm) {
+            const t0 = performance.now();
+            let pipe = mainThreadPipelines[modelId];
+            if (!pipe) {
+                const mod = await import(TRANSFORMERS_CDN_URL);
+                if (mod.env) {
+                    mod.env.allowLocalModels = false;
+                    mod.env.useBrowserCache = true;
+                }
+                pipe = await mod.pipeline('automatic-speech-recognition', modelId, {
+                    device: 'wasm',
+                    dtype: 'q8',
+                    progress_callback: (info) => {
+                        if (runId === transcribeRunId) handleWhisperProgressInfo({ ...info, device: 'wasm' });
+                    }
+                });
+                mainThreadPipelines[modelId] = pipe;
+            }
+            if (runId !== transcribeRunId) return null;
+            setAiStatusBadge('Transcribiendo...', 'badge-cyan');
+            setAiProgressUI(true, 'Transcribiendo audio (WASM)...', 100, 'Procesando habla localmente en el navegador...', true);
+            const output = await pipe(pcm, {
+                chunk_length_s: 30,
+                stride_length_s: 5,
+                return_timestamps: true,
+                language: language || 'spanish',
+                task: 'transcribe'
+            });
+            return { output, device: 'WASM', elapsedMs: Math.round(performance.now() - t0) };
         }
 
-        function renderMarkersList() {
-            const badge = document.getElementById('markersCountBadge');
-            badge.textContent = `${markers.length} marcador${markers.length === 1 ? '' : 'es'}`;
-            const listEl = document.getElementById('markersList');
+        async function startAutomaticTranscription() {
+            if (!loadedAudio || !loadedAudio.audioBuffer) {
+                showToast('Primero carga un archivo de audio decodificable para transcribir.');
+                return;
+            }
+            const runId = ++transcribeRunId;
+            const modelId = document.getElementById('whisperModelSelect').value || 'onnx-community/whisper-base';
+            const language = document.getElementById('whisperLangSelect').value || 'spanish';
+            const useDsp = document.getElementById('chkApplyDspToTranscribe').checked;
 
-            if (markers.length === 0) {
-                listEl.innerHTML = `<div style="text-align:center;color:#64748b;padding:2rem 1rem;font-size:0.84rem;font-style:italic;">
-                    Sin marcadores registrados aún. Posiciona el audio en un momento clave y presiona <strong>+ Agregar Marcador</strong> (o <strong>Ctrl + M</strong>).
-                </div>`;
+            setAiNotice('');
+            setTranscribingState(true);
+            setAiStatusBadge('Preparando 16 kHz...', 'badge-amber');
+            setAiProgressUI(true, 'Preparando señal de audio a 16 kHz...', 10, useDsp && !dspBypass ? 'Aplicando filtros de limpieza forense activos antes de transcribir...' : 'Convirtiendo audio a 16 kHz mono...', true);
+
+            let pcm, appliedDsp;
+            try {
+                const prep = await renderAudioForWhisper16kHz(loadedAudio.audioBuffer, useDsp);
+                pcm = prep.pcm;
+                appliedDsp = prep.appliedDsp;
+            } catch (err) {
+                if (runId !== transcribeRunId) return;
+                setTranscribingState(false);
+                setAiProgressUI(false);
+                setAiStatusBadge('Error de audio', 'badge-rose');
+                setAiNotice(`No se pudo preparar el audio para transcripción: ${escapeHTML(err.message || String(err))}`);
                 return;
             }
 
-            const tags = ['Diálogo', 'Dato relevante', 'Amenaza / Clave', 'Ruido / Inaudible', 'Corte / Anomalía'];
+            if (runId !== transcribeRunId) return;
 
-            listEl.innerHTML = markers.map((mk) => {
-                const color = getSpeakerColor(mk.speaker);
-                const timeStr = mk.endSec !== null
-                    ? `${formatTime(mk.startSec, false)} – ${formatTime(mk.endSec, false)}`
-                    : formatTime(mk.startSec, true);
+            const handleFailure = (msg) => {
+                if (runId !== transcribeRunId) return;
+                setTranscribingState(false);
+                setAiProgressUI(false);
+                setAiStatusBadge('Requiere caché / red', 'badge-amber');
+                setAiNotice(
+                    `<strong>No se pudo iniciar el motor Whisper local:</strong> ${escapeHTML(msg)}<br>` +
+                    `La primera ejecución requiere conexión a internet una sola vez para descargar el modelo (~77 MB en modo Base) al caché del navegador; después funcionará 100% sin conexión. ` +
+                    `Mientras tanto, puedes cambiar a la pestaña <strong>Texto Completo</strong> para redactar o pegar texto y exportar a <strong>.docx</strong> con el Hash del audio.`
+                );
+            };
 
-                const spOpts = speakers.map(sp =>
-                    `<option value="${escapeHTML(sp.name)}" ${sp.name === mk.speaker ? 'selected' : ''}>${escapeHTML(sp.name)}</option>`
-                ).join('');
-                const tagOpts = tags.map(tg =>
-                    `<option value="${escapeHTML(tg)}" ${tg === mk.tag ? 'selected' : ''}>${escapeHTML(tg)}</option>`
-                ).join('');
+            try {
+                if (!whisperWorker) whisperWorker = createWhisperWorker();
+                whisperWorker.onmessage = (ev) => {
+                    const data = ev.data || {};
+                    if (data.runId !== transcribeRunId) return;
+                    if (data.type === 'progress') {
+                        handleWhisperProgressInfo(data.info);
+                    } else if (data.type === 'transcribing') {
+                        setAiStatusBadge(`Transcribiendo (${data.device})...`, 'badge-cyan');
+                        setAiProgressUI(true, `Transcribiendo audio (${data.device})...`, 100, 'Extrayendo texto y marcas temporales de cada intervención...', true);
+                    } else if (data.type === 'complete') {
+                        setTranscribingState(false);
+                        setAiProgressUI(false);
+                        applyWhisperTranscriptionResult(data.output, {
+                            modelId,
+                            language,
+                            device: data.device,
+                            elapsedMs: data.elapsedMs,
+                            usedDsp: appliedDsp
+                        });
+                    } else if (data.type === 'error') {
+                        handleFailure(data.message || 'Error desconocido en el worker de transcripción.');
+                    }
+                };
+                whisperWorker.onerror = async (ev) => {
+                    if (runId !== transcribeRunId) return;
+                    try { whisperWorker.terminate(); } catch (_) {}
+                    whisperWorker = null;
+                    try {
+                        const res = await runWhisperMainThreadFallback(runId, modelId, language, pcm);
+                        if (res && runId === transcribeRunId) {
+                            setTranscribingState(false);
+                            setAiProgressUI(false);
+                            applyWhisperTranscriptionResult(res.output, {
+                                modelId,
+                                language,
+                                device: res.device,
+                                elapsedMs: res.elapsedMs,
+                                usedDsp: appliedDsp
+                            });
+                        }
+                    } catch (err2) {
+                        handleFailure(err2 && err2.message ? err2.message : (ev && ev.message ? ev.message : 'Error cargando motor local'));
+                    }
+                };
 
+                const transferableCopy = new Float32Array(pcm);
+                whisperWorker.postMessage({ runId, modelId, language, audio: transferableCopy }, [transferableCopy.buffer]);
+            } catch (workerErr) {
+                try {
+                    const res = await runWhisperMainThreadFallback(runId, modelId, language, pcm);
+                    if (res && runId === transcribeRunId) {
+                        setTranscribingState(false);
+                        setAiProgressUI(false);
+                        applyWhisperTranscriptionResult(res.output, {
+                            modelId,
+                            language,
+                            device: res.device,
+                            elapsedMs: res.elapsedMs,
+                            usedDsp: appliedDsp
+                        });
+                    }
+                } catch (err2) {
+                    handleFailure(err2 && err2.message ? err2.message : String(workerErr));
+                }
+            }
+        }
+
+        function cancelAutomaticTranscription(silent = false) {
+            transcribeRunId++;
+            if (whisperWorker && isTranscribing) {
+                try { whisperWorker.terminate(); } catch (_) {}
+                if (whisperWorker._blobUrl) {
+                    try { URL.revokeObjectURL(whisperWorker._blobUrl); } catch (_) {}
+                }
+                whisperWorker = null;
+            }
+            if (isTranscribing) {
+                setTranscribingState(false);
+                setAiProgressUI(false);
+                setAiStatusBadge('Cancelado', 'badge-amber');
+                if (!silent) showToast('Transcripción automática cancelada.');
+            }
+        }
+
+        function applyWhisperTranscriptionResult(result, meta = {}) {
+            const totalDur = (loadedAudio && loadedAudio.duration) ? loadedAudio.duration : 0;
+            const rawChunks = (result && Array.isArray(result.chunks) && result.chunks.length > 0)
+                ? result.chunks
+                : (result && result.text && result.text.trim()
+                    ? [{ timestamp: [0, totalDur], text: result.text.trim() }]
+                    : []);
+
+            let parsedSegments = rawChunks
+                .map((ch, idx) => {
+                    const ts = Array.isArray(ch.timestamp) ? ch.timestamp : [0, totalDur];
+                    const startSec = Math.max(0, Number(ts[0]) || 0);
+                    let endSec = (ts[1] !== null && ts[1] !== undefined && isFinite(Number(ts[1]))) ? Number(ts[1]) : totalDur;
+                    if (endSec < startSec) endSec = startSec;
+                    return {
+                        id: `seg-${Date.now()}-${idx}`,
+                        startSec,
+                        endSec,
+                        speakerId: 1,
+                        text: String(ch.text || '').trim()
+                    };
+                })
+                .filter(s => s.text.length > 0);
+
+            // Separación automática por hablante usando firma acústica (pitch F0 + perfil espectral)
+            const spMode = document.getElementById('whisperSpeakersSelect').value || 'auto';
+            if (parsedSegments.length > 0 && loadedAudio && loadedAudio.monoSamples) {
+                parsedSegments = assignSpeakersToSegments(parsedSegments, loadedAudio.monoSamples, loadedAudio.sampleRate, spMode);
+            }
+
+            autoTranscript.segments = parsedSegments;
+            autoTranscript.speakerNames = {};
+            ensureSpeakerNamesForSegments();
+            autoTranscript.plainTextOverride = '';
+            autoTranscript.modelUsed = meta.modelId || document.getElementById('whisperModelSelect').value || 'whisper-base';
+            autoTranscript.language = meta.language || document.getElementById('whisperLangSelect').value || 'spanish';
+            autoTranscript.deviceUsed = meta.device || 'WASM';
+            autoTranscript.elapsedMs = meta.elapsedMs || 0;
+            autoTranscript.usedDsp = Boolean(meta.usedDsp);
+            activeSegmentIndex = -1;
+
+            setAiNotice('');
+            const spCount = new Set(parsedSegments.map(s => s.speakerId)).size;
+            const secStr = autoTranscript.elapsedMs > 0 ? ` · ${(autoTranscript.elapsedMs / 1000).toFixed(1)}s` : '';
+            setAiStatusBadge(parsedSegments.length > 0 ? `Listo (${spCount} hab.${secStr})` : 'Sin voz detectada', parsedSegments.length > 0 ? 'badge-emerald' : 'badge-amber');
+            document.getElementById('btnTranscribeLabel').textContent = 'Re-transcribir';
+
+            renderTranscriptionUI();
+            drawVisualizations();
+            showToast(parsedSegments.length > 0
+                ? `Transcripción automática completada: ${parsedSegments.length} intervención${parsedSegments.length === 1 ? '' : 'es'} en ${spCount} hablante${spCount === 1 ? '' : 's'}.`
+                : 'El modelo no detectó habla inteligible en este audio.');
+        }
+
+        function resetAutoTranscriptState(showMsg = false) {
+            autoTranscript = {
+                segments: [],
+                speakerNames: {},
+                plainTextOverride: '',
+                modelUsed: '',
+                language: document.getElementById('whisperLangSelect').value || 'spanish',
+                deviceUsed: '',
+                elapsedMs: 0,
+                usedDsp: false
+            };
+            activeSegmentIndex = -1;
+            setAiNotice('');
+            setAiProgressUI(false);
+            setAiStatusBadge('En espera', 'badge-cyan');
+            const lbl = document.getElementById('btnTranscribeLabel');
+            if (lbl) lbl.textContent = 'Transcribir';
+            renderTranscriptionUI();
+            drawVisualizations();
+            if (showMsg) showToast('Transcripción limpiada.');
+        }
+
+        function clearAutoTranscript() {
+            resetAutoTranscriptState(true);
+        }
+
+        function formatDialoguePlainTextFromSegments() {
+            if (!autoTranscript.segments.length) return autoTranscript.plainTextOverride || '';
+            return autoTranscript.segments.map(seg => {
+                const sp = getSpeakerNameById(seg.speakerId);
+                const t = `${formatTime(seg.startSec, true)} – ${formatTime(seg.endSec, true)}`;
+                return `[${t}] ${sp}:\n${seg.text}`;
+            }).join('\n\n');
+        }
+
+        function setTranscriptViewMode(mode) {
+            transcriptViewMode = (mode === 'plain') ? 'plain' : 'dialogue';
+            document.getElementById('tabViewDialogue').classList.toggle('is-active', transcriptViewMode === 'dialogue');
+            document.getElementById('tabViewPlain').classList.toggle('is-active', transcriptViewMode === 'plain');
+            document.getElementById('transcriptDialogueView').classList.toggle('hidden', transcriptViewMode !== 'dialogue');
+            document.getElementById('transcriptFullText').classList.toggle('hidden', transcriptViewMode !== 'plain');
+            if (transcriptViewMode === 'plain') {
+                const ta = document.getElementById('transcriptFullText');
+                ta.value = autoTranscript.segments.length ? formatDialoguePlainTextFromSegments() : (autoTranscript.plainTextOverride || '');
+            }
+        }
+
+        function handlePlainTextEdit() {
+            autoTranscript.plainTextOverride = document.getElementById('transcriptFullText').value || '';
+            updateTranscriptStatsBadge();
+        }
+
+        function updateTranscriptStatsBadge() {
+            const badge = document.getElementById('transcriptStatsBadge');
+            if (!badge) return;
+            const segCount = autoTranscript.segments.length;
+            if (segCount > 0) {
+                const spCount = new Set(autoTranscript.segments.map(s => s.speakerId)).size;
+                badge.textContent = `${segCount} intervención${segCount === 1 ? '' : 'es'} · ${spCount} hab.`;
+            } else {
+                const words = (autoTranscript.plainTextOverride || '').trim().split(/\s+/).filter(Boolean).length;
+                badge.textContent = words > 0 ? `${words} palabra${words === 1 ? '' : 's'}` : '0 intervenciones';
+            }
+        }
+
+        function renameDetectedSpeaker(speakerId, newName) {
+            const clean = String(newName || '').trim() || `Hablante ${speakerId}`;
+            autoTranscript.speakerNames[speakerId] = clean;
+            // Actualizar etiquetas en sitio sin recrear el DOM (preserva scroll y clics)
+            document.querySelectorAll(`#transcriptDialogueView .turn-speaker-select option[value="${speakerId}"]`).forEach(opt => {
+                opt.textContent = clean;
+            });
+            syncPlainTextareaFromSegments();
+        }
+
+        function addExtraSpeakerSlot() {
+            const ids = getAvailableSpeakerIds();
+            const nextId = (ids.length ? Math.max(...ids) : 0) + 1;
+            autoTranscript.speakerNames[nextId] = `Hablante ${nextId}`;
+            renderTranscriptionUI();
+            showToast(`Etiqueta "Hablante ${nextId}" agregada para reasignación.`);
+        }
+
+        function updateSegmentSpeaker(idx, newSpeakerId) {
+            const seg = autoTranscript.segments[idx];
+            if (!seg) return;
+            seg.speakerId = Math.max(1, parseInt(newSpeakerId, 10) || 1);
+            ensureSpeakerNamesForSegments();
+            renderTranscriptionUI();
+            drawVisualizations();
+        }
+
+        function updateSegmentText(idx, value) {
+            const seg = autoTranscript.segments[idx];
+            if (!seg) return;
+            seg.text = value;
+            syncPlainTextareaFromSegments();
+        }
+
+        function jumpToTranscriptSegment(idx) {
+            const seg = autoTranscript.segments[idx];
+            if (!seg || !loadedAudio) return;
+            activeSegmentIndex = idx;
+            audioEl.currentTime = seg.startSec;
+            updateTimeUI();
+            highlightActiveSegmentCard();
+            drawVisualizations();
+        }
+
+        function syncActiveSegmentHighlight(curSec) {
+            if (!autoTranscript.segments.length) return;
+            let found = -1;
+            const lastIdx = autoTranscript.segments.length - 1;
+            for (let i = 0; i < autoTranscript.segments.length; i++) {
+                const s = autoTranscript.segments[i];
+                const effEnd = Math.max(s.endSec, s.startSec + 0.25);
+                const inRange = (i < lastIdx)
+                    ? (curSec >= s.startSec - 0.001 && curSec < effEnd - 0.001)
+                    : (curSec >= s.startSec - 0.001 && curSec <= effEnd + 0.05);
+                if (inRange) {
+                    found = i;
+                    break;
+                }
+            }
+            if (found !== activeSegmentIndex) {
+                activeSegmentIndex = found;
+                highlightActiveSegmentCard();
+            }
+        }
+
+        function highlightActiveSegmentCard() {
+            const cards = document.querySelectorAll('#transcriptDialogueView .speaker-turn-card');
+            cards.forEach((card, i) => {
+                card.classList.toggle('is-playing', i === activeSegmentIndex);
+            });
+        }
+
+        function syncPlainTextareaFromSegments() {
+            const ta = document.getElementById('transcriptFullText');
+            if (ta && autoTranscript.segments.length > 0) {
+                ta.value = formatDialoguePlainTextFromSegments();
+            }
+            updateTranscriptStatsBadge();
+        }
+
+        function renderDetectedSpeakersBar() {
+            const bar = document.getElementById('detectedSpeakersBar');
+            const wrap = document.getElementById('detectedSpeakersWrap');
+            if (!bar || !wrap) return;
+            if (!autoTranscript.segments.length) {
+                bar.classList.add('hidden');
+                wrap.innerHTML = '';
+                return;
+            }
+            bar.classList.remove('hidden');
+            const ids = getAvailableSpeakerIds();
+            wrap.innerHTML = ids.map(id => {
+                const color = getSpeakerColorById(id);
+                const name = getSpeakerNameById(id);
                 return `
-                    <div class="marker-row" data-marker-id="${mk.id}" style="border-left-color:${color};">
-                        <button type="button" class="marker-time-btn" onclick="jumpToMarker('${mk.id}')" title="Saltar a esta marca de tiempo">▶ ${escapeHTML(timeStr)}</button>
-                        <select class="field-dark" style="padding:0.34rem 0.45rem;font-size:11.5px;color:${color};font-weight:700;" onchange="updateMarkerField('${mk.id}', 'speaker', this.value)">${spOpts}</select>
-                        <select class="field-dark" style="padding:0.34rem 0.45rem;font-size:11px;" onchange="updateMarkerField('${mk.id}', 'tag', this.value)">${tagOpts}</select>
-                        <textarea class="marker-text-edit" rows="1" placeholder="Transcripción del hablante..." oninput="updateMarkerField('${mk.id}', 'text', this.value)">${escapeHTML(mk.text)}</textarea>
-                        <button type="button" class="btn-mini" style="color:#fca5a5;border-color:rgba(248,113,113,0.4);" onclick="deleteMarker('${mk.id}')" title="Eliminar marcador">✕</button>
+                    <span class="speaker-rename-chip" style="color:${color};border-color:${color}88;">
+                        <span>●</span>
+                        <input type="text" class="speaker-rename-input" value="${escapeHTML(name)}" aria-label="Renombrar ${escapeHTML(name)}"
+                               oninput="renameDetectedSpeaker(${id}, this.value)"
+                               onchange="renameDetectedSpeaker(${id}, this.value)">
+                    </span>
+                `;
+            }).join('');
+        }
+
+        function renderTranscriptDialogueOnly() {
+            const listEl = document.getElementById('transcriptDialogueView');
+            if (!listEl) return;
+
+            if (!autoTranscript.segments.length) {
+                listEl.innerHTML = `
+                    <div style="text-align:center;color:#64748b;padding:2.6rem 1rem;font-size:0.82rem;line-height:1.55;font-style:italic;">
+                        Carga un archivo de audio en el panel izquierdo para iniciar automáticamente la <strong>transcripción y separación por hablante</strong>.
+                    </div>`;
+                return;
+            }
+
+            const spIds = getAvailableSpeakerIds();
+            listEl.innerHTML = autoTranscript.segments.map((seg, idx) => {
+                const color = getSpeakerColorById(seg.speakerId);
+                const timeLabel = `${formatTime(seg.startSec, false)} – ${formatTime(seg.endSec, false)}`;
+                const opts = spIds.map(id =>
+                    `<option value="${id}" ${id === seg.speakerId ? 'selected' : ''}>${escapeHTML(getSpeakerNameById(id))}</option>`
+                ).join('');
+                return `
+                    <div class="speaker-turn-card ${idx === activeSegmentIndex ? 'is-playing' : ''}" data-seg-idx="${idx}" style="border-left-color:${color};">
+                        <div class="turn-card-head">
+                            <select class="turn-speaker-select" style="color:${color};border-color:${color}77;" onchange="updateSegmentSpeaker(${idx}, this.value)" aria-label="Hablante de la intervención ${idx + 1}">
+                                ${opts}
+                            </select>
+                            <button type="button" class="seg-time-btn" onclick="jumpToTranscriptSegment(${idx})" title="Saltar a este instante en el audio">▶ ${escapeHTML(timeLabel)}</button>
+                        </div>
+                        <textarea class="seg-text-edit" rows="2" oninput="updateSegmentText(${idx}, this.value)">${escapeHTML(seg.text)}</textarea>
                     </div>
                 `;
             }).join('');
+        }
+
+        function renderTranscriptionUI() {
+            renderDetectedSpeakersBar();
+            renderTranscriptDialogueOnly();
+            syncPlainTextareaFromSegments();
+            if (!autoTranscript.segments.length) {
+                const ta = document.getElementById('transcriptFullText');
+                if (ta) ta.value = autoTranscript.plainTextOverride || '';
+            }
+            updateTranscriptStatsBadge();
         }
 
         // =========================================================
@@ -2639,7 +3725,7 @@
 
         function buildPlainTextBitacora() {
             const lines = [];
-            lines.push('BITÁCORA PERICIAL DE ANÁLISIS Y TRANSCRIPCIÓN DE AUDIO');
+            lines.push('TRANSCRIPCIÓN AUTOMÁTICA Y ANÁLISIS FORENSE DE AUDIO');
             lines.push('Fiscalía General del Estado de Morelos · Informática Forense');
             lines.push('');
             if (loadedAudio) {
@@ -2650,28 +3736,33 @@
                 lines.push(`SHA-256: ${loadedAudio.sha256}`);
                 lines.push(`MD5: ${loadedAudio.md5}`);
                 lines.push(`Filtros de escucha: ${getActiveDspSummaryList().join('; ')}`);
+                if (autoTranscript.modelUsed) {
+                    lines.push(`Motor de transcripción local: ${autoTranscript.modelUsed} (${autoTranscript.language}${autoTranscript.usedDsp ? ', con filtros de limpieza' : ''})`);
+                }
                 lines.push('');
             }
-            lines.push('TRANSCRIPCIÓN POR MARCADORES Y HABLANTE:');
-            if (markers.length === 0) {
-                lines.push('(Sin marcadores registrados)');
-            } else {
-                markers.forEach((mk, idx) => {
-                    const t = mk.endSec !== null
-                        ? `${formatTime(mk.startSec, true)} – ${formatTime(mk.endSec, true)}`
-                        : formatTime(mk.startSec, true);
-                    lines.push(`${idx + 1}. [${t}] ${mk.speaker} (${mk.tag}): ${mk.text || '(Sin texto)'}`);
+            lines.push('TRANSCRIPCIÓN SEPARADA POR HABLANTE:');
+            if (autoTranscript.segments.length > 0) {
+                autoTranscript.segments.forEach((seg, idx) => {
+                    const t = `${formatTime(seg.startSec, true)} – ${formatTime(seg.endSec, true)}`;
+                    const sp = getSpeakerNameById(seg.speakerId);
+                    lines.push(`${idx + 1}. [${t}] ${sp}: ${seg.text || '(Sin texto)'}`);
                 });
+            } else if ((autoTranscript.plainTextOverride || '').trim()) {
+                lines.push(autoTranscript.plainTextOverride.trim());
+            } else {
+                lines.push('(Sin transcripción disponible aún)');
             }
             return lines.join('\n');
         }
 
         function copyTranscriptPlainText() {
-            if (!loadedAudio && markers.length === 0) {
-                showToast('No hay análisis ni marcadores para copiar.');
+            const hasText = autoTranscript.segments.length > 0 || Boolean((autoTranscript.plainTextOverride || '').trim());
+            if (!loadedAudio && !hasText) {
+                showToast('No hay análisis ni transcripción para copiar.');
                 return;
             }
-            copyTextOffline(buildPlainTextBitacora(), () => showToast('Bitácora copiada en texto plano (incluye hash SHA-256).'));
+            copyTextOffline(buildPlainTextBitacora(), () => showToast('Transcripción copiada en texto plano (incluye hablantes y SHA-256).'));
         }
 
         // Constructor ZIP nativo 100% offline para generar .DOCX genuino
@@ -2796,7 +3887,7 @@
 
         function exportBitacoraDocx() {
             if (!loadedAudio) {
-                showToast('Primero carga un archivo de audio para exportar la bitácora .docx.');
+                showToast('Primero carga un archivo de audio para exportar la transcripción .docx.');
                 return;
             }
 
@@ -2819,47 +3910,58 @@
             }
             relsXml += `\n</Relationships>`;
 
-            // Resumen de hablantes
+            // Resumen de hablantes detectados automáticamente
             const speakerCounts = {};
-            markers.forEach(mk => { speakerCounts[mk.speaker] = (speakerCounts[mk.speaker] || 0) + 1; });
+            autoTranscript.segments.forEach(seg => {
+                const sp = getSpeakerNameById(seg.speakerId);
+                speakerCounts[sp] = (speakerCounts[sp] || 0) + 1;
+            });
             const speakerSummary = Object.keys(speakerCounts).length > 0
                 ? Object.entries(speakerCounts).map(([sp, cnt]) => `${sp} (${cnt} intervención${cnt === 1 ? '' : 'es'})`).join(', ')
-                : 'Sin intervenciones registradas';
+                : 'Sin intervenciones segmentadas';
 
-            // Tabla de marcadores / transcripción
+            const motorTxt = autoTranscript.modelUsed
+                ? `${autoTranscript.modelUsed} (${autoTranscript.language}, ${autoTranscript.deviceUsed || 'local'}${autoTranscript.usedDsp ? ', pre-limpieza DSP activa' : ''})`
+                : 'Whisper IA local (sin ejecución previa)';
+
+            // Tabla cronológica separada por hablante
             const tblBorders = `<w:tblBorders><w:top w:val="single" w:sz="6" w:color="94A3B8"/><w:bottom w:val="single" w:sz="6" w:color="94A3B8"/><w:left w:val="single" w:sz="6" w:color="94A3B8"/><w:right w:val="single" w:sz="6" w:color="94A3B8"/><w:insideH w:val="single" w:sz="4" w:color="CBD5E1"/><w:insideV w:val="single" w:sz="4" w:color="CBD5E1"/></w:tblBorders>`;
             let tableRowsXml = `<w:tr><w:trPr><w:tblHeader/></w:trPr>`
-                + wCell('#', { w: 540, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
-                + wCell('Tiempo', { w: 1680, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
-                + wCell('Hablante', { w: 1750, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
-                + wCell('Clasificación', { w: 1550, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
-                + wCell('Transcripción / Observación', { w: 5280, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
+                + wCell('#', { w: 560, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
+                + wCell('Tiempo', { w: 1850, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
+                + wCell('Hablante', { w: 1950, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
+                + wCell('Transcripción Automática', { w: 6440, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
                 + `</w:tr>`;
 
-            if (markers.length === 0) {
-                tableRowsXml += `<w:tr>`
-                    + wCell('-', { w: 540 }) + wCell('--:--', { w: 1680, mono: true }) + wCell('N/A', { w: 1750 })
-                    + wCell('N/A', { w: 1550 }) + wCell('Sin marcadores de transcripción registrados.', { w: 5280 })
-                    + `</w:tr>`;
-            } else {
-                markers.forEach((mk, idx) => {
+            let dialogueSectionXml = '';
+            if (autoTranscript.segments.length > 0) {
+                autoTranscript.segments.forEach((seg, idx) => {
                     const bg = idx % 2 === 0 ? 'F8FAFC' : 'FFFFFF';
-                    const t = mk.endSec !== null
-                        ? `${formatTime(mk.startSec, true)} – ${formatTime(mk.endSec, true)}`
-                        : formatTime(mk.startSec, true);
+                    const t = `${formatTime(seg.startSec, true)} – ${formatTime(seg.endSec, true)}`;
+                    const sp = getSpeakerNameById(seg.speakerId);
                     tableRowsXml += `<w:tr>`
-                        + wCell(String(idx + 1), { w: 540, fill: bg, bold: true })
-                        + wCell(t, { w: 1680, fill: bg, mono: true, size: 17 })
-                        + wCell(mk.speaker, { w: 1750, fill: bg, bold: true })
-                        + wCell(mk.tag, { w: 1550, fill: bg })
-                        + wCell(mk.text || '(Sin texto)', { w: 5280, fill: bg })
+                        + wCell(String(idx + 1), { w: 560, fill: bg, bold: true })
+                        + wCell(t, { w: 1850, fill: bg, mono: true, size: 17 })
+                        + wCell(sp, { w: 1950, fill: bg, bold: true })
+                        + wCell(seg.text || '(Sin texto)', { w: 6440, fill: bg })
                         + `</w:tr>`;
                 });
+                dialogueSectionXml = `<w:tbl><w:tblPr><w:tblW w:w="10800" w:type="dxa"/>${tblBorders}</w:tblPr>${tableRowsXml}</w:tbl>`;
+            } else if ((autoTranscript.plainTextOverride || '').trim()) {
+                dialogueSectionXml = autoTranscript.plainTextOverride.trim().split(/\r?\n/).map(ln =>
+                    wParagraph(ln, { size: 20, color: '0F172A', after: 80 })
+                ).join('');
+            } else {
+                tableRowsXml += `<w:tr>`
+                    + wCell('-', { w: 560 }) + wCell('--:--', { w: 1850, mono: true }) + wCell('N/A', { w: 1950 })
+                    + wCell('Sin transcripción automática generada.', { w: 6440 })
+                    + `</w:tr>`;
+                dialogueSectionXml = `<w:tbl><w:tblPr><w:tblW w:w="10800" w:type="dxa"/>${tblBorders}</w:tblPr>${tableRowsXml}</w:tbl>`;
             }
 
             const secNumTranscript = includeViz ? '3' : '2';
             const bodyXml =
-                wParagraph('BITÁCORA PERICIAL DE ANÁLISIS Y TRANSCRIPCIÓN DE AUDIO', { align: 'center', bold: true, color: '0F172A', size: 28, after: 40 })
+                wParagraph('BITÁCORA PERICIAL DE ANÁLISIS Y TRANSCRIPCIÓN AUTOMÁTICA DE AUDIO', { align: 'center', bold: true, color: '0F172A', size: 26, after: 40 })
                 + wParagraph('Fiscalía General del Estado de Morelos · Informática Forense', { align: 'center', color: '475569', size: 20, after: 180 })
                 + wParagraph('1. FICHA TÉCNICA E INTEGRIDAD CRIPTOGRÁFICA DEL INDICIO', { bold: true, color: '1E3A5F', size: 22, before: 80, after: 80 })
                 + wLabeledLine('Archivo de audio', loadedAudio.name)
@@ -2871,11 +3973,12 @@
                 + wLabeledLine('Hash MD5 (original)', loadedAudio.md5, true)
                 + wLabeledLine('Fecha y hora de análisis', nowStr)
                 + wLabeledLine('Filtros de escucha aplicados', getActiveDspSummaryList().join(' | '))
-                + wParagraph('Nota pericial: Los filtros de limpieza acústica y el control de velocidad se aplican exclusivamente en tiempo real durante la escucha (Web Audio API) y no modifican el archivo original ni su huella criptográfica.', { italic: true, color: '475569', size: 17, before: 40, after: 140 })
+                + wLabeledLine('Motor de transcripción automática', motorTxt)
+                + wParagraph('Nota pericial: Los filtros de limpieza acústica, el control de velocidad y la transcripción automática se ejecutan de forma 100% local en el navegador sin modificar el archivo original ni su huella criptográfica.', { italic: true, color: '475569', size: 17, before: 40, after: 140 })
                 + vizDrawingXml
-                + wParagraph(`${secNumTranscript}. BITÁCORA DE MARCADORES Y TRANSCRIPCIÓN POR HABLANTE`, { bold: true, color: '1E3A5F', size: 22, before: 140, after: 60 })
+                + wParagraph(`${secNumTranscript}. TRANSCRIPCIÓN AUTOMÁTICA SEPARADA POR HABLANTE`, { bold: true, color: '1E3A5F', size: 22, before: 140, after: 60 })
                 + wLabeledLine('Hablantes identificados', speakerSummary)
-                + `<w:tbl><w:tblPr><w:tblW w:w="10800" w:type="dxa"/>${tblBorders}</w:tblPr>${tableRowsXml}</w:tbl>`;
+                + dialogueSectionXml;
 
             const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -2917,12 +4020,12 @@
             const a = document.createElement('a');
             const safeBase = loadedAudio.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
             a.href = url;
-            a.download = `Bitacora_Audio_${safeBase}_${Date.now()}.docx`;
+            a.download = `Transcripcion_Audio_${safeBase}_${Date.now()}.docx`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 2500);
-            showToast('Bitácora pericial descargada en formato Word (.docx) con SHA-256 y MD5.');
+            showToast('Transcripción pericial descargada en formato Word (.docx) con SHA-256 y MD5.');
         }
 
         // =========================================================
@@ -2935,12 +4038,14 @@
             let allowUnload = false;
             let pendingHref = null;
 
-            const hasWork = () => Boolean(loadedAudio) || markers.length > 0;
+            const hasWork = () => Boolean(loadedAudio) || autoTranscript.segments.length > 0 || Boolean((autoTranscript.plainTextOverride || '').trim());
             const openModal = (href) => {
                 pendingHref = href || '../index.html';
                 const parts = [];
                 if (loadedAudio) parts.push(`"${loadedAudio.name}"`);
-                if (markers.length > 0) parts.push(`${markers.length} marcador${markers.length === 1 ? '' : 'es'}`);
+                if (autoTranscript.segments.length > 0) {
+                    parts.push(`${autoTranscript.segments.length} intervención${autoTranscript.segments.length === 1 ? '' : 'es'} transcrita${autoTranscript.segments.length === 1 ? '' : 's'}`);
+                }
                 countText.textContent = parts.join(' y ') || 'evidencia cargada';
                 modal.classList.remove('hidden');
             };
@@ -2970,8 +4075,7 @@
         })();
 
         // Inicialización de interfaz
-        renderSpeakersUI();
-        renderMarkersList();
+        renderTranscriptionUI();
         drawVisualizations();
     </script>
 </body>
