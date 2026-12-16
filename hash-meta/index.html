@@ -570,6 +570,257 @@
         .leave-btn-confirm:hover {
             background: #fcd34d;
         }
+
+        /* =========================================================
+           ESTILOS FORENSES: GPS/KML, MAGIC BYTES, OFFICE/PDF Y LOTE
+           ========================================================= */
+        .match-tampered {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 22px rgba(239, 68, 68, 0.35) !important;
+        }
+        .match-unlisted {
+            border-color: rgba(245, 158, 11, 0.6) !important;
+        }
+
+        .magic-alert-banner {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            padding: 0.5rem 0.65rem;
+            border-radius: 0.45rem;
+            background: rgba(127, 29, 29, 0.52);
+            border: 1px solid rgba(248, 113, 113, 0.72);
+            color: #fecaca;
+            font-size: 10px;
+            line-height: 1.35;
+            margin-bottom: 0.5rem;
+        }
+        .magic-alert-title {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #fca5a5;
+        }
+        .magic-ok-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.16rem 0.48rem;
+            border-radius: 0.35rem;
+            font-size: 10px;
+            font-weight: 700;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(52, 211, 153, 0.38);
+            color: #6ee7b7;
+        }
+
+        .forensic-gps-box {
+            background: rgba(6, 78, 59, 0.28);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            border-radius: 0.45rem;
+            padding: 0.55rem 0.65rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.28rem;
+            font-size: 10px;
+            color: #a7f3d0;
+        }
+        .forensic-gps-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.4rem;
+        }
+        .btn-kml-mini {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            padding: 0.18rem 0.5rem;
+            border-radius: 0.35rem;
+            background: rgba(16, 185, 129, 0.24);
+            border: 1px solid rgba(52, 211, 153, 0.6);
+            color: #ecfdf5;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            transition: background-color 0.18s ease, transform 0.15s ease;
+        }
+        .btn-kml-mini:hover {
+            background: rgba(16, 185, 129, 0.42);
+            transform: translateY(-1px);
+        }
+
+        .forensic-doc-box {
+            background: rgba(30, 58, 138, 0.22);
+            border: 1px solid rgba(96, 165, 250, 0.4);
+            border-radius: 0.45rem;
+            padding: 0.55rem 0.65rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            font-size: 10px;
+            color: #bfdbfe;
+        }
+        .doc-date-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.15rem 0.45rem;
+            border-radius: 0.3rem;
+            font-size: 9.5px;
+            font-weight: 700;
+            width: fit-content;
+            margin-top: 0.12rem;
+        }
+        .doc-date-ok {
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            color: #6ee7b7;
+        }
+        .doc-date-mod {
+            background: rgba(245, 158, 11, 0.18);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fde68a;
+        }
+        .doc-date-anom {
+            background: rgba(220, 38, 38, 0.26);
+            border: 1px solid rgba(248, 113, 113, 0.6);
+            color: #fecaca;
+        }
+
+        .batch-verify-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            margin-top: 0.7rem;
+            padding-top: 0.7rem;
+            border-top: 1px solid rgba(59, 130, 246, 0.25);
+        }
+        .btn-batch-upload {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.48rem 0.85rem;
+            border-radius: 0.5rem;
+            background: rgba(37, 99, 235, 0.25);
+            border: 1px solid rgba(96, 165, 250, 0.55);
+            color: #dbeafe;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+        .btn-batch-upload:hover {
+            background: rgba(37, 99, 235, 0.42);
+            border-color: #93c5fd;
+            color: #ffffff;
+        }
+        .btn-batch-clear {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.42rem 0.72rem;
+            border-radius: 0.45rem;
+            background: rgba(127, 29, 29, 0.32);
+            border: 1px solid rgba(248, 113, 113, 0.45);
+            color: #fecaca;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .btn-batch-clear:hover {
+            background: rgba(153, 27, 27, 0.55);
+        }
+        .batch-summary-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .batch-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.24rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .batch-pill-ok { background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(52, 211, 153, 0.5); color: #6ee7b7; }
+        .batch-pill-err { background: rgba(220, 38, 38, 0.25); border: 1px solid rgba(248, 113, 113, 0.65); color: #fecaca; }
+        .batch-pill-warn { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(251, 191, 36, 0.5); color: #fde68a; }
+        .batch-pill-miss { background: rgba(100, 116, 139, 0.28); border: 1px solid rgba(148, 163, 184, 0.45); color: #e2e8f0; }
+
+        .batch-card-badge {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            padding: 0.42rem 0.6rem;
+            border-radius: 0.45rem;
+            font-size: 10px;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+        .batch-card-ok { background: rgba(6, 78, 59, 0.45); border: 1px solid rgba(52, 211, 153, 0.65); color: #a7f3d0; }
+        .batch-card-tampered { background: rgba(127, 29, 29, 0.6); border: 1px solid rgba(248, 113, 113, 0.85); color: #fecaca; }
+        .batch-card-unlisted { background: rgba(120, 53, 15, 0.4); border: 1px solid rgba(251, 191, 36, 0.55); color: #fde68a; }
+
+        .batch-missing-drawer {
+            margin-top: 0.55rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 0.5rem;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            font-size: 11px;
+            color: #cbd5e1;
+            max-height: 140px;
+            overflow-y: auto;
+        }
+        .results-actions-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+        }
+        .btn-kml-global {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.48rem 0.88rem;
+            border-radius: 0.5rem;
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(52, 211, 153, 0.55);
+            color: #a7f3d0;
+            font-size: 0.82rem;
+            font-weight: 700;
+            transition: all 0.2s ease;
+        }
+        .btn-kml-global:hover {
+            background: rgba(16, 185, 129, 0.34);
+            color: #ffffff;
+        }
+        .header-alert-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.42rem 0.78rem;
+            border-radius: 0.5rem;
+            background: rgba(127, 29, 29, 0.45);
+            border: 1px solid rgba(248, 113, 113, 0.65);
+            color: #fecaca;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
     </style>
 </head>
 <body class="flex flex-col items-center py-8 px-4 md-px-8 relative min-h-screen">
@@ -823,6 +1074,27 @@
                     </svg>
                     <input type="text" id="hash-search" oninput="searchHash(this.value)" placeholder="Pega un MD5, SHA-256 o SHA-1 para validar evidencia..." class="w-full bg-slate-900/80 border border-slate-600 rounded-md py-2.5 px-4 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors font-mono">
                 </div>
+
+                <!-- Verificación por Lotes contra archivo de hashes previo -->
+                <div class="batch-verify-row">
+                    <div class="flex items-center gap-2" style="flex-wrap: wrap;">
+                        <button type="button" onclick="document.getElementById('batch-hash-file-input').click()" class="btn-batch-upload" title="Cargar archivo previo de hashes (.txt, .csv, .tsv, .sha256, .md5, .sha1 o .xlsx exportado)">
+                            <svg class="svg-icon svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <polyline points="9 15 11 17 15 13"/>
+                            </svg>
+                            <span>Verificar Lote desde Archivo</span>
+                        </button>
+                        <input type="file" id="batch-hash-file-input" class="hidden" accept=".txt,.csv,.tsv,.md5,.sha1,.sha256,.sha,.sum,.log,.xlsx,.json" onchange="handleBatchHashReferenceFile(event)">
+                        <span id="batch-ref-meta" class="text-xs text-gray-300 font-mono">Soporta .txt, .csv, .md5, .sha1, .sha256 y .xlsx previo</span>
+                        <button type="button" id="btn-clear-batch-ref" onclick="clearBatchHashReference()" class="hidden btn-batch-clear">
+                            Quitar referencia
+                        </button>
+                    </div>
+                    <div id="batch-summary-pills" class="hidden batch-summary-pills"></div>
+                </div>
+                <div id="batch-missing-drawer" class="hidden batch-missing-drawer font-mono"></div>
             </div>
         </section>
 
@@ -860,15 +1132,27 @@
         </section>
 
         <section class="w-full mt-4">
-            <div id="results-header" class="hidden flex flex-col md:flex-row justify-center items-center mb-6 gap-4 relative w-full">
-                <h3 class="text-xl md:text-2xl font-semibold uppercase tracking-widest text-blue-100 text-center">Evidencia Procesada</h3>
-                <button id="clear-btn" class="md:absolute right-0 bg-red-500/10 hover:bg-red-500/30 text-red-300 border border-red-500/30 px-4 py-2 rounded-lg transition-all-smooth flex items-center gap-2 text-sm font-medium shadow-lg">
-                    <svg class="svg-icon svg-sm" viewBox="0 0 24 24">
-                        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-                        <path d="M21 3v5h-5"/>
-                    </svg>
-                    Limpiar
-                </button>
+            <div id="results-header" class="hidden flex flex-col md:flex-row justify-between items-center mb-6 gap-4 relative w-full">
+                <div class="results-actions-bar">
+                    <h3 class="text-xl md:text-2xl font-semibold uppercase tracking-widest text-blue-100 text-center">Evidencia Procesada</h3>
+                    <span id="magic-mismatch-counter" class="hidden header-alert-pill font-mono"></span>
+                </div>
+                <div class="results-actions-bar">
+                    <button type="button" id="btn-export-kml-all" onclick="exportAllGpsToKML()" class="hidden btn-kml-global" title="Exportar todas las coordenadas GPS EXIF encontradas a archivo .KML para Google Earth / QGIS">
+                        <svg class="svg-icon svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span id="btn-export-kml-label">Exportar .KML (0 GPS)</span>
+                    </button>
+                    <button id="clear-btn" class="bg-red-500/10 hover:bg-red-500/30 text-red-300 border border-red-500/30 px-4 py-2 rounded-lg transition-all-smooth flex items-center gap-2 text-sm font-medium shadow-lg">
+                        <svg class="svg-icon svg-sm" viewBox="0 0 24 24">
+                            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                            <path d="M21 3v5h-5"/>
+                        </svg>
+                        Limpiar
+                    </button>
+                </div>
             </div>
             <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
         </section>
@@ -1280,7 +1564,7 @@
             return { create: () => new SHA1Hasher() };
         })();
 
-        // 4. Lector EXIF Nativo Offline (JPEG / TIFF)
+        // 4. Lector EXIF Nativo Offline con soporte GPS (0x8825) (JPEG / TIFF)
         const EXIF = (function() {
             const TAG_MAP = {
                 0x010F: "Make",
@@ -1289,7 +1573,21 @@
                 0x013B: "Artist",
                 0x0132: "DateTime",
                 0x9003: "DateTimeOriginal",
-                0x8769: "ExifIFDPointer"
+                0x9004: "DateTimeDigitized",
+                0xA434: "LensModel",
+                0x8769: "ExifIFDPointer",
+                0x8825: "GPSInfoIFDPointer"
+            };
+
+            const GPS_TAG_MAP = {
+                0x0001: "GPSLatitudeRef",
+                0x0002: "GPSLatitude",
+                0x0003: "GPSLongitudeRef",
+                0x0004: "GPSLongitude",
+                0x0005: "GPSAltitudeRef",
+                0x0006: "GPSAltitude",
+                0x0007: "GPSTimeStamp",
+                0x001D: "GPSDateStamp"
             };
 
             function readExifString(view, offset, length) {
@@ -1303,8 +1601,49 @@
                 return str.trim();
             }
 
-            function parseIFD(view, tiffStart, dirStart, littleEndian, tags) {
-                if (dirStart + 2 > view.byteLength) return;
+            function readRationals(view, offset, count, littleEndian, signed) {
+                const vals = [];
+                for (let i = 0; i < count; i++) {
+                    const pos = offset + i * 8;
+                    if (pos + 8 > view.byteLength) break;
+                    const num = signed ? view.getInt32(pos, littleEndian) : view.getUint32(pos, littleEndian);
+                    const den = signed ? view.getInt32(pos + 4, littleEndian) : view.getUint32(pos + 4, littleEndian);
+                    vals.push(den !== 0 ? (num / den) : 0);
+                }
+                return vals;
+            }
+
+            function parseGPSIFD(view, tiffStart, dirStart, littleEndian, tags) {
+                if (dirStart < 0 || dirStart + 2 > view.byteLength) return;
+                const entries = view.getUint16(dirStart, littleEndian);
+                for (let i = 0; i < entries; i++) {
+                    const entryOffset = dirStart + 2 + i * 12;
+                    if (entryOffset + 12 > view.byteLength) break;
+                    const tagId = view.getUint16(entryOffset, littleEndian);
+                    const type = view.getUint16(entryOffset + 2, littleEndian);
+                    const numValues = view.getUint32(entryOffset + 4, littleEndian);
+                    const tagName = GPS_TAG_MAP[tagId];
+                    if (!tagName) continue;
+
+                    if (type === 2) {
+                        const valueOffset = numValues > 4
+                            ? tiffStart + view.getUint32(entryOffset + 8, littleEndian)
+                            : entryOffset + 8;
+                        tags[tagName] = readExifString(view, valueOffset, numValues);
+                    } else if (type === 1) {
+                        tags[tagName] = view.getUint8(entryOffset + 8);
+                    } else if (type === 3) {
+                        tags[tagName] = view.getUint16(entryOffset + 8, littleEndian);
+                    } else if (type === 5 || type === 10) {
+                        const valOffset = tiffStart + view.getUint32(entryOffset + 8, littleEndian);
+                        const rationals = readRationals(view, valOffset, Math.min(numValues, 8), littleEndian, type === 10);
+                        tags[tagName] = (numValues === 1) ? rationals[0] : rationals;
+                    }
+                }
+            }
+
+            function parseIFD(view, tiffStart, dirStart, littleEndian, tags, depth = 0) {
+                if (depth > 4 || dirStart < 0 || dirStart + 2 > view.byteLength) return;
                 const entries = view.getUint16(dirStart, littleEndian);
                 for (let i = 0; i < entries; i++) {
                     const entryOffset = dirStart + 2 + i * 12;
@@ -1317,7 +1656,10 @@
 
                     if (tagName === "ExifIFDPointer") {
                         const subDirOffset = view.getUint32(entryOffset + 8, littleEndian);
-                        parseIFD(view, tiffStart, tiffStart + subDirOffset, littleEndian, tags);
+                        parseIFD(view, tiffStart, tiffStart + subDirOffset, littleEndian, tags, depth + 1);
+                    } else if (tagName === "GPSInfoIFDPointer") {
+                        const gpsDirOffset = view.getUint32(entryOffset + 8, littleEndian);
+                        parseGPSIFD(view, tiffStart, tiffStart + gpsDirOffset, littleEndian, tags);
                     } else if (type === 2) {
                         const valueOffset = numValues > 4
                             ? tiffStart + view.getUint32(entryOffset + 8, littleEndian)
@@ -1338,7 +1680,10 @@
                     while (offset + 4 < view.byteLength) {
                         if (view.getUint8(offset) !== 0xFF) break;
                         const marker = view.getUint8(offset + 1);
+                        if (marker === 0xDA || marker === 0xD9) break; // SOS / EOI
+                        if (marker === 0xFF) { offset++; continue; }
                         const segLen = view.getUint16(offset + 2, false);
+                        if (segLen < 2) break;
                         if (marker === 0xE1 && offset + 10 < view.byteLength && view.getUint32(offset + 4, false) === 0x45786966) {
                             tiffOffset = offset + 10;
                             break;
@@ -1353,23 +1698,1007 @@
                     const endianMark = view.getUint16(tiffOffset, false);
                     const littleEndian = endianMark === 0x4949;
                     const firstIFDOffset = view.getUint32(tiffOffset + 4, littleEndian);
-                    parseIFD(view, tiffOffset, tiffOffset + firstIFDOffset, littleEndian, tags);
+                    parseIFD(view, tiffOffset, tiffOffset + firstIFDOffset, littleEndian, tags, 0);
                 }
                 return tags;
             }
 
             return {
                 getData(file, callback) {
-                    file.slice(0, 128 * 1024).arrayBuffer().then(buf => {
+                    file.slice(0, Math.min(file.size, 512 * 1024)).arrayBuffer().then(buf => {
                         file.exifdata = extractTagsFromBuffer(buf);
                         if (typeof callback === 'function') callback.call(file);
                     }).catch(() => {});
                 },
                 getTag(imgObj, tag) {
                     return (imgObj && imgObj.exifdata) ? imgObj.exifdata[tag] : undefined;
-                }
+                },
+                extractFromBuffer: extractTagsFromBuffer
             };
         })();
+
+        // =========================================================
+        // 5. MOTOR GPS EXIF (DECIMAL / DMS) Y EXPORTADOR .KML 2.2
+        // =========================================================
+        function decimalToDMSString(decimal, isLat) {
+            const absVal = Math.abs(decimal);
+            const deg = Math.floor(absVal);
+            const minFloat = (absVal - deg) * 60;
+            const min = Math.floor(minFloat);
+            const sec = (minFloat - min) * 60;
+            const hemi = isLat ? (decimal >= 0 ? 'N' : 'S') : (decimal >= 0 ? 'E' : 'W');
+            return `${deg}° ${String(min).padStart(2, '0')}' ${sec.toFixed(2).padStart(5, '0')}" ${hemi}`;
+        }
+
+        function computeGpsFromExifTags(tags) {
+            if (!tags || !Array.isArray(tags.GPSLatitude) || !Array.isArray(tags.GPSLongitude)) return null;
+            if (tags.GPSLatitude.length < 3 || tags.GPSLongitude.length < 3) return null;
+
+            const latAbs = tags.GPSLatitude[0] + (tags.GPSLatitude[1] / 60) + (tags.GPSLatitude[2] / 3600);
+            const lonAbs = tags.GPSLongitude[0] + (tags.GPSLongitude[1] / 60) + (tags.GPSLongitude[2] / 3600);
+            if (!isFinite(latAbs) || !isFinite(lonAbs) || latAbs > 90 || lonAbs > 180) return null;
+            if (latAbs === 0 && lonAbs === 0) return null;
+
+            const latRef = String(tags.GPSLatitudeRef || 'N').trim().toUpperCase();
+            const lonRef = String(tags.GPSLongitudeRef || 'E').trim().toUpperCase();
+            const lat = (latRef.startsWith('S') ? -latAbs : latAbs);
+            const lon = (lonRef.startsWith('W') ? -lonAbs : lonAbs);
+
+            let altitude = null;
+            if (typeof tags.GPSAltitude === 'number' && isFinite(tags.GPSAltitude)) {
+                altitude = (tags.GPSAltitudeRef === 1) ? -tags.GPSAltitude : tags.GPSAltitude;
+            }
+
+            let gpsUtc = null;
+            const dateStr = tags.GPSDateStamp ? String(tags.GPSDateStamp).replace(/:/g, '-') : '';
+            let timeStr = '';
+            if (Array.isArray(tags.GPSTimeStamp) && tags.GPSTimeStamp.length >= 3) {
+                const hh = String(Math.floor(tags.GPSTimeStamp[0])).padStart(2, '0');
+                const mm = String(Math.floor(tags.GPSTimeStamp[1])).padStart(2, '0');
+                const ss = String(Math.floor(tags.GPSTimeStamp[2])).padStart(2, '0');
+                timeStr = `${hh}:${mm}:${ss} UTC`;
+            }
+            if (dateStr || timeStr) gpsUtc = [dateStr, timeStr].filter(Boolean).join(' ');
+
+            return {
+                lat: Number(lat.toFixed(6)),
+                lon: Number(lon.toFixed(6)),
+                altitude: altitude !== null ? Number(altitude.toFixed(1)) : null,
+                decimalText: `${lat.toFixed(6)}, ${lon.toFixed(6)}`,
+                dmsText: `${decimalToDMSString(lat, true)}, ${decimalToDMSString(lon, false)}`,
+                gpsUtc
+            };
+        }
+
+        function buildKmlXml(geotaggedItems) {
+            const generatedAt = new Date().toLocaleString('es-MX');
+            const placemarks = geotaggedItems.map((item, idx) => {
+                const f = item.file;
+                const gps = item.extraMeta.gps;
+                const h = item.hashes || {};
+                const meta = item.extraMeta || {};
+                const altVal = gps.altitude !== null ? gps.altitude : 0;
+                const descLines = [
+                    `Archivo: ${f.name}`,
+                    `Ruta: ${f.customPath || f.path || f.name}`,
+                    `Coordenadas (Decimal): ${gps.decimalText}`,
+                    `Coordenadas (DMS): ${gps.dmsText}`,
+                    gps.altitude !== null ? `Altitud: ${gps.altitude} m` : null,
+                    gps.gpsUtc ? `Fecha/Hora GPS: ${gps.gpsUtc}` : null,
+                    meta.creationDate ? `Fecha EXIF/Creacion: ${meta.creationDate}` : null,
+                    meta.creator ? `Camara / Creador: ${meta.creator}` : null,
+                    h.md5 ? `MD5: ${h.md5}` : null,
+                    h.sha256 ? `SHA-256: ${h.sha256}` : null,
+                    h.sha1 ? `SHA-1: ${h.sha1}` : null
+                ].filter(Boolean).join('\n');
+
+                return `    <Placemark>
+      <name>${escapeXml(f.name)}</name>
+      <styleUrl>#forensicPin</styleUrl>
+      <description>${escapeXml(descLines)}</description>
+      <Point>
+        <coordinates>${gps.lon.toFixed(6)},${gps.lat.toFixed(6)},${altVal}</coordinates>
+      </Point>
+    </Placemark>`;
+            }).join('\n');
+
+            return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Evidencia Georreferenciada EXIF - FGE</name>
+    <description>${escapeXml(`Exportado por Generador de Codigo HASH y Metadatos Forenses (${generatedAt}) - ${geotaggedItems.length} punto(s) GPS`)}</description>
+    <Style id="forensicPin">
+      <IconStyle>
+        <color>ff00c853</color>
+        <scale>1.1</scale>
+      </IconStyle>
+    </Style>
+${placemarks}
+  </Document>
+</kml>`;
+        }
+
+        function downloadKmlFile(geotaggedItems, filename) {
+            if (!geotaggedItems || geotaggedItems.length === 0) {
+                showAlert("No se encontraron archivos con coordenadas GPS EXIF para exportar a .KML.");
+                return;
+            }
+            const kmlXml = buildKmlXml(geotaggedItems);
+            const blob = new Blob([kmlXml], { type: 'application/vnd.google-earth.kml+xml;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+        }
+
+        function exportSingleItemKML(cardId) {
+            const item = processedEvidence.find(ev => ev.id === cardId);
+            if (!item || !item.extraMeta || !item.extraMeta.gps) {
+                showAlert("Este archivo no contiene coordenadas GPS EXIF.");
+                return;
+            }
+            const baseName = item.file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+            downloadKmlFile([item], `GPS_${baseName}.kml`);
+        }
+
+        function exportAllGpsToKML() {
+            const geotagged = processedEvidence.filter(item => item.extraMeta && item.extraMeta.gps);
+            downloadKmlFile(geotagged, `Evidencia_GPS_Forense_${Date.now()}.kml`);
+        }
+
+        function updateForensicHeaderIndicators() {
+            const kmlBtn = document.getElementById('btn-export-kml-all');
+            const kmlLabel = document.getElementById('btn-export-kml-label');
+            const mismatchBadge = document.getElementById('magic-mismatch-counter');
+
+            const gpsCount = processedEvidence.filter(item => item.extraMeta && item.extraMeta.gps).length;
+            if (kmlBtn && kmlLabel) {
+                if (gpsCount > 0) {
+                    kmlBtn.classList.remove('hidden');
+                    kmlLabel.textContent = `Exportar .KML (${gpsCount} GPS)`;
+                } else {
+                    kmlBtn.classList.add('hidden');
+                }
+            }
+
+            const mismatchCount = processedEvidence.filter(item => item.extraMeta && item.extraMeta.magic && item.extraMeta.magic.isMismatch).length;
+            if (mismatchBadge) {
+                if (mismatchCount > 0) {
+                    mismatchBadge.classList.remove('hidden');
+                    mismatchBadge.textContent = `⚠ ${mismatchCount} ${mismatchCount === 1 ? 'Extensión Alterada' : 'Extensiones Alteradas'}`;
+                } else {
+                    mismatchBadge.classList.add('hidden');
+                }
+            }
+        }
+
+        // =========================================================
+        // 6. LECTOR ZIP NATIVO 100% OFFLINE (PARA OFFICE, MAGIC BYTES Y XLSX)
+        // =========================================================
+        async function inflateRawBytes(compressedBytes) {
+            if (typeof DecompressionStream === 'undefined') return null;
+            try {
+                const ds = new DecompressionStream('deflate-raw');
+                const writer = ds.writable.getWriter();
+                writer.write(compressedBytes);
+                writer.close();
+                const res = await new Response(ds.readable).arrayBuffer();
+                return new Uint8Array(res);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function parseZipDirectory(file) {
+            if (!file || file.size < 22) return null;
+            const tailLen = Math.min(file.size, 65557);
+            const tailStart = file.size - tailLen;
+            const tailBuf = await file.slice(tailStart, file.size).arrayBuffer();
+            const tail = new Uint8Array(tailBuf);
+            const tv = new DataView(tailBuf);
+
+            let eocdPos = -1;
+            for (let i = tail.length - 22; i >= 0; i--) {
+                if (tail[i] === 0x50 && tail[i + 1] === 0x4B && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) {
+                    eocdPos = i;
+                    break;
+                }
+            }
+            if (eocdPos < 0) return null;
+
+            const cdSize = tv.getUint32(eocdPos + 12, true);
+            const cdOffset = tv.getUint32(eocdPos + 16, true);
+            if (cdSize === 0 || cdSize > 20 * 1024 * 1024 || cdOffset + cdSize > file.size) return null;
+
+            const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+            const cd = new Uint8Array(cdBuf);
+            const cv = new DataView(cdBuf);
+            const decoder = new TextDecoder('utf-8');
+            const entries = [];
+            let pos = 0;
+
+            while (pos + 46 <= cd.length) {
+                if (cv.getUint32(pos, true) !== 0x02014b50) break;
+                const method = cv.getUint16(pos + 10, true);
+                const compSize = cv.getUint32(pos + 20, true);
+                const uncompSize = cv.getUint32(pos + 24, true);
+                const nameLen = cv.getUint16(pos + 28, true);
+                const extraLen = cv.getUint16(pos + 30, true);
+                const commentLen = cv.getUint16(pos + 32, true);
+                const localHeaderOffset = cv.getUint32(pos + 42, true);
+                const name = decoder.decode(cd.subarray(pos + 46, pos + 46 + nameLen));
+                entries.push({ name, method, compSize, uncompSize, localHeaderOffset });
+                pos += 46 + nameLen + extraLen + commentLen;
+            }
+            return entries;
+        }
+
+        async function readZipEntryText(file, entry) {
+            if (!entry || entry.compSize > 8 * 1024 * 1024) return null;
+            const lhBuf = await file.slice(entry.localHeaderOffset, entry.localHeaderOffset + 30).arrayBuffer();
+            if (lhBuf.byteLength < 30) return null;
+            const lv = new DataView(lhBuf);
+            if (lv.getUint32(0, true) !== 0x04034b50) return null;
+            const nameLen = lv.getUint16(26, true);
+            const extraLen = lv.getUint16(28, true);
+            const dataStart = entry.localHeaderOffset + 30 + nameLen + extraLen;
+            const dataBuf = await file.slice(dataStart, dataStart + entry.compSize).arrayBuffer();
+            const rawBytes = new Uint8Array(dataBuf);
+
+            let plainBytes = null;
+            if (entry.method === 0) {
+                plainBytes = rawBytes;
+            } else if (entry.method === 8) {
+                plainBytes = await inflateRawBytes(rawBytes);
+            }
+            if (!plainBytes) return null;
+            return new TextDecoder('utf-8').decode(plainBytes);
+        }
+
+        // =========================================================
+        // 7. VERIFICADOR DE FIRMA BINARIA (MAGIC BYTES) Y EXTENSIÓN ALTERADA
+        // =========================================================
+        async function inspectBinarySignature(file) {
+            const extRaw = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+            const declaredExt = extRaw ? extRaw.toUpperCase() : 'SIN EXT';
+            const headLen = Math.min(file.size, 65536);
+            if (headLen === 0) {
+                return {
+                    magicHex: '00 (Archivo vacío)',
+                    realFormat: 'Archivo vacío (0 bytes)',
+                    realCategory: 'empty',
+                    declaredExt,
+                    isMismatch: false,
+                    alertText: ''
+                };
+            }
+
+            const headBuf = await file.slice(0, headLen).arrayBuffer();
+            const b = new Uint8Array(headBuf);
+            const hexCount = Math.min(8, b.length);
+            const magicHex = Array.from(b.subarray(0, hexCount)).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+
+            let realFormat = 'Desconocido / Binario genérico';
+            let realCategory = 'unknown';
+            let allowedExts = null;
+            let zipEntries = null;
+
+            const startsWith = (arr) => arr.length <= b.length && arr.every((v, i) => b[i] === v);
+            const asciiAt = (off, str) => {
+                if (off + str.length > b.length) return false;
+                for (let i = 0; i < str.length; i++) if (b[off + i] !== str.charCodeAt(i)) return false;
+                return true;
+            };
+
+            if (startsWith([0xFF, 0xD8, 0xFF])) {
+                realFormat = 'JPEG (Imagen)'; realCategory = 'jpeg'; allowedExts = ['jpg', 'jpeg', 'jfif', 'jpe'];
+            } else if (startsWith([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) {
+                realFormat = 'PNG (Imagen)'; realCategory = 'png'; allowedExts = ['png'];
+            } else if (asciiAt(0, 'GIF87a') || asciiAt(0, 'GIF89a')) {
+                realFormat = 'GIF (Imagen)'; realCategory = 'gif'; allowedExts = ['gif'];
+            } else if (startsWith([0x42, 0x4D])) {
+                realFormat = 'BMP (Mapa de bits)'; realCategory = 'bmp'; allowedExts = ['bmp', 'dib'];
+            } else if (asciiAt(0, 'RIFF') && asciiAt(8, 'WEBP')) {
+                realFormat = 'WebP (Imagen)'; realCategory = 'webp'; allowedExts = ['webp'];
+            } else if (asciiAt(0, 'RIFF') && asciiAt(8, 'AVI ')) {
+                realFormat = 'AVI (Video)'; realCategory = 'avi'; allowedExts = ['avi'];
+            } else if (asciiAt(0, 'RIFF') && asciiAt(8, 'WAVE')) {
+                realFormat = 'WAV (Audio)'; realCategory = 'wav'; allowedExts = ['wav'];
+            } else if (startsWith([0x49, 0x49, 0x2A, 0x00]) || startsWith([0x4D, 0x4D, 0x00, 0x2A])) {
+                realFormat = 'TIFF (Imagen)'; realCategory = 'tiff'; allowedExts = ['tif', 'tiff', 'dng', 'nef', 'cr2'];
+            } else if (startsWith([0x00, 0x00, 0x01, 0x00])) {
+                realFormat = 'ICO (Icono)'; realCategory = 'ico'; allowedExts = ['ico'];
+            } else if (asciiAt(0, '%PDF-')) {
+                realFormat = 'PDF (Documento)'; realCategory = 'pdf'; allowedExts = ['pdf'];
+            } else if (startsWith([0x50, 0x4B, 0x03, 0x04]) || startsWith([0x50, 0x4B, 0x05, 0x06]) || startsWith([0x50, 0x4B, 0x07, 0x08])) {
+                realFormat = 'ZIP (Archivo comprimido)'; realCategory = 'zip'; allowedExts = ['zip', 'jar', 'apk', 'kmz', 'odt', 'ods', 'odp', 'epub', 'docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'pptm'];
+                try {
+                    zipEntries = await parseZipDirectory(file);
+                    if (zipEntries && zipEntries.length > 0) {
+                        const names = new Set(zipEntries.map(e => e.name.toLowerCase()));
+                        const hasPrefix = (p) => zipEntries.some(e => e.name.toLowerCase().startsWith(p));
+                        if (names.has('word/document.xml') || hasPrefix('word/')) {
+                            realFormat = 'DOCX (Microsoft Word OOXML)'; realCategory = 'docx'; allowedExts = ['docx', 'docm', 'dotx'];
+                        } else if (names.has('xl/workbook.xml') || hasPrefix('xl/')) {
+                            realFormat = 'XLSX (Microsoft Excel OOXML)'; realCategory = 'xlsx'; allowedExts = ['xlsx', 'xlsm', 'xltx'];
+                        } else if (names.has('ppt/presentation.xml') || hasPrefix('ppt/')) {
+                            realFormat = 'PPTX (Microsoft PowerPoint OOXML)'; realCategory = 'pptx'; allowedExts = ['pptx', 'pptm', 'potx'];
+                        } else if (names.has('androidmanifest.xml')) {
+                            realFormat = 'APK (Aplicación Android)'; realCategory = 'apk'; allowedExts = ['apk'];
+                        } else if (names.has('doc.kml') || zipEntries.some(e => e.name.toLowerCase().endsWith('.kml'))) {
+                            realFormat = 'KMZ (Google Earth)'; realCategory = 'kmz'; allowedExts = ['kmz', 'zip'];
+                        } else {
+                            realFormat = 'ZIP (Archivo comprimido)'; realCategory = 'zip'; allowedExts = ['zip', 'jar', 'odt', 'ods', 'odp', 'epub', 'cbz'];
+                        }
+                    }
+                } catch (_) {}
+            } else if (startsWith([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])) {
+                realFormat = 'OLE2 (Office Clásico DOC/XLS/PPT/MSG)'; realCategory = 'ole2'; allowedExts = ['doc', 'xls', 'ppt', 'msg', 'msi', 'pub', 'vsd'];
+            } else if (startsWith([0x52, 0x61, 0x72, 0x21, 0x1A, 0x07])) {
+                realFormat = 'RAR (Archivo comprimido)'; realCategory = 'rar'; allowedExts = ['rar'];
+            } else if (startsWith([0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C])) {
+                realFormat = '7-Zip (Archivo comprimido)'; realCategory = '7z'; allowedExts = ['7z'];
+            } else if (startsWith([0x1F, 0x8B])) {
+                realFormat = 'GZIP (Comprimido)'; realCategory = 'gz'; allowedExts = ['gz', 'tgz'];
+            } else if (asciiAt(4, 'ftyp')) {
+                const brand = String.fromCharCode(b[8], b[9], b[10], b[11]).toLowerCase();
+                if (brand.startsWith('hei') || brand === 'mif1' || brand === 'msf1') {
+                    realFormat = 'HEIC/HEIF (Imagen)'; realCategory = 'heic'; allowedExts = ['heic', 'heif', 'hif'];
+                } else if (brand === 'avif' || brand === 'avis') {
+                    realFormat = 'AVIF (Imagen)'; realCategory = 'avif'; allowedExts = ['avif'];
+                } else if (brand === 'qt  ') {
+                    realFormat = 'MOV (QuickTime Video)'; realCategory = 'mov'; allowedExts = ['mov', 'mp4', 'm4v'];
+                } else if (brand === 'm4a ') {
+                    realFormat = 'M4A (Audio AAC)'; realCategory = 'm4a'; allowedExts = ['m4a', 'mp4'];
+                } else if (brand.startsWith('3gp')) {
+                    realFormat = '3GP (Video móvil)'; realCategory = '3gp'; allowedExts = ['3gp', '3g2', 'mp4'];
+                } else {
+                    realFormat = 'MP4 (ISO BMFF Video)'; realCategory = 'mp4'; allowedExts = ['mp4', 'm4v', 'mov', 'm4a', '3gp'];
+                }
+            } else if (startsWith([0x1A, 0x45, 0xDF, 0xA3])) {
+                realFormat = 'MKV / WebM (EBML Video)'; realCategory = 'ebml'; allowedExts = ['mkv', 'webm', 'mka'];
+            } else if (asciiAt(0, 'FLV')) {
+                realFormat = 'FLV (Flash Video)'; realCategory = 'flv'; allowedExts = ['flv'];
+            } else if (asciiAt(0, 'OggS')) {
+                realFormat = 'OGG / Opus (Audio/Video)'; realCategory = 'ogg'; allowedExts = ['ogg', 'ogv', 'oga', 'opus'];
+            } else if (asciiAt(0, 'fLaC')) {
+                realFormat = 'FLAC (Audio)'; realCategory = 'flac'; allowedExts = ['flac'];
+            } else if (asciiAt(0, 'ID3') || (b.length > 2 && b[0] === 0xFF && (b[1] & 0xE0) === 0xE0 && (b[1] & 0x06) !== 0)) {
+                realFormat = 'MP3 (Audio MPEG)'; realCategory = 'mp3'; allowedExts = ['mp3', 'aac'];
+            } else if (asciiAt(0, 'DHAV') || asciiAt(0, 'DAHUA')) {
+                realFormat = 'DHAV (Video CCTV Dahua)'; realCategory = 'dhav'; allowedExts = ['dav', 'dhav'];
+            } else if (asciiAt(0, 'IMKH')) {
+                realFormat = 'IMKH (Video CCTV Hikvision)'; realCategory = 'imkh'; allowedExts = ['mp4', 'dav', '264', 'h264', 'mpg', 'hik'];
+            } else if (startsWith([0x00, 0x00, 0x01, 0xBA])) {
+                realFormat = 'MPEG-PS (Video CCTV/DVD)'; realCategory = 'mpegps'; allowedExts = ['mpg', 'mpeg', 'vob', 'mp4', 'dav', 'ps'];
+            } else if (b.length > 400 && ((b[0] === 0x47 && b[188] === 0x47) || (b[4] === 0x47 && b[196] === 0x47))) {
+                realFormat = 'MPEG-TS (Transport Stream)'; realCategory = 'mpegts'; allowedExts = ['ts', 'm2ts', 'mts'];
+            } else if (startsWith([0x4D, 0x5A])) {
+                realFormat = 'PE / EXE / DLL (Ejecutable Windows)'; realCategory = 'exe'; allowedExts = ['exe', 'dll', 'sys', 'scr', 'ocx'];
+            } else if (startsWith([0x7F, 0x45, 0x4C, 0x46])) {
+                realFormat = 'ELF (Ejecutable Linux)'; realCategory = 'elf'; allowedExts = ['elf', 'so', 'bin', 'out', ''];
+            } else if (asciiAt(0, 'SQLite format 3')) {
+                realFormat = 'SQLite 3 (Base de datos)'; realCategory = 'sqlite'; allowedExts = ['db', 'sqlite', 'sqlite3', 'db3'];
+            } else if (asciiAt(0, '{\\rtf')) {
+                realFormat = 'RTF (Texto enriquecido)'; realCategory = 'rtf'; allowedExts = ['rtf', 'doc'];
+            } else {
+                // Comprobar si es texto plano UTF-8 / ASCII (sin bytes NUL)
+                let binaryHits = 0;
+                const checkLen = Math.min(b.length, 4096);
+                for (let i = 0; i < checkLen; i++) {
+                    const c = b[i];
+                    if (c === 0 || (c < 9) || (c > 13 && c < 32 && c !== 27)) binaryHits++;
+                }
+                if (binaryHits === 0) {
+                    const txtSample = new TextDecoder('utf-8').decode(b.subarray(0, Math.min(b.length, 512))).trim();
+                    if (/^<\?xml|^<svg|^<kml|^<!doctype html|^<html/i.test(txtSample)) {
+                        realFormat = 'XML / HTML / KML / SVG (Texto)';
+                        realCategory = 'xml';
+                        allowedExts = ['xml', 'html', 'htm', 'svg', 'kml', 'txt', 'xhtml', 'rss'];
+                    } else {
+                        realFormat = 'Texto Plano (UTF-8 / ASCII)';
+                        realCategory = 'text';
+                        allowedExts = ['txt', 'csv', 'tsv', 'json', 'log', 'md', 'ini', 'cfg', 'js', 'ts', 'py', 'css', 'html', 'htm', 'xml', 'sql', 'md5', 'sha1', 'sha256', 'sum', 'bat', 'sh', 'ps1', 'vcf', 'ics', 'kml'];
+                    }
+                }
+            }
+
+            let isMismatch = false;
+            let alertText = '';
+            if (allowedExts && extRaw && !allowedExts.includes(extRaw)) {
+                isMismatch = true;
+                alertText = `Extensión alterada o renombrada: firma real ${realFormat}, pero declarado como .${declaredExt}`;
+            }
+
+            return {
+                magicHex,
+                realFormat,
+                realCategory,
+                declaredExt,
+                isMismatch,
+                alertText,
+                zipEntries
+            };
+        }
+
+        // =========================================================
+        // 8. EXTRACTORES DE METADATOS INTERNOS: OFFICE (DOCX/XLSX/PPTX) Y PDF
+        // =========================================================
+        function compareDocDates(createdDateObj, modifiedDateObj) {
+            if (!createdDateObj || !modifiedDateObj) return null;
+            const diffMs = modifiedDateObj.getTime() - createdDateObj.getTime();
+            if (diffMs < -60000) {
+                return {
+                    status: 'anomaly',
+                    label: '⚠ Anomalía temporal: fecha de modificación anterior a la creación'
+                };
+            }
+            if (Math.abs(diffMs) <= 60000) {
+                return {
+                    status: 'same',
+                    label: 'Sin modificación posterior a la creación'
+                };
+            }
+            const totalMin = Math.floor(diffMs / 60000);
+            const days = Math.floor(totalMin / 1440);
+            const hrs = Math.floor((totalMin % 1440) / 60);
+            const mins = totalMin % 60;
+            const parts = [];
+            if (days > 0) parts.push(`${days}d`);
+            if (hrs > 0) parts.push(`${hrs}h`);
+            if (mins > 0 || parts.length === 0) parts.push(`${mins}m`);
+            return {
+                status: 'modified',
+                label: `Modificado posteriormente (+${parts.join(' ')})`
+            };
+        }
+
+        function getXmlTagText(xmlText, localNames) {
+            for (const name of localNames) {
+                const escaped = name.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+                const re = new RegExp(`<(?:[a-zA-Z0-9_]+:)?${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_]+:)?${escaped}>`, 'i');
+                const m = xmlText.match(re);
+                if (m && m[1]) {
+                    const cleaned = m[1]
+                        .replace(/<[^>]+>/g, ' ')
+                        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    if (cleaned) return cleaned;
+                }
+            }
+            return null;
+        }
+
+        async function extractOfficeInternalMeta(file, cachedZipEntries) {
+            try {
+                const entries = cachedZipEntries || await parseZipDirectory(file);
+                if (!entries || entries.length === 0) return null;
+
+                const coreEntry = entries.find(e => e.name.toLowerCase() === 'docprops/core.xml');
+                const appEntry = entries.find(e => e.name.toLowerCase() === 'docprops/app.xml');
+                if (!coreEntry && !appEntry) return null;
+
+                const coreXml = coreEntry ? await readZipEntryText(file, coreEntry) : '';
+                const appXml = appEntry ? await readZipEntryText(file, appEntry) : '';
+
+                const author = coreXml ? getXmlTagText(coreXml, ['creator']) : null;
+                const lastModifiedBy = coreXml ? getXmlTagText(coreXml, ['lastModifiedBy']) : null;
+                const title = coreXml ? getXmlTagText(coreXml, ['title']) : null;
+                const subject = coreXml ? getXmlTagText(coreXml, ['subject']) : null;
+                const keywords = coreXml ? getXmlTagText(coreXml, ['keywords']) : null;
+                const revision = coreXml ? getXmlTagText(coreXml, ['revision']) : null;
+                const createdRaw = coreXml ? getXmlTagText(coreXml, ['created']) : null;
+                const modifiedRaw = coreXml ? getXmlTagText(coreXml, ['modified']) : null;
+
+                const appName = appXml ? getXmlTagText(appXml, ['Application']) : null;
+                const appVersion = appXml ? getXmlTagText(appXml, ['AppVersion']) : null;
+                const company = appXml ? getXmlTagText(appXml, ['Company']) : null;
+                const pages = appXml ? getXmlTagText(appXml, ['Pages']) : null;
+                const words = appXml ? getXmlTagText(appXml, ['Words']) : null;
+                const totalTime = appXml ? getXmlTagText(appXml, ['TotalTime']) : null;
+
+                const createdObj = createdRaw ? new Date(createdRaw) : null;
+                const modifiedObj = modifiedRaw ? new Date(modifiedRaw) : null;
+                const validCreated = createdObj && !isNaN(createdObj.getTime()) ? createdObj : null;
+                const validModified = modifiedObj && !isNaN(modifiedObj.getTime()) ? modifiedObj : null;
+
+                return {
+                    docType: 'Office OOXML',
+                    author,
+                    lastModifiedBy,
+                    creatorTool: appName ? (appVersion ? `${appName} (v${appVersion})` : appName) : null,
+                    company,
+                    title,
+                    subject,
+                    keywords,
+                    revision,
+                    pages,
+                    words,
+                    totalTime,
+                    createdStr: validCreated ? validCreated.toLocaleString('es-MX') : null,
+                    modifiedStr: validModified ? validModified.toLocaleString('es-MX') : null,
+                    dateComparison: compareDocDates(validCreated, validModified)
+                };
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function decodePdfStringValue(rawToken) {
+            if (!rawToken) return null;
+            const t = rawToken.trim();
+            // Hex string <...> (handles UTF-16BE BOM FEFF and ASCII/Latin-1)
+            if (t.startsWith('<') && t.endsWith('>')) {
+                const hex = t.slice(1, -1).replace(/\s+/g, '');
+                if (hex.length < 2) return null;
+                const bytes = new Uint8Array(Math.floor(hex.length / 2));
+                for (let i = 0; i < bytes.length; i++) {
+                    bytes[i] = parseInt(hex.substr(i * 2, 2), 16) || 0;
+                }
+                if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+                    let out = '';
+                    for (let i = 2; i + 1 < bytes.length; i += 2) {
+                        out += String.fromCharCode((bytes[i] << 8) | bytes[i + 1]);
+                    }
+                    return out.replace(/\u0000/g, '').trim() || null;
+                }
+                return new TextDecoder('latin1').decode(bytes).replace(/[\x00-\x1F]/g, '').trim() || null;
+            }
+            // Literal string (...)
+            if (t.startsWith('(') && t.endsWith(')')) {
+                const inner = t.slice(1, -1);
+                const bytes = [];
+                for (let i = 0; i < inner.length; i++) {
+                    if (inner[i] === '\\' && i + 1 < inner.length) {
+                        const nx = inner[++i];
+                        if (nx === 'n') bytes.push(10);
+                        else if (nx === 'r') bytes.push(13);
+                        else if (nx === 't') bytes.push(9);
+                        else if (nx === 'b') bytes.push(8);
+                        else if (nx === 'f') bytes.push(12);
+                        else if (nx >= '0' && nx <= '7') {
+                            let oct = nx;
+                            if (i + 1 < inner.length && inner[i + 1] >= '0' && inner[i + 1] <= '7') oct += inner[++i];
+                            if (i + 1 < inner.length && inner[i + 1] >= '0' && inner[i + 1] <= '7') oct += inner[++i];
+                            bytes.push(parseInt(oct, 8) & 0xFF);
+                        } else {
+                            bytes.push(nx.charCodeAt(0) & 0xFF);
+                        }
+                    } else {
+                        bytes.push(inner.charCodeAt(i) & 0xFF);
+                    }
+                }
+                const arr = new Uint8Array(bytes);
+                if (arr.length >= 2 && arr[0] === 0xFE && arr[1] === 0xFF) {
+                    let out = '';
+                    for (let i = 2; i + 1 < arr.length; i += 2) {
+                        out += String.fromCharCode((arr[i] << 8) | arr[i + 1]);
+                    }
+                    return out.replace(/\u0000/g, '').trim() || null;
+                }
+                return new TextDecoder('latin1').decode(arr).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').trim() || null;
+            }
+            return t;
+        }
+
+        function parsePdfDateToObj(dateStr) {
+            if (!dateStr) return null;
+            const s = dateStr.trim();
+            // PDF format: D:YYYYMMDDHHmmSSOHH'mm'
+            const m = s.match(/^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?([Z+\-])?(\d{2})?'?(\d{2})?'?/);
+            if (m) {
+                const yr = parseInt(m[1], 10);
+                const mo = parseInt(m[2] || '01', 10) - 1;
+                const da = parseInt(m[3] || '01', 10);
+                const hr = parseInt(m[4] || '00', 10);
+                const mi = parseInt(m[5] || '00', 10);
+                const sc = parseInt(m[6] || '00', 10);
+                const tz = m[7];
+                if (tz === 'Z' || tz === '+' || tz === '-') {
+                    let utcMs = Date.UTC(yr, mo, da, hr, mi, sc);
+                    if (tz === '+' || tz === '-') {
+                        const tzH = parseInt(m[8] || '0', 10);
+                        const tzM = parseInt(m[9] || '0', 10);
+                        const offMs = (tzH * 60 + tzM) * 60000;
+                        utcMs += (tz === '+') ? -offMs : offMs;
+                    }
+                    const d = new Date(utcMs);
+                    if (!isNaN(d.getTime())) return d;
+                } else {
+                    const d = new Date(yr, mo, da, hr, mi, sc);
+                    if (!isNaN(d.getTime())) return d;
+                }
+            }
+            const iso = new Date(s);
+            return !isNaN(iso.getTime()) ? iso : null;
+        }
+
+        function extractPdfInfoField(pdfText, keyName) {
+            const re = new RegExp(`\\/${keyName}\\s*(\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>)`);
+            const m = pdfText.match(re);
+            return m ? decodePdfStringValue(m[1]) : null;
+        }
+
+        async function extractPdfInternalMeta(file) {
+            try {
+                const decoder = new TextDecoder('latin1');
+                let pdfText = '';
+                if (file.size <= 4 * 1024 * 1024) {
+                    pdfText = decoder.decode(new Uint8Array(await file.arrayBuffer()));
+                } else {
+                    const chunk = 512 * 1024;
+                    const head = decoder.decode(new Uint8Array(await file.slice(0, chunk).arrayBuffer()));
+                    const tail = decoder.decode(new Uint8Array(await file.slice(file.size - chunk, file.size).arrayBuffer()));
+                    pdfText = head + '\n' + tail;
+                }
+
+                const verMatch = pdfText.match(/%PDF-(\d+\.\d+)/);
+                const pdfVersion = verMatch ? `PDF ${verMatch[1]}` : 'PDF';
+                const isEncrypted = /\/Encrypt\b/.test(pdfText);
+
+                // Extract XMP block if present
+                const xmpMatch = pdfText.match(/<x:xmpmeta[\s\S]*?<\/x:xmpmeta>/i);
+                const xmpXml = xmpMatch ? xmpMatch[0] : '';
+
+                const author = extractPdfInfoField(pdfText, 'Author') || (xmpXml ? getXmlTagText(xmpXml, ['creator']) : null);
+                const creatorTool = extractPdfInfoField(pdfText, 'Creator') || (xmpXml ? getXmlTagText(xmpXml, ['CreatorTool']) : null);
+                const producer = extractPdfInfoField(pdfText, 'Producer') || (xmpXml ? getXmlTagText(xmpXml, ['Producer']) : null);
+                const title = extractPdfInfoField(pdfText, 'Title') || (xmpXml ? getXmlTagText(xmpXml, ['title']) : null);
+                const subject = extractPdfInfoField(pdfText, 'Subject') || (xmpXml ? getXmlTagText(xmpXml, ['description']) : null);
+                const keywords = extractPdfInfoField(pdfText, 'Keywords') || (xmpXml ? getXmlTagText(xmpXml, ['Keywords']) : null);
+
+                const rawCreation = extractPdfInfoField(pdfText, 'CreationDate') || (xmpXml ? getXmlTagText(xmpXml, ['CreateDate']) : null);
+                const rawMod = extractPdfInfoField(pdfText, 'ModDate') || (xmpXml ? getXmlTagText(xmpXml, ['ModifyDate']) : null);
+
+                const createdObj = parsePdfDateToObj(rawCreation);
+                const modifiedObj = parsePdfDateToObj(rawMod);
+
+                return {
+                    docType: pdfVersion,
+                    isEncrypted,
+                    author,
+                    creatorTool,
+                    producer,
+                    title,
+                    subject,
+                    keywords,
+                    createdStr: createdObj ? createdObj.toLocaleString('es-MX') : null,
+                    modifiedStr: modifiedObj ? modifiedObj.toLocaleString('es-MX') : null,
+                    dateComparison: compareDocDates(createdObj, modifiedObj)
+                };
+            } catch (_) {
+                return null;
+            }
+        }
+
+        // =========================================================
+        // 9. VERIFICACIÓN POR LOTES CONTRA ARCHIVO DE HASHES PREVIO
+        // =========================================================
+        let batchHashRef = null; // { fileName, entries: [{ fileName, baseName, md5, sha1, sha256 }], hashIndex: Map }
+
+        function normalizeFileNameKey(name) {
+            return String(name || '').replace(/\\/g, '/').split('/').pop().trim().toLowerCase();
+        }
+
+        async function parseXlsxRowsOffline(file) {
+            const entries = await parseZipDirectory(file);
+            if (!entries) return [];
+            const ssEntry = entries.find(e => e.name.toLowerCase() === 'xl/sharedstrings.xml');
+            const sheetEntry = entries.find(e => e.name.toLowerCase() === 'xl/worksheets/sheet1.xml');
+            if (!sheetEntry) return [];
+
+            const sharedStrings = [];
+            if (ssEntry) {
+                const ssXml = await readZipEntryText(file, ssEntry);
+                if (ssXml) {
+                    const siMatches = ssXml.matchAll(/<si>([\s\S]*?)<\/si>/gi);
+                    for (const m of siMatches) {
+                        const tParts = Array.from(m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/gi)).map(t => t[1]);
+                        const text = tParts.join('')
+                            .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+                        sharedStrings.push(text);
+                    }
+                }
+            }
+
+            const sheetXml = await readZipEntryText(file, sheetEntry);
+            if (!sheetXml) return [];
+            const rows = [];
+            const rowMatches = sheetXml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/gi);
+            for (const rm of rowMatches) {
+                const cells = [];
+                const cellMatches = rm[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/gi);
+                for (const cm of cellMatches) {
+                    const attrs = cm[1];
+                    const body = cm[2];
+                    const isShared = /\bt="s"/.test(attrs);
+                    const isInline = /\bt="inlineStr"/.test(attrs);
+                    if (isInline) {
+                        const t = body.match(/<t[^>]*>([\s\S]*?)<\/t>/i);
+                        cells.push(t ? t[1] : '');
+                    } else {
+                        const v = body.match(/<v>([\s\S]*?)<\/v>/i);
+                        if (!v) { cells.push(''); continue; }
+                        cells.push(isShared ? (sharedStrings[parseInt(v[1], 10)] || '') : v[1]);
+                    }
+                }
+                if (cells.length > 0) rows.push(cells);
+            }
+            return rows;
+        }
+
+        function extractHashesFromLine(rawLine) {
+            const line = String(rawLine || '').trim();
+            if (!line || line.startsWith('#')) return null;
+
+            const sha256Matches = line.match(/\b[0-9a-fA-F]{64}\b/g) || [];
+            const sha1Matches = line.match(/\b[0-9a-fA-F]{40}\b/g) || [];
+            const md5Matches = line.match(/\b[0-9a-fA-F]{32}\b/g) || [];
+
+            const sha256Val = sha256Matches[0] ? sha256Matches[0].toLowerCase() : null;
+            const sha1Val = sha1Matches[0] ? sha1Matches[0].toLowerCase() : null;
+            const md5Val = md5Matches[0] ? md5Matches[0].toLowerCase() : null;
+            if (!sha256Val && !sha1Val && !md5Val) return null;
+
+            // Extraer nombre de archivo si existe en la línea (soporta "hash  filename", "hash *filename", CSV/TSV)
+            let fileName = null;
+            const gnuMatch = line.match(/^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{40}|[0-9a-fA-F]{64})\s+\*?(.+)$/);
+            if (gnuMatch && gnuMatch[1]) {
+                fileName = gnuMatch[1].trim().replace(/^["']|["']$/g, '');
+            } else {
+                const cols = line.split(/[,;\t]/).map(c => c.trim().replace(/^["']|["']$/g, ''));
+                for (const col of cols) {
+                    if (!col) continue;
+                    if (/^[0-9a-fA-F]{32}$|^[0-9a-fA-F]{40}$|^[0-9a-fA-F]{64}$/.test(col)) continue;
+                    if (/\.[a-zA-Z0-9]{1,8}$/.test(col)) {
+                        fileName = col;
+                        break;
+                    }
+                }
+            }
+            return {
+                fileName,
+                baseName: fileName ? normalizeFileNameKey(fileName) : null,
+                md5: md5Val,
+                sha1: sha1Val,
+                sha256: sha256Val
+            };
+        }
+
+        async function parseBatchHashReferenceFile(file) {
+            const entries = [];
+            if (/\.xlsx$/i.test(file.name)) {
+                const rows = await parseXlsxRowsOffline(file);
+                rows.forEach((cells, rIdx) => {
+                    if (rIdx === 0 && cells.some(c => /nombre|archivo|sha|md5/i.test(c))) return;
+                    let md5 = null, sha1 = null, sha256 = null, fileName = null;
+                    cells.forEach((cellVal, cIdx) => {
+                        const v = String(cellVal || '').trim();
+                        if (/^[0-9a-fA-F]{64}$/.test(v) && !sha256) sha256 = v.toLowerCase();
+                        else if (/^[0-9a-fA-F]{40}$/.test(v) && !sha1) sha1 = v.toLowerCase();
+                        else if (/^[0-9a-fA-F]{32}$/.test(v) && !md5) md5 = v.toLowerCase();
+                        else if (cIdx === 0 && v && !fileName) fileName = v;
+                    });
+                    if (md5 || sha1 || sha256) {
+                        entries.push({
+                            fileName,
+                            baseName: fileName ? normalizeFileNameKey(fileName) : null,
+                            md5, sha1, sha256
+                        });
+                    }
+                });
+            } else {
+                const text = await file.text();
+                if (/\.json$/i.test(file.name)) {
+                    try {
+                        const parsed = JSON.parse(text);
+                        const arr = Array.isArray(parsed) ? parsed : (parsed.files || parsed.evidence || [parsed]);
+                        arr.forEach(obj => {
+                            if (!obj || typeof obj !== 'object') return;
+                            const fn = obj.fileName || obj.name || obj.archivo || null;
+                            const md5 = obj.md5 ? String(obj.md5).toLowerCase() : null;
+                            const sha1 = obj.sha1 ? String(obj.sha1).toLowerCase() : null;
+                            const sha256 = obj.sha256 ? String(obj.sha256).toLowerCase() : null;
+                            if (md5 || sha1 || sha256) {
+                                entries.push({ fileName: fn, baseName: fn ? normalizeFileNameKey(fn) : null, md5, sha1, sha256 });
+                            }
+                        });
+                    } catch (_) {}
+                }
+                if (entries.length === 0) {
+                    const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+                    for (const line of lines) {
+                        const item = extractHashesFromLine(line);
+                        if (item) entries.push(item);
+                    }
+                }
+            }
+
+            const hashIndex = new Map();
+            const nameIndex = new Map();
+            entries.forEach((entry, idx) => {
+                entry._idx = idx;
+                if (entry.md5) hashIndex.set(`md5:${entry.md5}`, entry);
+                if (entry.sha1) hashIndex.set(`sha1:${entry.sha1}`, entry);
+                if (entry.sha256) hashIndex.set(`sha256:${entry.sha256}`, entry);
+                if (entry.baseName) {
+                    if (!nameIndex.has(entry.baseName)) nameIndex.set(entry.baseName, []);
+                    nameIndex.get(entry.baseName).push(entry);
+                }
+            });
+
+            return { fileName: file.name, entries, hashIndex, nameIndex };
+        }
+
+        async function handleBatchHashReferenceFile(event) {
+            const input = event.target;
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            input.value = '';
+
+            try {
+                const parsed = await parseBatchHashReferenceFile(file);
+                if (!parsed || parsed.entries.length === 0) {
+                    showAlert("No se detectaron códigos HASH válidos (MD5, SHA-1 o SHA-256) en el archivo seleccionado.");
+                    return;
+                }
+                batchHashRef = parsed;
+                // Si el usuario tiene archivos cargados pero SHA-1 es el único algoritmo en la referencia, activar SHA-1
+                const onlySha1 = parsed.entries.every(e => e.sha1 && !e.md5 && !e.sha256);
+                if (onlySha1 && !config.sha1) {
+                    toggleSha1();
+                }
+                evaluateBatchVerification();
+            } catch (err) {
+                showAlert("No se pudo leer el archivo de referencia de hashes.");
+            }
+        }
+
+        function clearBatchHashReference() {
+            batchHashRef = null;
+            const metaEl = document.getElementById('batch-ref-meta');
+            const clearBtn = document.getElementById('btn-clear-batch-ref');
+            const pillsEl = document.getElementById('batch-summary-pills');
+            const missingEl = document.getElementById('batch-missing-drawer');
+            if (metaEl) metaEl.textContent = 'Soporta .txt, .csv, .md5, .sha1, .sha256 y .xlsx previo';
+            if (clearBtn) clearBtn.classList.add('hidden');
+            if (pillsEl) { pillsEl.classList.add('hidden'); pillsEl.innerHTML = ''; }
+            if (missingEl) { missingEl.classList.add('hidden'); missingEl.innerHTML = ''; }
+
+            processedEvidence.forEach(item => {
+                delete item.batchStatus;
+                const card = document.getElementById(item.id);
+                if (card) {
+                    card.classList.remove('match-true', 'match-tampered', 'match-unlisted', 'match-dim');
+                    const badge = document.getElementById(`batch-badge-${item.id}`);
+                    if (badge) { badge.classList.add('hidden'); badge.innerHTML = ''; }
+                }
+            });
+            if (config.verifyMode) searchHash(document.getElementById('hash-search').value);
+        }
+
+        function evaluateBatchVerification() {
+            if (!batchHashRef) return;
+
+            const metaEl = document.getElementById('batch-ref-meta');
+            const clearBtn = document.getElementById('btn-clear-batch-ref');
+            const pillsEl = document.getElementById('batch-summary-pills');
+            const missingEl = document.getElementById('batch-missing-drawer');
+
+            if (metaEl) {
+                metaEl.textContent = `Referencia: ${batchHashRef.fileName} (${batchHashRef.entries.length} registro${batchHashRef.entries.length === 1 ? '' : 's'})`;
+            }
+            if (clearBtn) clearBtn.classList.remove('hidden');
+
+            const matchedRefIndices = new Set();
+            let countOk = 0, countTampered = 0, countUnlisted = 0, countPending = 0;
+
+            processedEvidence.forEach(item => {
+                const card = document.getElementById(item.id);
+                const badge = document.getElementById(`batch-badge-${item.id}`);
+                const h = item.hashes || {};
+                const hasAnyHash = Boolean(h.md5 || h.sha256 || h.sha1);
+
+                if (card) card.classList.remove('match-true', 'match-tampered', 'match-unlisted', 'match-dim');
+
+                if (!hasAnyHash) {
+                    countPending++;
+                    item.batchStatus = { status: 'PENDIENTE', detail: 'Active Modo HASH o SHA-1 para verificar este archivo' };
+                    if (badge) {
+                        badge.className = 'batch-card-badge batch-card-unlisted font-mono';
+                        badge.innerHTML = '<span>⏳ PENDIENTE DE HASH</span><span style="font-weight:500;opacity:0.9;">Active Modo HASH para comparar contra referencia</span>';
+                    }
+                    return;
+                }
+
+                const baseKey = normalizeFileNameKey(item.file.name);
+                const byNameList = batchHashRef.nameIndex.get(baseKey) || [];
+                const matchedByHashEntry =
+                    (h.sha256 && batchHashRef.hashIndex.get(`sha256:${h.sha256.toLowerCase()}`)) ||
+                    (h.md5 && batchHashRef.hashIndex.get(`md5:${h.md5.toLowerCase()}`)) ||
+                    (h.sha1 && batchHashRef.hashIndex.get(`sha1:${h.sha1.toLowerCase()}`)) ||
+                    null;
+
+                if (matchedByHashEntry) {
+                    matchedRefIndices.add(matchedByHashEntry._idx);
+                    const matchedAlgs = [];
+                    if (h.sha256 && matchedByHashEntry.sha256 === h.sha256.toLowerCase()) matchedAlgs.push('SHA-256');
+                    if (h.md5 && matchedByHashEntry.md5 === h.md5.toLowerCase()) matchedAlgs.push('MD5');
+                    if (h.sha1 && matchedByHashEntry.sha1 === h.sha1.toLowerCase()) matchedAlgs.push('SHA-1');
+
+                    const renamedNote = (matchedByHashEntry.baseName && matchedByHashEntry.baseName !== baseKey)
+                        ? ` (Renombrado desde: ${matchedByHashEntry.fileName})`
+                        : '';
+                    countOk++;
+                    item.batchStatus = {
+                        status: 'INTEGRO (COINCIDE)',
+                        detail: `Verificado con ${matchedAlgs.join(' / ')}${renamedNote}`
+                    };
+                    if (card) card.classList.add('match-true');
+                    if (badge) {
+                        badge.className = 'batch-card-badge batch-card-ok font-mono';
+                        badge.innerHTML = `<span>✔ ÍNTEGRO — HASH COINCIDE (${escapeXml(matchedAlgs.join(' + '))})</span>${renamedNote ? `<span style="font-weight:500;">${escapeXml(renamedNote.trim())}</span>` : ''}`;
+                    }
+                } else if (byNameList.length > 0) {
+                    const expectedEntry = byNameList[0];
+                    matchedRefIndices.add(expectedEntry._idx);
+                    const expAlg = expectedEntry.sha256 ? 'SHA-256' : (expectedEntry.md5 ? 'MD5' : 'SHA-1');
+                    const expVal = expectedEntry.sha256 || expectedEntry.md5 || expectedEntry.sha1 || '';
+                    countTampered++;
+                    item.batchStatus = {
+                        status: 'ALTERADO (NO COINCIDE)',
+                        detail: `Esperado (${expAlg}): ${expVal}`
+                    };
+                    if (card) card.classList.add('match-tampered');
+                    if (badge) {
+                        badge.className = 'batch-card-badge batch-card-tampered font-mono';
+                        badge.innerHTML = `<span>✖ ALTERADO — HASH NO COINCIDE (${expAlg})</span><span style="font-weight:500;word-break:break-all;">Esperado: ${escapeXml(expVal.slice(0, 24))}…</span>`;
+                    }
+                } else {
+                    countUnlisted++;
+                    item.batchStatus = {
+                        status: 'NO LISTADO EN REFERENCIA',
+                        detail: 'El archivo no figura en el archivo de hashes previo'
+                    };
+                    if (card) card.classList.add('match-unlisted');
+                    if (badge) {
+                        badge.className = 'batch-card-badge batch-card-unlisted font-mono';
+                        badge.innerHTML = `<span>⚠ NO ENCONTRADO EN REFERENCIA</span><span style="font-weight:500;">No coincide con ningún registro previo</span>`;
+                    }
+                }
+            });
+
+            const missingEntries = batchHashRef.entries.filter(e => !matchedRefIndices.has(e._idx));
+
+            if (pillsEl) {
+                pillsEl.classList.remove('hidden');
+                pillsEl.innerHTML = `
+                    <span class="batch-pill batch-pill-ok font-mono">✔ Íntegros: ${countOk}</span>
+                    <span class="batch-pill batch-pill-err font-mono">✖ Alterados: ${countTampered}</span>
+                    <span class="batch-pill batch-pill-warn font-mono">⚠ No listados: ${countUnlisted}</span>
+                    <span class="batch-pill batch-pill-miss font-mono">○ Faltantes: ${missingEntries.length}</span>
+                `;
+            }
+
+            if (missingEl) {
+                if (missingEntries.length > 0 && processedEvidence.length > 0) {
+                    missingEl.classList.remove('hidden');
+                    const previewList = missingEntries.slice(0, 25).map(e => {
+                        const label = e.fileName || (e.sha256 ? `SHA256:${e.sha256.slice(0, 16)}…` : (e.md5 ? `MD5:${e.md5}` : `SHA1:${e.sha1.slice(0, 16)}…`));
+                        return `• ${escapeXml(label)}`;
+                    }).join('<br>');
+                    const extraNote = missingEntries.length > 25 ? `<br>… y ${missingEntries.length - 25} registro(s) más.` : '';
+                    missingEl.innerHTML = `<div style="font-weight:700;color:#fca5a5;margin-bottom:0.25rem;">ARCHIVOS EN REFERENCIA FALTANTES EN ESTE LOTE (${missingEntries.length}):</div>${previewList}${extraNote}`;
+                } else {
+                    missingEl.classList.add('hidden');
+                    missingEl.innerHTML = '';
+                }
+            }
+        }
 
         /* =========================================================
            FONDO DE PARTÍCULAS (IDÉNTICO A LA CALCULADORA FORENSE)
@@ -1570,8 +2899,17 @@
             config.verifyMode = !config.verifyMode;
             const btn = document.getElementById('btn-verify');
             const module = document.getElementById('verify-module');
-            if(config.verifyMode) { btn.classList.add('bg-blue-500/30', 'border-blue-500/50'); module.classList.remove('hidden'); } 
-            else { btn.classList.remove('bg-blue-500/30', 'border-blue-500/50'); module.classList.add('hidden'); document.getElementById('hash-search').value = ''; searchHash(''); }
+            if (config.verifyMode) {
+                btn.classList.add('bg-blue-500/30', 'border-blue-500/50');
+                module.classList.remove('hidden');
+                if (batchHashRef) evaluateBatchVerification();
+            } else {
+                btn.classList.remove('bg-blue-500/30', 'border-blue-500/50');
+                module.classList.add('hidden');
+                document.getElementById('hash-search').value = '';
+                if (batchHashRef) evaluateBatchVerification();
+                else document.querySelectorAll('.file-card').forEach(c => c.classList.remove('match-true', 'match-dim'));
+            }
         }
 
         function toggleSha1() {
@@ -1593,7 +2931,8 @@
                 });
             }
 
-            if (config.verifyMode) {
+            if (batchHashRef) evaluateBatchVerification();
+            if (config.verifyMode && document.getElementById('hash-search').value.trim()) {
                 searchHash(document.getElementById('hash-search').value);
             }
         }
@@ -1662,7 +3001,10 @@
                     evidenceItem.hashes.sha1 = hexVal;
                     evidenceItem._sha1Computing = false;
                     updateHashValue(`sha1-${cardId}`, hexVal);
-                    if (config.verifyMode) searchHash(document.getElementById('hash-search').value);
+                    if (batchHashRef) evaluateBatchVerification();
+                    if (config.verifyMode && document.getElementById('hash-search').value.trim()) {
+                        searchHash(document.getElementById('hash-search').value);
+                    }
                 }
             };
 
@@ -1680,12 +3022,20 @@
         }
 
         function searchHash(query) {
-            if(!config.verifyMode) return;
-            query = query.trim().toLowerCase();
+            if (!config.verifyMode) return;
+            query = String(query || '').trim().toLowerCase();
             const cards = document.querySelectorAll('.file-card');
-            if(!query) { cards.forEach(card => card.classList.remove('match-true', 'match-dim')); return; }
+            if (!query) {
+                if (batchHashRef) {
+                    evaluateBatchVerification();
+                } else {
+                    cards.forEach(card => card.classList.remove('match-true', 'match-dim', 'match-tampered', 'match-unlisted'));
+                }
+                return;
+            }
             cards.forEach(card => {
-                if(card.innerText.toLowerCase().includes(query)) { card.classList.add('match-true'); card.classList.remove('match-dim'); } 
+                card.classList.remove('match-tampered', 'match-unlisted');
+                if (card.innerText.toLowerCase().includes(query)) { card.classList.add('match-true'); card.classList.remove('match-dim'); } 
                 else { card.classList.add('match-dim'); card.classList.remove('match-true'); }
             });
         }
@@ -1779,8 +3129,10 @@
         document.getElementById('clear-btn').addEventListener('click', () => {
             document.getElementById('results-grid').innerHTML = '';
             document.getElementById('results-header').classList.add('hidden');
-            processedEvidence = []; 
-            if(config.verifyMode) searchHash('');
+            processedEvidence = [];
+            updateForensicHeaderIndicators();
+            if (batchHashRef) evaluateBatchVerification();
+            else if (config.verifyMode) searchHash('');
         });
 
         function handleFiles(files) {
@@ -1824,7 +3176,7 @@
                                  ${getFileIconSVG(file)}
                                </div>`;
             if (isImage) {
-                try { previewHTML = `<div class="w-full h-24 bg-gray-900 rounded-lg overflow-hidden flex items-center justify-center border border-gray-700/50"><img src="${URL.createObjectURL(file)}" alt="${file.name}" class="object-cover w-full h-full opacity-90"></div>`; } catch(e) {}
+                try { previewHTML = `<div class="w-full h-24 bg-gray-900 rounded-lg overflow-hidden flex items-center justify-center border border-gray-700/50"><img src="${URL.createObjectURL(file)}" alt="${escapeXml(file.name)}" class="object-cover w-full h-full opacity-90"></div>`; } catch(e) {}
             }
 
             const card = document.createElement('div');
@@ -1832,11 +3184,12 @@
             card.id = cardId;
             
             let htmlContent = `
+                <div id="batch-badge-${cardId}" class="hidden"></div>
                 <div class="mb-3 w-full">
                     ${previewHTML}
                 </div>
                 <div class="mb-2 w-full flex flex-col justify-center">
-                    <h4 class="font-bold text-base text-white break-words w-full leading-tight">${file.name}</h4>
+                    <h4 class="font-bold text-base text-white break-words w-full leading-tight">${escapeXml(file.name)}</h4>
                     ${config.modeHash && !config.modeMetadata ? `
                     <div class="flex justify-between items-center mt-1.5 gap-2">
                         <p class="text-xs text-gray-400">${formatBytes(file.size)}</p>
@@ -1848,7 +3201,8 @@
                     <div class="metadata-row items-center gap-1.5 mt-2 bg-purple-900/20 px-2.5 py-1 rounded text-[11px] text-purple-300 border border-purple-500/30" style="display: ${config.macTime ? 'flex' : 'none'}">
                         ${OFFLINE_ICONS.clock} Modificado: ${lastMod}
                     </div>` : ''}
-                </div>`;
+                </div>
+                <div id="magic-box-${cardId}" class="hidden"></div>`;
 
             if (config.modeMetadata) {
                 evidenceItem.extraMeta.creationDate = lastMod;
@@ -1856,8 +3210,9 @@
 
                 htmlContent += `
                     <div class="bg-purple-900/20 p-2.5 rounded border border-purple-500/30 mb-2 flex flex-col gap-1.5 shadow-inner">
-                        <p class="text-[10px] text-purple-300 font-mono break-all leading-tight">${OFFLINE_ICONS.folder} <b class="text-purple-100">RUTA:</b> ${rutaAbsoluta}</p>
-                        <p class="text-[10px] text-purple-300 font-mono break-all leading-tight">${OFFLINE_ICONS.signature} <b class="text-purple-100">TIPO:</b> ${extension} <span class="mx-1 text-purple-500">|</span> <b class="text-purple-100">MIME:</b> ${mime}</p>
+                        <p class="text-[10px] text-purple-300 font-mono break-all leading-tight">${OFFLINE_ICONS.folder} <b class="text-purple-100">RUTA:</b> ${escapeXml(rutaAbsoluta)}</p>
+                        <p class="text-[10px] text-purple-300 font-mono break-all leading-tight">${OFFLINE_ICONS.signature} <b class="text-purple-100">TIPO:</b> ${escapeXml(extension)} <span class="mx-1 text-purple-500">|</span> <b class="text-purple-100">MIME:</b> ${escapeXml(mime)}</p>
+                        <p id="meta-magic-${cardId}" class="text-[10px] text-purple-300 font-mono break-all leading-tight">${OFFLINE_ICONS.signature} <b class="text-purple-100">FIRMA BINARIA:</b> <span class="animate-pulse text-purple-200">Verificando...</span></p>
                         <p class="text-[10px] text-purple-300 font-mono break-all leading-tight">${OFFLINE_ICONS.scale} <b class="text-purple-100">TAMAÑO:</b> ${formatBytes(file.size)} <span class="text-purple-500/70">(${file.size} bytes)</span></p>
                         
                         <p id="meta-creation-${cardId}" class="text-[10px] text-purple-300 font-mono break-all leading-tight">${OFFLINE_ICONS.calendarPlus} <b class="text-purple-100">CREACIÓN:</b> <span class="animate-pulse text-purple-200">Analizando...</span></p>
@@ -1869,6 +3224,10 @@
                                      <p id="meta-dur-${cardId}" class="text-[10px] text-purple-300 font-mono break-all leading-tight">${OFFLINE_ICONS.clock} <b class="text-purple-100">DURACIÓN:</b> <span class="animate-pulse">Calculando...</span></p>` : ''}
                     </div>`;
             }
+
+            htmlContent += `
+                <div id="gps-box-${cardId}" class="hidden"></div>
+                <div id="doc-meta-box-${cardId}" class="hidden"></div>`;
 
             if (config.modeHash || config.sha1) {
                 htmlContent += `
@@ -2828,39 +4187,109 @@
                 foundCreator = osUser || 'Sistema Local / Propietario OS';
             }
 
-            evidenceItem.extraMeta.creationDate = foundCreation;
-            evidenceItem.extraMeta.creator = foundCreator;
-
-            if (creationEl) creationEl.innerHTML = `${OFFLINE_ICONS.calendarPlus} <b class="text-purple-100">CREACIÓN:</b> ${foundCreation}`;
-            if (creatorEl) creatorEl.innerHTML = `${OFFLINE_ICONS.user} <b class="text-purple-100">CREADOR:</b> ${foundCreator}`;
-
-            if (file.type === 'image/jpeg' || file.type === 'image/tiff' || /\.(jpe?g|tiff?)$/i.test(file.name)) {
-                try {
-                    EXIF.getData(file, function() {
-                        let make = EXIF.getTag(this, "Make") || '';
-                        let model = EXIF.getTag(this, "Model") || '';
-                        let software = EXIF.getTag(this, "Software") || '';
-                        let artist = EXIF.getTag(this, "Artist") || '';
-                        let datetime = EXIF.getTag(this, "DateTimeOriginal") || EXIF.getTag(this, "DateTime");
-
-                        let creatorInfo = artist || software;
-                        if (make || model) creatorInfo += creatorInfo ? ` (${make} ${model})` : `${make} ${model}`;
-
-                        if (creatorInfo && creatorInfo.trim() !== '') {
-                            evidenceItem.extraMeta.creator = creatorInfo.trim();
-                            if (creatorEl) creatorEl.innerHTML = `${OFFLINE_ICONS.user} <b class="text-purple-100">CREADOR:</b> ${evidenceItem.extraMeta.creator}`;
-                        }
-
-                        if (datetime) {
-                            const formattedExif = formatExifDateString(datetime);
-                            if (formattedExif) {
-                                evidenceItem.extraMeta.creationDate = formattedExif;
-                                if (creationEl) creationEl.innerHTML = `${OFFLINE_ICONS.calendarPlus} <b class="text-purple-100">CREACIÓN:</b> ${formattedExif}`;
-                            }
-                        }
-                    });
-                } catch (e) {}
+            if (!evidenceItem.extraMeta._lockedCreation) {
+                evidenceItem.extraMeta.creationDate = foundCreation;
+                if (creationEl) creationEl.innerHTML = `${OFFLINE_ICONS.calendarPlus} <b class="text-purple-100">CREACIÓN:</b> ${escapeXml(foundCreation)}`;
             }
+            if (!evidenceItem.extraMeta._lockedCreator) {
+                evidenceItem.extraMeta.creator = foundCreator;
+                if (creatorEl) creatorEl.innerHTML = `${OFFLINE_ICONS.user} <b class="text-purple-100">CREADOR:</b> ${escapeXml(foundCreator)}`;
+            }
+        }
+
+        window.copyRawText = function(text, btnEl) {
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(() => {
+                if (!btnEl) return;
+                const prev = btnEl.innerHTML;
+                btnEl.innerHTML = '✔ Copiado';
+                setTimeout(() => { btnEl.innerHTML = prev; }, 1600);
+            }).catch(() => {});
+        };
+
+        function renderMagicSignatureBox(cardId, magic) {
+            if (!magic) return;
+            const metaMagicEl = document.getElementById(`meta-magic-${cardId}`);
+            if (metaMagicEl) {
+                const colorClass = magic.isMismatch ? 'text-red-300 font-bold' : 'text-emerald-300';
+                metaMagicEl.innerHTML = `${OFFLINE_ICONS.signature} <b class="text-purple-100">FIRMA BINARIA:</b> <span class="${colorClass}">${escapeXml(magic.realFormat)}</span> <span class="text-purple-400/80">[${escapeXml(magic.magicHex)}]</span>`;
+            }
+
+            const box = document.getElementById(`magic-box-${cardId}`);
+            if (!box) return;
+            if (magic.isMismatch) {
+                box.className = 'magic-alert-banner font-mono';
+                box.innerHTML = `
+                    <div class="magic-alert-title">⚠ ALERTA: EXTENSIÓN ALTERADA / RENOMBRADA</div>
+                    <div><b>Firma real:</b> ${escapeXml(magic.realFormat)}</div>
+                    <div><b>Declarado:</b> .${escapeXml(magic.declaredExt)} <span style="opacity:0.75;">| Magic: ${escapeXml(magic.magicHex)}</span></div>
+                `;
+            } else {
+                box.className = 'mb-2';
+                box.innerHTML = `<span class="magic-ok-pill font-mono" title="Firma binaria Magic Bytes verificada">✔ Firma: ${escapeXml(magic.realFormat)} <span style="opacity:0.78;">[${escapeXml(magic.magicHex)}]</span></span>`;
+            }
+        }
+
+        function renderGpsBox(cardId, gps) {
+            const box = document.getElementById(`gps-box-${cardId}`);
+            if (!box || !gps) return;
+            const safeDec = escapeXml(gps.decimalText);
+            const safeDms = escapeXml(gps.dmsText);
+            box.className = 'forensic-gps-box font-mono';
+            box.innerHTML = `
+                <div class="forensic-gps-header">
+                    <span style="font-weight:800;color:#6ee7b7;letter-spacing:0.04em;">📍 GPS EXIF (0x8825)</span>
+                    <div style="display:flex;align-items:center;gap:0.3rem;">
+                        <button type="button" onclick="copyRawText('${safeDec}', this)" class="btn-kml-mini" title="Copiar coordenadas decimales">Copiar</button>
+                        <button type="button" onclick="exportSingleItemKML('${cardId}')" class="btn-kml-mini" title="Exportar coordenada a Google Earth (.KML)">Exportar .KML</button>
+                    </div>
+                </div>
+                <div><b style="color:#ecfdf5;">Decimal:</b> ${safeDec}</div>
+                <div><b style="color:#ecfdf5;">DMS:</b> ${safeDms}</div>
+                ${gps.altitude !== null ? `<div><b style="color:#ecfdf5;">Altitud:</b> ${gps.altitude} m</div>` : ''}
+                ${gps.gpsUtc ? `<div><b style="color:#ecfdf5;">Fecha/Hora GPS:</b> ${escapeXml(gps.gpsUtc)}</div>` : ''}
+            `;
+        }
+
+        function renderDocMetaBox(cardId, docMeta) {
+            const box = document.getElementById(`doc-meta-box-${cardId}`);
+            if (!box || !docMeta) return;
+
+            const rows = [];
+            if (docMeta.author) rows.push(`<div><b style="color:#eff6ff;">Autor:</b> ${escapeXml(docMeta.author)}</div>`);
+            if (docMeta.lastModifiedBy) rows.push(`<div><b style="color:#eff6ff;">Último Editor:</b> ${escapeXml(docMeta.lastModifiedBy)}</div>`);
+            if (docMeta.creatorTool) rows.push(`<div><b style="color:#eff6ff;">Creador / App:</b> ${escapeXml(docMeta.creatorTool)}</div>`);
+            if (docMeta.producer) rows.push(`<div><b style="color:#eff6ff;">Productor PDF:</b> ${escapeXml(docMeta.producer)}</div>`);
+            if (docMeta.company) rows.push(`<div><b style="color:#eff6ff;">Empresa / Org.:</b> ${escapeXml(docMeta.company)}</div>`);
+            if (docMeta.title) rows.push(`<div><b style="color:#eff6ff;">Título:</b> ${escapeXml(docMeta.title)}</div>`);
+            if (docMeta.subject) rows.push(`<div><b style="color:#eff6ff;">Asunto:</b> ${escapeXml(docMeta.subject)}</div>`);
+            if (docMeta.keywords) rows.push(`<div><b style="color:#eff6ff;">Palabras clave:</b> ${escapeXml(docMeta.keywords)}</div>`);
+            if (docMeta.revision) rows.push(`<div><b style="color:#eff6ff;">Revisión:</b> #${escapeXml(docMeta.revision)}${docMeta.totalTime ? ` | Edición: ${escapeXml(docMeta.totalTime)} min` : ''}</div>`);
+            if (docMeta.pages || docMeta.words) {
+                const stats = [docMeta.pages ? `${docMeta.pages} pág.` : null, docMeta.words ? `${docMeta.words} palabras` : null].filter(Boolean).join(' • ');
+                rows.push(`<div><b style="color:#eff6ff;">Extensión:</b> ${escapeXml(stats)}</div>`);
+            }
+            if (docMeta.createdStr) rows.push(`<div><b style="color:#eff6ff;">Creación Interna:</b> ${escapeXml(docMeta.createdStr)}</div>`);
+            if (docMeta.modifiedStr) rows.push(`<div><b style="color:#eff6ff;">Modificación Interna:</b> ${escapeXml(docMeta.modifiedStr)}</div>`);
+
+            if (rows.length === 0 && !docMeta.isEncrypted) return;
+
+            let badgeHtml = '';
+            if (docMeta.dateComparison) {
+                const cls = docMeta.dateComparison.status === 'anomaly'
+                    ? 'doc-date-anom'
+                    : (docMeta.dateComparison.status === 'modified' ? 'doc-date-mod' : 'doc-date-ok');
+                badgeHtml = `<div class="doc-date-badge ${cls}">${escapeXml(docMeta.dateComparison.label)}</div>`;
+            }
+
+            box.className = 'forensic-doc-box font-mono';
+            box.innerHTML = `
+                <div style="font-weight:800;color:#93c5fd;letter-spacing:0.04em;text-transform:uppercase;">
+                    📄 Metadatos Internos (${escapeXml(docMeta.docType)})${docMeta.isEncrypted ? ' • 🔒 CIFRADO' : ''}
+                </div>
+                ${rows.join('')}
+                ${badgeHtml}
+            `;
         }
 
         // Lee la duración y resolución mediante elemento HTML5 <video> (incluyendo corrección para duración Infinity)
@@ -2917,10 +4346,121 @@
         }
 
         async function extractMediaMetadata(file, cardId, evidenceItem) {
+            // 1. Verificación de Firma Binaria (Magic Bytes) — SIEMPRE activa para detectar extensiones alteradas
+            let magic = null;
+            try {
+                magic = await inspectBinarySignature(file);
+                evidenceItem.extraMeta.magic = magic;
+                renderMagicSignatureBox(cardId, magic);
+                updateForensicHeaderIndicators();
+            } catch (e) {
+                console.warn('Error inspeccionando Magic Bytes:', e);
+            }
+
+            // 2. Metadatos universales (cuando Modo Metadatos está activo)
             if (config.modeMetadata) {
                 extractUniversalFileMetadata(file, cardId, evidenceItem);
             }
 
+            // 3. Decodificación EXIF + GPS (0x8825) para imágenes JPEG/TIFF reales o declaradas
+            const isExifCandidate = (magic && (magic.realCategory === 'jpeg' || magic.realCategory === 'tiff'))
+                || file.type === 'image/jpeg' || file.type === 'image/tiff'
+                || /\.(jpe?g|tiff?)$/i.test(file.name);
+
+            if (isExifCandidate) {
+                try {
+                    EXIF.getData(file, function() {
+                        const creatorEl = document.getElementById(`meta-creator-${cardId}`);
+                        const creationEl = document.getElementById(`meta-creation-${cardId}`);
+                        const make = EXIF.getTag(this, "Make") || '';
+                        const model = EXIF.getTag(this, "Model") || '';
+                        const software = EXIF.getTag(this, "Software") || '';
+                        const artist = EXIF.getTag(this, "Artist") || '';
+                        const datetime = EXIF.getTag(this, "DateTimeOriginal") || EXIF.getTag(this, "DateTime");
+
+                        let creatorInfo = artist || software;
+                        if (make || model) creatorInfo += creatorInfo ? ` (${make} ${model})` : `${make} ${model}`;
+
+                        if (creatorInfo && creatorInfo.trim() !== '') {
+                            evidenceItem.extraMeta.creator = creatorInfo.trim();
+                            evidenceItem.extraMeta._lockedCreator = true;
+                            if (creatorEl) creatorEl.innerHTML = `${OFFLINE_ICONS.user} <b class="text-purple-100">CREADOR:</b> ${escapeXml(evidenceItem.extraMeta.creator)}`;
+                        }
+
+                        if (datetime) {
+                            const formattedExif = formatExifDateString(datetime);
+                            if (formattedExif) {
+                                evidenceItem.extraMeta.creationDate = formattedExif;
+                                evidenceItem.extraMeta._lockedCreation = true;
+                                if (creationEl) creationEl.innerHTML = `${OFFLINE_ICONS.calendarPlus} <b class="text-purple-100">CREACIÓN:</b> ${escapeXml(formattedExif)}`;
+                            }
+                        }
+
+                        const gps = computeGpsFromExifTags(this.exifdata);
+                        if (gps) {
+                            evidenceItem.extraMeta.gps = gps;
+                            renderGpsBox(cardId, gps);
+                            updateForensicHeaderIndicators();
+                        }
+                    });
+                } catch (e) {}
+            }
+
+            // 4. Metadatos internos completos de Office OOXML (.docx/.xlsx/.pptx) y PDF
+            const isOfficeDoc = (magic && ['docx', 'xlsx', 'pptx'].includes(magic.realCategory))
+                || /\.(docx|xlsx|pptx|docm|xlsm|pptm)$/i.test(file.name);
+            const isPdfDoc = (magic && magic.realCategory === 'pdf')
+                || /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+
+            if (isOfficeDoc) {
+                try {
+                    const docMeta = await extractOfficeInternalMeta(file, magic ? magic.zipEntries : null);
+                    if (docMeta) {
+                        if (magic && magic.realCategory === 'docx') docMeta.docType = 'DOCX (Word OOXML)';
+                        else if (magic && magic.realCategory === 'xlsx') docMeta.docType = 'XLSX (Excel OOXML)';
+                        else if (magic && magic.realCategory === 'pptx') docMeta.docType = 'PPTX (PowerPoint OOXML)';
+                        evidenceItem.extraMeta.docMeta = docMeta;
+
+                        const creatorEl = document.getElementById(`meta-creator-${cardId}`);
+                        const creationEl = document.getElementById(`meta-creation-${cardId}`);
+                        const bestAuthor = docMeta.author || docMeta.lastModifiedBy || docMeta.creatorTool;
+                        if (bestAuthor) {
+                            evidenceItem.extraMeta.creator = bestAuthor;
+                            evidenceItem.extraMeta._lockedCreator = true;
+                            if (creatorEl) creatorEl.innerHTML = `${OFFLINE_ICONS.user} <b class="text-purple-100">CREADOR:</b> ${escapeXml(bestAuthor)}`;
+                        }
+                        if (docMeta.createdStr) {
+                            evidenceItem.extraMeta.creationDate = docMeta.createdStr;
+                            evidenceItem.extraMeta._lockedCreation = true;
+                            if (creationEl) creationEl.innerHTML = `${OFFLINE_ICONS.calendarPlus} <b class="text-purple-100">CREACIÓN:</b> ${escapeXml(docMeta.createdStr)}`;
+                        }
+                        renderDocMetaBox(cardId, docMeta);
+                    }
+                } catch (e) {}
+            } else if (isPdfDoc) {
+                try {
+                    const docMeta = await extractPdfInternalMeta(file);
+                    if (docMeta) {
+                        evidenceItem.extraMeta.docMeta = docMeta;
+                        const creatorEl = document.getElementById(`meta-creator-${cardId}`);
+                        const creationEl = document.getElementById(`meta-creation-${cardId}`);
+                        const bestAuthor = docMeta.author || docMeta.creatorTool || docMeta.producer;
+                        if (bestAuthor) {
+                            evidenceItem.extraMeta.creator = bestAuthor;
+                            evidenceItem.extraMeta._lockedCreator = true;
+                            if (creatorEl) creatorEl.innerHTML = `${OFFLINE_ICONS.user} <b class="text-purple-100">CREADOR:</b> ${escapeXml(bestAuthor)}`;
+                        }
+                        if (docMeta.createdStr) {
+                            evidenceItem.extraMeta.creationDate = docMeta.createdStr;
+                            evidenceItem.extraMeta._lockedCreation = true;
+                            if (creationEl) creationEl.innerHTML = `${OFFLINE_ICONS.calendarPlus} <b class="text-purple-100">CREACIÓN:</b> ${escapeXml(docMeta.createdStr)}`;
+                        }
+                        renderDocMetaBox(cardId, docMeta);
+                    }
+                } catch (e) {}
+            }
+
+            // 5. Resolución de imágenes y duración/resolución de videos
             if (config.modeMetadata && file.type.startsWith('image/')) {
                 const img = new Image();
                 img.onload = () => {
@@ -2981,6 +4521,8 @@
             if (!config.modeHash) {
                 if (config.sha1) {
                     computeSha1ForEvidenceItem(evidenceItem);
+                } else if (batchHashRef) {
+                    evaluateBatchVerification();
                 }
                 return;
             }
@@ -3023,7 +4565,10 @@
                         ensureSha1SectionOnCard(evidenceItem);
                     }
                     
-                    if(config.verifyMode) searchHash(document.getElementById('hash-search').value);
+                    if (batchHashRef) evaluateBatchVerification();
+                    if (config.verifyMode && document.getElementById('hash-search').value.trim()) {
+                        searchHash(document.getElementById('hash-search').value);
+                    }
                     if (loader) { loader.style.opacity = '0'; setTimeout(() => loader.remove(), 300); }
                 }
             };
@@ -3162,7 +4707,21 @@
             }
 
             const hasAnyVideo = processedEvidence.some(item => isVideoFile(item.file) || (item.extraMeta && item.extraMeta.duration));
-            const headers = ["Nombre de Archivo", "Ruta", "Tamano", "Tamano (Bytes)"];
+            const hasAnyGps = processedEvidence.some(item => item.extraMeta && item.extraMeta.gps);
+            const hasAnyDocMeta = processedEvidence.some(item => item.extraMeta && item.extraMeta.docMeta);
+            const includeGpsCols = config.modeMetadata || hasAnyGps;
+            const includeDocCols = config.modeMetadata || hasAnyDocMeta;
+            const includeBatchCols = Boolean(batchHashRef);
+
+            const headers = [
+                "Nombre de Archivo",
+                "Ruta",
+                "Tamano",
+                "Tamano (Bytes)",
+                "Firma Real (Magic Bytes)",
+                "Magic Bytes (Hex)",
+                "Estado Extension"
+            ];
 
             if (hasAnyVideo && !config.modeMetadata) {
                 headers.push("Duracion de Video");
@@ -3180,28 +4739,56 @@
             } else if (config.macTime) {
                 headers.push("Fecha Modificacion (Tiempos MAC)");
             }
+            if (includeGpsCols) {
+                headers.push("GPS (Decimal)", "GPS (DMS)", "Altitud GPS (m)", "Fecha/Hora GPS (UTC)");
+            }
+            if (includeDocCols) {
+                headers.push(
+                    "Tipo Documento",
+                    "Autor Interno",
+                    "Creador / Aplicacion",
+                    "Productor / Ultimo Editor",
+                    "Titulo / Asunto",
+                    "Creacion Interna",
+                    "Modificacion Interna",
+                    "Comparativa Fechas"
+                );
+            }
             if (config.modeHash) {
                 headers.push("MD5", "SHA-256");
                 if (config.sha1) headers.push("SHA-1");
             } else if (config.sha1) {
                 headers.push("SHA-1");
             }
+            if (includeBatchCols) {
+                headers.push("Verificacion Lote", "Detalle Verificacion");
+            }
 
             const rows = processedEvidence.map(item => {
                 const f = item.file;
                 const h = item.hashes || {};
                 const meta = item.extraMeta || {};
+                const magic = meta.magic || null;
+                const gps = meta.gps || null;
+                const docMeta = meta.docMeta || null;
                 const ruta = f.customPath || f.path || f.name;
                 const lastMod = f.lastModified ? new Date(f.lastModified).toLocaleString('es-MX') : 'Desconocido';
                 const mime = f.type || 'Desconocido/No asignado';
                 const ext = f.name.includes('.') ? f.name.split('.').pop().toUpperCase() : 'Desconocido';
                 const vidDur = meta.duration || (isVideoFile(f) ? 'No disponible' : 'N/A');
 
+                const magicStatus = magic
+                    ? (magic.isMismatch ? `ALTERADA: ${magic.alertText}` : 'OK (Coincide)')
+                    : 'No verificado';
+
                 const rowData = [
                     { v: f.name, t: 's' },
                     { v: ruta, t: 's' },
                     { v: formatBytes(f.size), t: 's' },
-                    { v: Number(f.size) || 0, t: 'n' }
+                    { v: Number(f.size) || 0, t: 'n' },
+                    { v: magic ? magic.realFormat : 'No analizado', t: 's' },
+                    { v: magic ? magic.magicHex : 'N/A', t: 's' },
+                    { v: magicStatus, t: 's' }
                 ];
 
                 if (hasAnyVideo && !config.modeMetadata) {
@@ -3220,6 +4807,32 @@
                 } else if (config.macTime) {
                     rowData.push({ v: lastMod, t: 's' });
                 }
+                if (includeGpsCols) {
+                    rowData.push(
+                        { v: gps ? gps.decimalText : 'N/A', t: 's' },
+                        { v: gps ? gps.dmsText : 'N/A', t: 's' },
+                        { v: (gps && gps.altitude !== null) ? `${gps.altitude} m` : 'N/A', t: 's' },
+                        { v: (gps && gps.gpsUtc) ? gps.gpsUtc : 'N/A', t: 's' }
+                    );
+                }
+                if (includeDocCols) {
+                    const producerOrEditor = docMeta
+                        ? [docMeta.producer, docMeta.lastModifiedBy].filter(Boolean).join(' / ') || 'N/A'
+                        : 'N/A';
+                    const titleOrSubject = docMeta
+                        ? [docMeta.title, docMeta.subject].filter(Boolean).join(' — ') || 'N/A'
+                        : 'N/A';
+                    rowData.push(
+                        { v: docMeta ? (docMeta.docType + (docMeta.isEncrypted ? ' (Cifrado)' : '')) : 'N/A', t: 's' },
+                        { v: (docMeta && docMeta.author) ? docMeta.author : 'N/A', t: 's' },
+                        { v: (docMeta && docMeta.creatorTool) ? docMeta.creatorTool : 'N/A', t: 's' },
+                        { v: producerOrEditor, t: 's' },
+                        { v: titleOrSubject, t: 's' },
+                        { v: (docMeta && docMeta.createdStr) ? docMeta.createdStr : 'N/A', t: 's' },
+                        { v: (docMeta && docMeta.modifiedStr) ? docMeta.modifiedStr : 'N/A', t: 's' },
+                        { v: (docMeta && docMeta.dateComparison) ? docMeta.dateComparison.label : 'N/A', t: 's' }
+                    );
+                }
                 if (config.modeHash) {
                     rowData.push(
                         { v: h.md5 || 'N/A', t: 's' },
@@ -3230,6 +4843,12 @@
                     }
                 } else if (config.sha1) {
                     rowData.push({ v: h.sha1 || 'N/A', t: 's' });
+                }
+                if (includeBatchCols) {
+                    rowData.push(
+                        { v: (item.batchStatus && item.batchStatus.status) ? item.batchStatus.status : 'N/A', t: 's' },
+                        { v: (item.batchStatus && item.batchStatus.detail) ? item.batchStatus.detail : 'N/A', t: 's' }
+                    );
                 }
                 return rowData;
             });
