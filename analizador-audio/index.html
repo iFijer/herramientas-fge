@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Isaí Figueroa J.">
     <title>Analizador Forense de Audio - Creado por Isaí Figueroa J.</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230f172a' stroke='%23fb7185' stroke-width='6'/%3E%3Cpath d='M25 50h10l6-22 10 44 10-34 6 12h8' fill='none' stroke='%23fb7185' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/x-icon" href="https://isaifijer.com.mx/imagenes/favicon.ico">
     <style>
         *, ::before, ::after {
             box-sizing: border-box;
@@ -13,9 +14,9 @@
         }
         :root {
             --bg-deep: #020617;
-            --surface-glass: rgba(15, 23, 42, 0.78);
+            --surface-glass: rgba(15, 23, 42, 0.72);
             --surface-dark: rgba(2, 6, 23, 0.72);
-            --border-soft: rgba(148, 163, 184, 0.18);
+            --border-soft: rgba(59, 130, 246, 0.3);
             --accent-rose: #fb7185;
             --accent-cyan: #38bdf8;
             --accent-emerald: #34d399;
@@ -27,7 +28,7 @@
             min-height: 100vh;
             background-color: #050505;
             color: var(--text-main);
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            font-family: 'Rajdhani', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
         }
@@ -36,7 +37,10 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 1.85rem 1.25rem 3rem;
+            padding: 2rem 1rem 3rem;
+        }
+        @media (min-width: 768px) {
+            body { padding-left: 2rem; padding-right: 2rem; }
         }
         button, input, select, textarea {
             font-family: inherit;
@@ -51,7 +55,7 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
-        /* Fondo de partículas interactivo */
+        /* Fondo de partículas interactivo (mismo estilo que todos los módulos) */
         #network-canvas {
             position: fixed;
             inset: 0;
@@ -63,89 +67,135 @@
             pointer-events: none;
         }
 
-        /* Botón Inicio fijo (no se desplaza con el scroll) */
+        /* Botón Inicio superior izquierdo (estático al hacer scroll, idéntico a todos los módulos) */
         .btn-inicio {
-            position: fixed;
-            top: 24px;
-            left: 24px;
-            z-index: 60;
+            position: absolute;
+            top: 1.25rem;
+            left: 1.25rem;
+            z-index: 40;
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            padding: 0.55rem 1.15rem;
-            background: rgba(15, 23, 42, 0.78);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            border-radius: 9999px;
-            color: #e2e8f0;
-            font-size: 0.85rem;
+            padding: 0.55rem 1rem;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            border-radius: 0.65rem;
+            color: #bfdbfe;
+            font-size: 0.8rem;
             font-weight: 700;
-            letter-spacing: 0.06em;
             text-transform: uppercase;
+            letter-spacing: 0.08em;
             text-decoration: none;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4), 0 0 12px rgba(59, 130, 246, 0.15);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .btn-inicio:hover {
-            background: rgba(56, 189, 248, 0.16);
-            border-color: rgba(56, 189, 248, 0.8);
+            background: rgba(37, 99, 235, 0.25);
+            border-color: #22d3ee;
             color: #ffffff;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 22px rgba(56, 189, 248, 0.25);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.45);
+            transform: translateY(-1px);
         }
 
-        /* Logo FGE fijo superior derecho */
+        /* Logo FGE superior derecho (estático al hacer scroll, idéntico a todos los módulos) */
         .logo-fge {
-            position: fixed;
-            top: 16px;
-            right: 24px;
-            z-index: 60;
-            width: 82px;
-            height: 82px;
+            position: absolute;
+            top: 0.9rem;
+            right: 1.25rem;
+            z-index: 40;
+            width: 5.75rem;
+            height: 5.75rem;
+            background: transparent;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
             display: flex;
             align-items: center;
             justify-content: center;
-            pointer-events: none;
-            filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.75));
+            transition: transform 0.25s ease, filter 0.25s ease;
+            user-select: none;
+        }
+        .logo-fge:hover {
+            transform: scale(1.05);
+            filter: drop-shadow(0 0 14px rgba(148, 163, 184, 0.45));
         }
 
-        /* Encabezado */
+        /* Encabezado idéntico al estándar de todos los módulos FGE */
         .page-header {
             position: relative;
             z-index: 10;
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
             text-align: center;
-            gap: 0.45rem;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.75rem;
+        }
+        .header-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
         }
         .header-icon-box {
             width: 4rem;
             height: 4rem;
-            border-radius: 1rem;
-            background: linear-gradient(135deg, #be123c 0%, #fb7185 52%, #0284c7 100%);
-            box-shadow: 0 0 26px rgba(251, 113, 133, 0.42), inset 0 0 12px rgba(255, 255, 255, 0.22);
-            border: 1px solid rgba(253, 164, 175, 0.55);
+            border-radius: 1.15rem;
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #06b6d4 100%);
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             display: flex;
             align-items: center;
             justify-content: center;
             position: relative;
         }
+        @keyframes recPing {
+            75%, 100% { transform: scale(2); opacity: 0; }
+        }
+        .rec-dot-ping {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 0.625rem;
+            height: 0.625rem;
+            border-radius: 9999px;
+            background-color: #f87171;
+            animation: recPing 1.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        .rec-dot-solid {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 0.625rem;
+            height: 0.625rem;
+            border-radius: 9999px;
+            background-color: #ef4444;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
         .title-gradient {
-            font-size: clamp(1.35rem, 2.5vw, 1.95rem);
-            font-weight: 800;
-            letter-spacing: 0.07em;
+            font-size: 1.5rem;
+            line-height: 2rem;
+            font-weight: 700;
+            letter-spacing: 0.025em;
             text-transform: uppercase;
-            background: linear-gradient(to right, #fda4af, #ffffff, #7dd3fc);
+            background: linear-gradient(to right, #ffffff, #bfdbfe);
             -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+            background-clip: text;
+            color: transparent;
+        }
+        @media (min-width: 768px) {
+            .title-gradient {
+                font-size: 1.875rem;
+                line-height: 2.25rem;
+            }
         }
         .subtitle-credit {
-            font-size: 0.8rem;
-            letter-spacing: 0.08em;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            font-weight: 500;
+            margin-top: 0.375rem;
+            letter-spacing: 0.05em;
             text-transform: uppercase;
             color: rgba(147, 197, 253, 0.85);
         }
@@ -153,27 +203,28 @@
             color: #60a5fa;
             font-weight: 700;
             text-decoration: none;
+            transition: color 0.2s ease-in-out;
         }
         .subtitle-credit a:hover {
-            color: #ffffff;
+            color: #93c5fd;
             text-decoration: underline;
         }
 
-        /* Layout principal dividido en 2 columnas: Izquierda (Analizador) | Derecha (Transcripción por Hablante) */
+        /* Layout principal dividido en 2 columnas: Izquierda (Analizador + Reproducción) | Derecha (Transcripción por Hablante) */
         .workspace {
             position: relative;
             z-index: 10;
             width: 100%;
-            max-width: 1780px;
+            max-width: 1860px;
             display: grid;
-            grid-template-columns: minmax(0, 1.32fr) minmax(390px, 0.92fr);
-            gap: 1.15rem;
+            grid-template-columns: minmax(0, 1.44fr) minmax(390px, 0.88fr);
+            gap: 1.1rem;
             align-items: start;
         }
         .workspace-left {
             display: flex;
             flex-direction: column;
-            gap: 1.1rem;
+            gap: 1.05rem;
             min-width: 0;
         }
         .workspace-right {
@@ -432,17 +483,29 @@
             accent-color: #38bdf8;
         }
 
+        /* Fila al mismo nivel: Análisis Acústico (izq) + Reproducción y Velocidad sin Distorsión (der) */
+        .viz-playback-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1.32fr) minmax(305px, 0.92fr);
+            gap: 1.05rem;
+            align-items: stretch;
+        }
+        .viz-playback-row > .glass-panel {
+            min-width: 0;
+            height: 100%;
+        }
+
         /* Controles de transporte, velocidad y filtros DSP */
         .controls-split {
             display: grid;
-            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-            gap: 1.15rem;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1.05rem;
         }
         .control-card {
-            padding: 1.1rem 1.25rem;
+            padding: 1.05rem 1.15rem;
             display: flex;
             flex-direction: column;
-            gap: 0.85rem;
+            gap: 0.78rem;
         }
         .transport-row {
             display: flex;
@@ -912,23 +975,55 @@
         }
         .seg-text-edit:focus { border-color: #38bdf8; }
 
-        .transcript-full-textarea {
+        /* Hoja Blanca de Transcripción estilo documento Word (lista para copiar y pegar sin tablas) */
+        .transcript-doc-sheet {
             width: 100%;
-            min-height: 290px;
+            min-height: 310px;
             flex: 1 1 auto;
-            background: rgba(2, 6, 23, 0.74);
-            border: 1px solid rgba(71, 85, 105, 0.68);
-            border-radius: 0.68rem;
-            padding: 0.8rem 0.9rem;
-            font-size: 0.84rem;
-            line-height: 1.65;
-            color: #f8fafc;
-            resize: vertical;
+            background: #ffffff;
+            color: #111827;
+            font-family: 'Calibri', 'Arial', system-ui, sans-serif;
+            font-size: 10.8pt;
+            line-height: 1.56;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.65rem;
+            padding: 1.05rem 1.2rem;
             outline: none;
+            box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.08);
+            overflow-wrap: break-word;
+            word-break: break-word;
+            white-space: normal;
         }
-        .transcript-full-textarea:focus {
+        .transcript-doc-sheet:focus {
             border-color: #38bdf8;
-            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+        }
+        .transcript-doc-sheet p {
+            margin: 0 0 0.32rem 0;
+            color: #111827;
+        }
+        .transcript-doc-sheet p.doc-inicio {
+            margin-bottom: 0.36rem;
+            color: #111827;
+        }
+        .transcript-doc-sheet strong,
+        .transcript-doc-sheet b {
+            font-weight: 700;
+            color: #000000;
+        }
+        .transcript-doc-sheet .doc-ts {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 9pt;
+            color: #475569;
+            margin-right: 0.35rem;
+        }
+        .transcript-doc-placeholder {
+            color: #64748b;
+            font-style: italic;
+            font-size: 0.86rem;
+            line-height: 1.55;
+            padding: 2rem 0.5rem;
+            text-align: center;
         }
 
         .export-bar {
@@ -944,12 +1039,12 @@
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
-            padding: 0.65rem 1.2rem;
+            padding: 0.62rem 1.05rem;
             border-radius: 0.6rem;
             background: linear-gradient(135deg, #2563eb, #1d4ed8);
             border: 1px solid rgba(147, 197, 253, 0.5);
             color: #ffffff;
-            font-size: 0.8rem;
+            font-size: 0.76rem;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -1062,35 +1157,37 @@
         }
         .leave-btn-confirm:hover { background: #fcd34d; }
 
-        @media (max-width: 1380px) {
-            .controls-split { grid-template-columns: 1fr; }
+        @media (max-width: 1320px) {
+            .viz-playback-row { grid-template-columns: 1fr; }
         }
-        @media (max-width: 1180px) {
+        @media (max-width: 1120px) {
             .workspace { grid-template-columns: 1fr; }
             .workspace-right { position: static; }
             .transcript-panel { max-height: none; }
-            .controls-split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+            .viz-playback-row { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.95fr); }
         }
         @media (max-width: 900px) {
-            .top-grid, .controls-split { grid-template-columns: 1fr; }
-            .logo-fge { width: 64px; height: 64px; top: 12px; right: 12px; }
-            .btn-inicio { top: 14px; left: 12px; padding: 0.45rem 0.85rem; font-size: 0.76rem; }
+            .top-grid, .viz-playback-row { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 639px) {
+            .btn-inicio { top: 0.85rem; left: 0.85rem; padding: 0.45rem 0.75rem; font-size: 0.72rem; }
+            .logo-fge { top: 0.65rem; right: 0.75rem; width: 4.1rem; height: 4.1rem; }
         }
     </style>
 </head>
 <body>
     <canvas id="network-canvas"></canvas>
 
-    <!-- BOTÓN INICIO FIJO -->
+    <!-- BOTÓN SUPERIOR IZQUIERDO: REGRESAR AL MENÚ PRINCIPAL (ESTÁTICO AL HACER SCROLL) -->
     <a href="../index.html" class="btn-inicio" title="Volver al Menú Principal">
-        <svg style="width:1.15em;height:1.15em;color:#38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg style="width:1.25em;height:1.25em;color:#22d3ee;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
             <polyline points="9 22 9 12 15 12 15 22"/>
         </svg>
         <span>Inicio</span>
     </a>
 
-    <!-- LOGO FGE FIJO SUPERIOR DERECHO -->
+    <!-- LOGO SUPERIOR DERECHO: FISCALÍA GENERAL DEL ESTADO DE MORELOS -->
     <div class="logo-fge" title="Fiscalía General del Estado de Morelos">
         <svg viewBox="0 0 240 240" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -1109,7 +1206,7 @@
             </g>
             <line x1="34" y1="81" x2="49" y2="62" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round"/>
             <line x1="206" y1="81" x2="191" y2="62" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round"/>
-            <text fill="#ffffff" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="22" font-weight="900" letter-spacing="3.5">
+            <text fill="#ffffff" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="21" font-weight="900" letter-spacing="3.5">
                 <textPath href="#fge-arc-top" startOffset="50%" text-anchor="middle">MORELOS</textPath>
             </text>
             <text fill="#ffffff" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="18" font-weight="900" letter-spacing="1.6">
@@ -1138,17 +1235,22 @@
         </svg>
     </div>
 
-    <!-- ENCABEZADO -->
+    <!-- ENCABEZADO (Mismo estilo, ícono azul con punto rojo parpadeando y posicionamiento que todos los módulos) -->
     <header class="page-header">
-        <div class="header-icon-box">
-            <svg style="width:2.1rem;height:2.1rem;color:#ffffff;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 12h2.5l2-6 3 12 3-15 3 14 2-5H22"/>
-            </svg>
+        <div class="header-stack">
+            <div class="header-icon-box">
+                <svg style="width:2.25rem;height:2.25rem;color:#ffffff;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12h2.5l2-6 3 12 3-15 3 14 2-5H22"/>
+                </svg>
+                <!-- Indicador REC rojo parpadeante -->
+                <span class="rec-dot-ping" aria-hidden="true"></span>
+                <span class="rec-dot-solid" aria-hidden="true"></span>
+            </div>
+            <h1 class="title-gradient">ANALIZADOR FORENSE DE AUDIO</h1>
         </div>
-        <h1 class="title-gradient">Analizador Forense de Audio</h1>
-        <p class="subtitle-credit">
-            Notas de voz y grabaciones · Creado por <a href="http://www.isaifijer.com.mx" target="_blank" rel="noopener noreferrer">Isaí Figueroa J.</a>
-        </p>
+        <h2 class="subtitle-credit">
+            Creado por <a href="http://www.isaifijer.com.mx" target="_blank" rel="noopener noreferrer">Isaí Figueroa J.</a>
+        </h2>
     </header>
 
     <main class="workspace">
@@ -1226,56 +1328,55 @@
             </div>
         </section>
 
-        <!-- FILA 2: FORMA DE ONDA + ESPECTROGRAMA (WEB AUDIO API + FFT) -->
-        <section id="vizSection" class="glass-panel viz-panel">
-            <div class="viz-toolbar">
-                <div class="viz-title-group">
-                    <h2 class="section-title">Análisis Acústico: Forma de Onda y Espectrograma</h2>
-                    <span id="loopInfoPill" class="badge-pill badge-amber hidden">Bucle A-B: --</span>
-                    <span id="voiceBandVizPill" class="badge-pill badge-emerald hidden">Banda vocal 300–3400 Hz activa</span>
+        <!-- FILA 2 (AL MISMO NIVEL): ANÁLISIS ACÚSTICO (IZQ) + REPRODUCCIÓN Y VELOCIDAD SIN DISTORSIÓN (DER) -->
+        <section class="viz-playback-row">
+            <div id="vizSection" class="glass-panel viz-panel">
+                <div class="viz-toolbar">
+                    <div class="viz-title-group">
+                        <h2 class="section-title">Análisis Acústico: Forma de Onda y Espectrograma</h2>
+                        <span id="loopInfoPill" class="badge-pill badge-amber hidden">Bucle A-B: --</span>
+                        <span id="voiceBandVizPill" class="badge-pill badge-emerald hidden">Banda vocal 300–3400 Hz activa</span>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;">
+                        <label style="display:inline-flex;align-items:center;gap:0.3rem;font-size:11px;color:#cbd5e1;">
+                            <span>Paleta:</span>
+                            <select id="specPaletteSelect" class="field-dark" style="width:auto;padding:0.22rem 0.45rem;font-size:11px;" onchange="redrawSpectrogramFromCache()">
+                                <option value="inferno" selected>Inferno (Forense)</option>
+                                <option value="viridis">Viridis</option>
+                                <option value="cyan">Cian Acústico</option>
+                                <option value="gray">Escala de Grises</option>
+                            </select>
+                        </label>
+                        <label style="display:inline-flex;align-items:center;gap:0.3rem;font-size:11px;color:#cbd5e1;">
+                            <span>Zoom:</span>
+                            <input type="range" id="zoomSlider" min="1" max="16" step="1" value="1" oninput="handleZoomChange()" style="width:78px;accent-color:#fb7185;">
+                            <span id="zoomLabel" class="font-mono" style="min-width:24px;color:#fda4af;font-weight:700;">1x</span>
+                        </label>
+                        <button type="button" class="btn-mini" onclick="downloadAcousticSnapshotPNG()" title="Descargar imagen PNG de forma de onda y espectrograma">Captura PNG</button>
+                    </div>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
-                    <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:11px;color:#cbd5e1;">
-                        <span>Paleta:</span>
-                        <select id="specPaletteSelect" class="field-dark" style="width:auto;padding:0.25rem 0.5rem;font-size:11px;" onchange="redrawSpectrogramFromCache()">
-                            <option value="inferno" selected>Inferno (Forense)</option>
-                            <option value="viridis">Viridis</option>
-                            <option value="cyan">Cian Acústico</option>
-                            <option value="gray">Escala de Grises</option>
-                        </select>
-                    </label>
-                    <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:11px;color:#cbd5e1;">
-                        <span>Zoom:</span>
-                        <input type="range" id="zoomSlider" min="1" max="16" step="1" value="1" oninput="handleZoomChange()" style="width:95px;accent-color:#fb7185;">
-                        <span id="zoomLabel" class="font-mono" style="min-width:28px;color:#fda4af;font-weight:700;">1x</span>
-                    </label>
-                    <button type="button" class="btn-mini" onclick="downloadAcousticSnapshotPNG()" title="Descargar imagen PNG de forma de onda y espectrograma">Captura PNG</button>
+
+                <div class="canvas-stack">
+                    <div class="canvas-box">
+                        <span class="canvas-label">Forma de Onda (Amplitud · Clic para posicionar · Arrastrar para tramo A-B)</span>
+                        <canvas id="waveformCanvas"></canvas>
+                    </div>
+                    <div class="canvas-box">
+                        <span class="canvas-label" id="specAxisLabel">Espectrograma STFT (0 Hz – Nyquist · FFT 1024)</span>
+                        <canvas id="spectrogramCanvas"></canvas>
+                    </div>
+                </div>
+
+                <div id="panRow" class="scroll-bar-row hidden">
+                    <span>Desplazar línea de tiempo:</span>
+                    <input type="range" id="panSlider" min="0" max="1000" value="0" oninput="handlePanChange()">
+                    <span id="panRangeText" class="font-mono">00:00 – 00:00</span>
                 </div>
             </div>
 
-            <div class="canvas-stack">
-                <div class="canvas-box">
-                    <span class="canvas-label">Forma de Onda (Amplitud · Clic para posicionar · Arrastrar para tramo A-B)</span>
-                    <canvas id="waveformCanvas"></canvas>
-                </div>
-                <div class="canvas-box">
-                    <span class="canvas-label" id="specAxisLabel">Espectrograma STFT (0 Hz – Nyquist · FFT 1024)</span>
-                    <canvas id="spectrogramCanvas"></canvas>
-                </div>
-            </div>
-
-            <div id="panRow" class="scroll-bar-row hidden">
-                <span>Desplazar línea de tiempo:</span>
-                <input type="range" id="panSlider" min="0" max="1000" value="0" oninput="handlePanChange()">
-                <span id="panRangeText" class="font-mono">00:00 – 00:00</span>
-            </div>
-        </section>
-
-        <!-- FILA 3: CONTROL DE VELOCIDAD SIN DISTORSIÓN + FILTROS DE LIMPIEZA DSP -->
-        <section class="controls-split">
-            <!-- Panel Izquierdo: Transporte + Velocidad sin distorsionar la voz -->
-            <div class="glass-panel control-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <!-- REPRODUCCIÓN Y VELOCIDAD SIN DISTORSIÓN (AL MISMO NIVEL QUE EL ANÁLISIS ACÚSTICO) -->
+            <div id="playbackCard" class="glass-panel control-card">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.45rem;">
                     <h2 class="section-title">Reproducción y Velocidad sin Distorsión</h2>
                     <span id="pitchLockBadge" class="badge-pill badge-emerald">✔ Voz sin distorsión (Pitch Lock)</span>
                 </div>
@@ -1294,8 +1395,8 @@
                 </div>
 
                 <div class="speed-box">
-                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">
-                        <span style="font-size:11.5px;font-weight:700;color:#e2e8f0;">Control de Velocidad (preservando el tono original):</span>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4rem;">
+                        <span style="font-size:11px;font-weight:700;color:#e2e8f0;">Control de Velocidad (preservando el tono original):</span>
                         <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:11px;color:#6ee7b7;cursor:pointer;">
                             <input type="checkbox" id="chkPreservePitch" checked onchange="applyPlaybackSpeed()" style="accent-color:#34d399;">
                             <span>Preservar tono vocal</span>
@@ -1318,14 +1419,16 @@
                     </div>
                 </div>
 
-                <div class="meter-wrap">
+                <div class="meter-wrap" style="margin-top:auto;">
                     <span class="font-mono" style="font-size:10px;color:#94a3b8;text-transform:uppercase;">Espectro Vivo</span>
                     <canvas id="liveSpectrumCanvas"></canvas>
-                    <span id="liveDbLabel" class="font-mono" style="font-size:10.5px;min-width:56px;text-align:right;color:#34d399;">-∞ dB</span>
+                    <span id="liveDbLabel" class="font-mono" style="font-size:10.5px;min-width:52px;text-align:right;color:#34d399;">-∞ dB</span>
                 </div>
             </div>
+        </section>
 
-            <!-- Panel Derecho: Filtros de Limpieza Acústica (Web Audio API) -->
+        <!-- FILA 3: FILTROS DE LIMPIEZA FORENSE (WEB AUDIO API) -->
+        <section class="controls-split">
             <div class="glass-panel control-card">
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">
                     <h2 class="section-title">Filtros de Limpieza Forense (Web Audio API)</h2>
@@ -1393,7 +1496,7 @@
         </section>
         </div><!-- /.workspace-left -->
 
-        <!-- COLUMNA DERECHA: TRANSCRIPCIÓN AUTOMÁTICA DEL AUDIO SEPARADA POR HABLANTE -->
+        <!-- COLUMNA DERECHA: TRANSCRIPCIÓN AUTOMÁTICA DEL AUDIO SEPARADA POR HABLANTE (FORMATO WORD) -->
         <aside class="workspace-right" aria-label="Transcripción automática del audio por hablante">
             <section class="glass-panel transcript-panel">
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">
@@ -1407,11 +1510,11 @@
                 <!-- Controles del motor local Whisper + Separación por hablante -->
                 <div class="ai-controls-bar">
                     <div class="ai-control-group">
-                        <label for="whisperModelSelect">Modelo</label>
+                        <label for="whisperModelSelect">Precisión</label>
                         <select id="whisperModelSelect" class="field-dark">
-                            <option value="onnx-community/whisper-tiny">Rápido · Tiny (~41 MB)</option>
-                            <option value="onnx-community/whisper-base" selected>Equilibrado · Base (~77 MB)</option>
-                            <option value="onnx-community/whisper-small">Alta Precisión · Small (~249 MB)</option>
+                            <option value="onnx-community/whisper-small" selected>Alta Precisión · Small (~249 MB)</option>
+                            <option value="onnx-community/whisper-large-v3-turbo">Máxima Precisión · Large V3 Turbo (~850 MB)</option>
+                            <option value="onnx-community/whisper-base">Rápido · Base (~77 MB)</option>
                         </select>
                     </div>
                     <div class="ai-control-group">
@@ -1422,13 +1525,13 @@
                         </select>
                     </div>
                     <div class="ai-control-group">
-                        <label for="whisperSpeakersSelect">Hablantes</label>
+                        <label for="whisperSpeakersSelect">Personas</label>
                         <select id="whisperSpeakersSelect" class="field-dark" onchange="reclusterDetectedSpeakers()">
                             <option value="auto" selected>Auto (por voz)</option>
-                            <option value="1">1 hablante</option>
-                            <option value="2">2 hablantes</option>
-                            <option value="3">3 hablantes</option>
-                            <option value="4">4 hablantes</option>
+                            <option value="1">1 persona</option>
+                            <option value="2">2 personas</option>
+                            <option value="3">3 personas</option>
+                            <option value="4">4 personas</option>
                         </select>
                     </div>
 
@@ -1454,7 +1557,7 @@
                 </div>
 
                 <div class="ai-privacy-hint">
-                    🔒 <strong>Procesamiento local:</strong> el audio se transcribe y separa por timbre de voz dentro de tu navegador (nunca se envía a servidores). El modelo Whisper se descarga una sola vez y queda en caché local.
+                    🔒 <strong>Procesamiento local de alta precisión:</strong> Whisper transcribe literalmente el español hablado en tu navegador sin enviar el audio a internet (descarga el modelo una sola vez a caché local).
                 </div>
 
                 <!-- Progreso de descarga / transcripción -->
@@ -1472,33 +1575,42 @@
                 <!-- Aviso de estado / sin conexión -->
                 <div id="aiNoticeBox" class="ai-notice-box hidden"></div>
 
-                <!-- Hablantes detectados automáticamente (editables para renombrar) -->
+                <!-- Hablantes detectados automáticamente (Persona A, Persona B, Persona C... renombrables) -->
                 <div id="detectedSpeakersBar" class="detected-speakers-bar hidden">
-                    <span style="font-size:10px;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:0.05em;">Hablantes detectados:</span>
+                    <span style="font-size:10px;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:0.05em;">Personas:</span>
                     <div id="detectedSpeakersWrap" style="display:flex;flex-wrap:wrap;gap:0.35rem;flex:1;"></div>
-                    <button type="button" class="btn-mini" onclick="addExtraSpeakerSlot()" title="Agregar etiqueta de hablante adicional">+ Hablante</button>
+                    <button type="button" class="btn-mini" onclick="addExtraSpeakerSlot()" title="Agregar etiqueta de persona adicional">+ Persona</button>
                 </div>
 
-                <!-- Barra de vista: Por Hablante / Texto Plano + contador -->
+                <!-- Barra de vista: Transcripción (Word) / Ajustar Hablantes y Tiempos -->
                 <div class="transcript-view-bar">
                     <div class="view-tabs" role="tablist">
-                        <button type="button" id="tabViewDialogue" class="view-tab-btn is-active" onclick="setTranscriptViewMode('dialogue')">Por Hablante</button>
-                        <button type="button" id="tabViewPlain" class="view-tab-btn" onclick="setTranscriptViewMode('plain')">Texto Completo</button>
+                        <button type="button" id="tabViewDoc" class="view-tab-btn is-active" onclick="setTranscriptViewMode('doc')">Transcripción (Word)</button>
+                        <button type="button" id="tabViewSegments" class="view-tab-btn" onclick="setTranscriptViewMode('segments')">Ajustar Hablantes</button>
                     </div>
-                    <div style="display:inline-flex;align-items:center;gap:0.4rem;">
+                    <div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:0.35rem;">
+                        <label class="ai-check-label" style="font-size:10.5px;" title="Mostrar u ocultar marcas de tiempo en el texto">
+                            <input type="checkbox" id="chkShowTimestampsInDoc" onchange="renderTranscriptDocSheet()">
+                            <span>Tiempos</span>
+                        </label>
+                        <button type="button" class="btn-mini" onclick="insertInaudibleTag()" title="Insertar marca forense ...&quot;inaudible&quot;... en la transcripción">+ &ldquo;inaudible&rdquo;</button>
                         <span id="transcriptStatsBadge" class="badge-pill badge-rose">0 intervenciones</span>
                         <button type="button" class="btn-mini" onclick="clearAutoTranscript()" title="Limpiar transcripción">Limpiar</button>
                     </div>
                 </div>
 
-                <!-- Contenido con scroll: Diálogo por hablante O Texto completo -->
+                <!-- Contenido con scroll: Hoja Blanca estilo Word (por defecto) O Tarjetas de ajuste por segmento -->
                 <div class="transcript-scroll-body">
-                    <div id="transcriptDialogueView" class="transcript-dialogue-list">
-                        <div style="text-align:center;color:#64748b;padding:2.6rem 1rem;font-size:0.82rem;line-height:1.55;font-style:italic;">
-                            Carga un archivo de audio en el panel izquierdo para iniciar automáticamente la <strong>transcripción y separación por hablante</strong>.
+                    <div id="transcriptDocSheet" class="transcript-doc-sheet" contenteditable="true" spellcheck="true" oninput="handleDocSheetManualEdit()">
+                        <div class="transcript-doc-placeholder" contenteditable="false">
+                            Carga un archivo de audio para generar automáticamente la transcripción en formato de diálogo listo para copiar y pegar a Word (<strong>Inicio:</strong>, <strong>Persona A:</strong>, <strong>Persona B:</strong>...).
                         </div>
                     </div>
-                    <textarea id="transcriptFullText" class="transcript-full-textarea hidden" placeholder="Aquí aparecerá el texto completo separado por hablante. Puedes editarlo libremente antes de copiar o exportar a .docx..." oninput="handlePlainTextEdit()"></textarea>
+                    <div id="transcriptDialogueView" class="transcript-dialogue-list hidden">
+                        <div style="text-align:center;color:#64748b;padding:2.4rem 1rem;font-size:0.82rem;line-height:1.55;font-style:italic;">
+                            Carga un archivo de audio para ajustar hablantes o saltar a cada segmento temporal.
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Barra de exportación -->
@@ -1508,7 +1620,7 @@
                         <span>Incluir onda y espectrograma en .docx</span>
                     </label>
                     <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
-                        <button type="button" id="btnCopyTranscript" class="btn-ctrl" onclick="copyTranscriptPlainText()">Copiar Texto</button>
+                        <button type="button" id="btnCopyTranscript" class="btn-ctrl" onclick="copyTranscriptForWord()" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;">Copiar para Word</button>
                         <button type="button" id="btnExportDocx" class="btn-docx" onclick="exportBitacoraDocx()">
                             <svg style="width:1.02rem;height:1.02rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -1815,15 +1927,16 @@
         const TRANSFORMERS_CDN_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
         let autoTranscript = {
             segments: [], // [{ id, startSec, endSec, speakerId, text }]
-            speakerNames: {}, // { 1: 'Hablante 1', 2: 'Hablante 2', ... }
-            plainTextOverride: '',
+            speakerNames: {}, // { 1: 'Persona A', 2: 'Persona B', ... }
+            docCustomHtml: '',
+            docCustomText: '',
             modelUsed: '',
             language: 'spanish',
             deviceUsed: '',
             elapsedMs: 0,
             usedDsp: false
         };
-        let transcriptViewMode = 'dialogue'; // 'dialogue' | 'plain'
+        let transcriptViewMode = 'doc'; // 'doc' | 'segments'
         let activeSegmentIndex = -1;
         let isTranscribing = false;
         let transcribeRunId = 0;
@@ -2687,8 +2800,9 @@
 
         // Atajos de teclado periciales
         window.addEventListener('keydown', (e) => {
-            const tag = document.activeElement ? document.activeElement.tagName : '';
-            const inText = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
+            const ae = document.activeElement;
+            const tag = ae ? ae.tagName : '';
+            const inText = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ae && ae.isContentEditable));
             if ((e.ctrlKey || e.metaKey) && e.code === 'Space') {
                 e.preventDefault();
                 togglePlayPause();
@@ -2707,6 +2821,12 @@
         // =========================================================
         // 8. TRANSCRIPCIÓN AUTOMÁTICA (WHISPER IA LOCAL) Y SEPARACIÓN POR HABLANTE
         // =========================================================
+        function getDefaultSpeakerLabel(speakerId) {
+            const id = Math.max(1, Number(speakerId) || 1);
+            if (id <= 26) return `Persona ${String.fromCharCode(64 + id)}`;
+            return `Persona ${id}`;
+        }
+
         function getSpeakerColorById(speakerId) {
             const idx = Math.max(0, (Number(speakerId) || 1) - 1);
             return SPEAKER_PALETTE[idx % SPEAKER_PALETTE.length];
@@ -2714,7 +2834,7 @@
 
         function getSpeakerNameById(speakerId) {
             const id = Math.max(1, Number(speakerId) || 1);
-            return autoTranscript.speakerNames[id] || `Hablante ${id}`;
+            return autoTranscript.speakerNames[id] || getDefaultSpeakerLabel(id);
         }
 
         function getAvailableSpeakerIds() {
@@ -2772,7 +2892,7 @@
             if (cancelBtn) cancelBtn.classList.toggle('hidden', !running);
         }
 
-        // Remuestreo a 16 kHz mono + aplicación opcional de la cadena DSP forense (300–3400 Hz, notch, compresor)
+        // Remuestreo a 16 kHz mono + aplicación opcional de la cadena DSP forense + nivelación RMS para máxima claridad vocal
         async function renderAudioForWhisper16kHz(audioBuffer, useDspFilters) {
             if (!audioBuffer) throw new Error('AudioBuffer no disponible.');
             const targetRate = 16000;
@@ -2792,7 +2912,7 @@
 
             if (shouldApplyDsp) {
                 const nyquist = targetRate / 2;
-                const hpfFreq = bpOn ? Math.min(parseFloat(document.getElementById('hpfFreqSlider').value) || 300, nyquist - 200) : 10;
+                const hpfFreq = bpOn ? Math.min(parseFloat(document.getElementById('hpfFreqSlider').value) || 300, nyquist - 200) : 70;
                 const lpfFreq = bpOn ? Math.min(parseFloat(document.getElementById('lpfFreqSlider').value) || 3400, nyquist - 100) : nyquist - 50;
                 const presDb = parseFloat(document.getElementById('presenceGainSlider').value) || 6;
 
@@ -2830,11 +2950,22 @@
             const rendered = await offCtx.startRendering();
             const pcm = new Float32Array(rendered.getChannelData(0));
 
-            // Normalización segura contra recorte si el usuario elevó ganancia DSP
+            // Normalización RMS suave para grabaciones lejanas/bajas (mejora fidelidad sin distorsionar voz)
+            let sumSq = 0;
             let maxAbs = 0;
             for (let i = 0; i < pcm.length; i++) {
-                const a = Math.abs(pcm[i]);
+                const v = pcm[i];
+                sumSq += v * v;
+                const a = Math.abs(v);
                 if (a > maxAbs) maxAbs = a;
+            }
+            const rms = Math.sqrt(sumSq / Math.max(1, pcm.length));
+            if (rms > 0.001 && rms < 0.09 && maxAbs > 0) {
+                const boost = Math.min(3.5, 0.11 / rms, 0.94 / maxAbs);
+                if (boost > 1.08) {
+                    for (let i = 0; i < pcm.length; i++) pcm[i] *= boost;
+                    maxAbs *= boost;
+                }
             }
             if (maxAbs > 0.99) {
                 const scale = 0.96 / maxAbs;
@@ -3107,22 +3238,41 @@
             const mode = document.getElementById('whisperSpeakersSelect').value || 'auto';
             autoTranscript.segments = assignSpeakersToSegments(autoTranscript.segments, loadedAudio.monoSamples, loadedAudio.sampleRate, mode);
             ensureSpeakerNamesForSegments();
-            autoTranscript.plainTextOverride = '';
+            autoTranscript.docCustomHtml = '';
+            autoTranscript.docCustomText = '';
             renderTranscriptionUI();
             drawVisualizations();
             const spCount = new Set(autoTranscript.segments.map(s => s.speakerId)).size;
-            showToast(`Separación actualizada: ${spCount} hablante${spCount === 1 ? '' : 's'} identificado${spCount === 1 ? '' : 's'}.`);
+            showToast(`Separación actualizada: ${spCount} persona${spCount === 1 ? '' : 's'} identificada${spCount === 1 ? '' : 's'}.`);
         }
 
         function ensureSpeakerNamesForSegments() {
             autoTranscript.segments.forEach(seg => {
                 if (!autoTranscript.speakerNames[seg.speakerId]) {
-                    autoTranscript.speakerNames[seg.speakerId] = `Hablante ${seg.speakerId}`;
+                    autoTranscript.speakerNames[seg.speakerId] = getDefaultSpeakerLabel(seg.speakerId);
                 }
             });
         }
 
-        // Constructor de Worker local (Blob Module Worker) para ejecutar Whisper sin congelar la interfaz
+        // Filtro anti-alucinaciones conocidas de Whisper en pausas de silencio/ruido (preserva 100% literal el habla real)
+        function sanitizeWhisperSegmentText(rawText) {
+            let txt = String(rawText || '').replace(/\s+/g, ' ').trim();
+            if (!txt) return '';
+            const hallucinationPatterns = [
+                /^subt[ií]tulos?\s+(realizados|hechos|por)\b.*$/i,
+                /^amara\.org\b.*$/i,
+                /^gracias\s+por\s+(ver|escuchar)(\s+el\s+v[ií]deo)?[.!]*$/i,
+                /^suscr[ií]bete(\s+al\s+canal)?[.!]*$/i,
+                /^(m[uú]sica|aplausos|risas|silencio)\.?$/i,
+                /^[\s.,;:!?…\-–—]+$/
+            ];
+            for (const rx of hallucinationPatterns) {
+                if (rx.test(txt)) return '';
+            }
+            return txt;
+        }
+
+        // Constructor de Worker local (Blob Module Worker) para ejecutar Whisper con decodificación de máxima fidelidad
         function createWhisperWorker() {
             const workerSrc = `
                 const CDN_URL = ${JSON.stringify(TRANSFORMERS_CDN_URL)};
@@ -3188,7 +3338,11 @@
                             stride_length_s: 5,
                             return_timestamps: true,
                             language: language || 'spanish',
-                            task: 'transcribe'
+                            task: 'transcribe',
+                            temperature: 0,
+                            do_sample: false,
+                            no_repeat_ngram_size: 4,
+                            condition_on_previous_text: false
                         });
                         const elapsedMs = Math.round(performance.now() - t0);
                         self.postMessage({ type: 'complete', runId, output, device, elapsedMs });
@@ -3219,7 +3373,7 @@
                 setAiProgressUI(true, `Inicializando modelo Whisper (${dev})...`, 8, `Preparando ${fileShort || 'pesos ONNX'} (se guarda en caché local)...`, true);
             } else if (info.status === 'ready') {
                 setAiStatusBadge('Transcribiendo...', 'badge-cyan');
-                setAiProgressUI(true, `Transcribiendo audio (${dev})...`, 100, 'Analizando voz y generando marcas temporales...', true);
+                setAiProgressUI(true, `Transcribiendo audio (${dev})...`, 100, 'Analizando voz con alta fidelidad literal...', true);
             }
         }
 
@@ -3243,13 +3397,17 @@
             }
             if (runId !== transcribeRunId) return null;
             setAiStatusBadge('Transcribiendo...', 'badge-cyan');
-            setAiProgressUI(true, 'Transcribiendo audio (WASM)...', 100, 'Procesando habla localmente en el navegador...', true);
+            setAiProgressUI(true, 'Transcribiendo audio (WASM)...', 100, 'Procesando habla localmente con alta precisión...', true);
             const output = await pipe(pcm, {
                 chunk_length_s: 30,
                 stride_length_s: 5,
                 return_timestamps: true,
                 language: language || 'spanish',
-                task: 'transcribe'
+                task: 'transcribe',
+                temperature: 0,
+                do_sample: false,
+                no_repeat_ngram_size: 4,
+                condition_on_previous_text: false
             });
             return { output, device: 'WASM', elapsedMs: Math.round(performance.now() - t0) };
         }
@@ -3260,14 +3418,14 @@
                 return;
             }
             const runId = ++transcribeRunId;
-            const modelId = document.getElementById('whisperModelSelect').value || 'onnx-community/whisper-base';
+            const modelId = document.getElementById('whisperModelSelect').value || 'onnx-community/whisper-small';
             const language = document.getElementById('whisperLangSelect').value || 'spanish';
             const useDsp = document.getElementById('chkApplyDspToTranscribe').checked;
 
             setAiNotice('');
             setTranscribingState(true);
             setAiStatusBadge('Preparando 16 kHz...', 'badge-amber');
-            setAiProgressUI(true, 'Preparando señal de audio a 16 kHz...', 10, useDsp && !dspBypass ? 'Aplicando filtros de limpieza forense activos antes de transcribir...' : 'Convirtiendo audio a 16 kHz mono...', true);
+            setAiProgressUI(true, 'Preparando señal de audio a 16 kHz...', 10, useDsp && !dspBypass ? 'Aplicando filtros de limpieza forense y normalización vocal...' : 'Convirtiendo audio a 16 kHz mono...', true);
 
             let pcm, appliedDsp;
             try {
@@ -3292,8 +3450,8 @@
                 setAiStatusBadge('Requiere caché / red', 'badge-amber');
                 setAiNotice(
                     `<strong>No se pudo iniciar el motor Whisper local:</strong> ${escapeHTML(msg)}<br>` +
-                    `La primera ejecución requiere conexión a internet una sola vez para descargar el modelo (~77 MB en modo Base) al caché del navegador; después funcionará 100% sin conexión. ` +
-                    `Mientras tanto, puedes cambiar a la pestaña <strong>Texto Completo</strong> para redactar o pegar texto y exportar a <strong>.docx</strong> con el Hash del audio.`
+                    `La primera ejecución requiere conexión a internet una sola vez para descargar el modelo al caché del navegador; después funcionará 100% sin conexión. ` +
+                    `También puedes redactar o corregir directamente en la hoja blanca de transcripción y copiar a Word o exportar a <strong>.docx</strong>.`
                 );
             };
 
@@ -3306,7 +3464,7 @@
                         handleWhisperProgressInfo(data.info);
                     } else if (data.type === 'transcribing') {
                         setAiStatusBadge(`Transcribiendo (${data.device})...`, 'badge-cyan');
-                        setAiProgressUI(true, `Transcribiendo audio (${data.device})...`, 100, 'Extrayendo texto y marcas temporales de cada intervención...', true);
+                        setAiProgressUI(true, `Transcribiendo audio (${data.device})...`, 100, 'Extrayendo diálogo literal y separando personas...', true);
                     } else if (data.type === 'complete') {
                         setTranscribingState(false);
                         setAiProgressUI(false);
@@ -3396,17 +3554,18 @@
                     const startSec = Math.max(0, Number(ts[0]) || 0);
                     let endSec = (ts[1] !== null && ts[1] !== undefined && isFinite(Number(ts[1]))) ? Number(ts[1]) : totalDur;
                     if (endSec < startSec) endSec = startSec;
+                    const cleanText = sanitizeWhisperSegmentText(ch.text);
                     return {
                         id: `seg-${Date.now()}-${idx}`,
                         startSec,
                         endSec,
                         speakerId: 1,
-                        text: String(ch.text || '').trim()
+                        text: cleanText
                     };
                 })
                 .filter(s => s.text.length > 0);
 
-            // Separación automática por hablante usando firma acústica (pitch F0 + perfil espectral)
+            // Separación automática por persona usando firma acústica (pitch F0 + perfil espectral)
             const spMode = document.getElementById('whisperSpeakersSelect').value || 'auto';
             if (parsedSegments.length > 0 && loadedAudio && loadedAudio.monoSamples) {
                 parsedSegments = assignSpeakersToSegments(parsedSegments, loadedAudio.monoSamples, loadedAudio.sampleRate, spMode);
@@ -3415,8 +3574,9 @@
             autoTranscript.segments = parsedSegments;
             autoTranscript.speakerNames = {};
             ensureSpeakerNamesForSegments();
-            autoTranscript.plainTextOverride = '';
-            autoTranscript.modelUsed = meta.modelId || document.getElementById('whisperModelSelect').value || 'whisper-base';
+            autoTranscript.docCustomHtml = '';
+            autoTranscript.docCustomText = '';
+            autoTranscript.modelUsed = meta.modelId || document.getElementById('whisperModelSelect').value || 'whisper-small';
             autoTranscript.language = meta.language || document.getElementById('whisperLangSelect').value || 'spanish';
             autoTranscript.deviceUsed = meta.device || 'WASM';
             autoTranscript.elapsedMs = meta.elapsedMs || 0;
@@ -3426,13 +3586,13 @@
             setAiNotice('');
             const spCount = new Set(parsedSegments.map(s => s.speakerId)).size;
             const secStr = autoTranscript.elapsedMs > 0 ? ` · ${(autoTranscript.elapsedMs / 1000).toFixed(1)}s` : '';
-            setAiStatusBadge(parsedSegments.length > 0 ? `Listo (${spCount} hab.${secStr})` : 'Sin voz detectada', parsedSegments.length > 0 ? 'badge-emerald' : 'badge-amber');
+            setAiStatusBadge(parsedSegments.length > 0 ? `Listo (${spCount} pers.${secStr})` : 'Sin voz detectada', parsedSegments.length > 0 ? 'badge-emerald' : 'badge-amber');
             document.getElementById('btnTranscribeLabel').textContent = 'Re-transcribir';
 
             renderTranscriptionUI();
             drawVisualizations();
             showToast(parsedSegments.length > 0
-                ? `Transcripción automática completada: ${parsedSegments.length} intervención${parsedSegments.length === 1 ? '' : 'es'} en ${spCount} hablante${spCount === 1 ? '' : 's'}.`
+                ? `Transcripción completada: ${parsedSegments.length} segmento${parsedSegments.length === 1 ? '' : 's'} en ${spCount} persona${spCount === 1 ? '' : 's'}.`
                 : 'El modelo no detectó habla inteligible en este audio.');
         }
 
@@ -3440,7 +3600,8 @@
             autoTranscript = {
                 segments: [],
                 speakerNames: {},
-                plainTextOverride: '',
+                docCustomHtml: '',
+                docCustomText: '',
                 modelUsed: '',
                 language: document.getElementById('whisperLangSelect').value || 'spanish',
                 deviceUsed: '',
@@ -3462,61 +3623,149 @@
             resetAutoTranscriptState(true);
         }
 
-        function formatDialoguePlainTextFromSegments() {
-            if (!autoTranscript.segments.length) return autoTranscript.plainTextOverride || '';
-            return autoTranscript.segments.map(seg => {
-                const sp = getSpeakerNameById(seg.speakerId);
-                const t = `${formatTime(seg.startSec, true)} – ${formatTime(seg.endSec, true)}`;
-                return `[${t}] ${sp}:\n${seg.text}`;
-            }).join('\n\n');
+        // Fusiona segmentos consecutivos de la misma persona en un solo párrafo fluido (formato pericial de transcripción)
+        function buildMergedSpeakerTurns() {
+            const turns = [];
+            autoTranscript.segments.forEach(seg => {
+                const text = String(seg.text || '').trim();
+                if (!text) return;
+                const prev = turns.length > 0 ? turns[turns.length - 1] : null;
+                if (prev && prev.speakerId === seg.speakerId) {
+                    const needsSpace = !/[\s(\["¿¡]$/.test(prev.text);
+                    prev.text = prev.text + (needsSpace ? ' ' : '') + text;
+                    prev.endSec = Math.max(prev.endSec, seg.endSec);
+                } else {
+                    turns.push({
+                        speakerId: seg.speakerId,
+                        startSec: seg.startSec,
+                        endSec: seg.endSec,
+                        text
+                    });
+                }
+            });
+            return turns;
+        }
+
+        // Genera HTML limpio formato Word (Inicio: + Persona A: en negritas, sin tablas)
+        function buildWordTranscriptHtml(includeTimestamps = false) {
+            if (autoTranscript.docCustomHtml && !autoTranscript.segments.length) {
+                return autoTranscript.docCustomHtml;
+            }
+            const turns = buildMergedSpeakerTurns();
+            if (!turns.length) return '';
+            const parts = [];
+            parts.push(`<p class="doc-inicio" style="margin:0 0 6px 0;font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000000;">Inicio:</p>`);
+            turns.forEach(t => {
+                const sp = escapeHTML(getSpeakerNameById(t.speakerId));
+                const txt = escapeHTML(t.text);
+                const tsSpan = includeTimestamps
+                    ? `<span class="doc-ts" style="font-family:Consolas,monospace;font-size:9pt;color:#475569;">[${formatTime(t.startSec, false)} – ${formatTime(t.endSec, false)}] </span>`
+                    : '';
+                parts.push(`<p style="margin:0 0 6px 0;font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000000;line-height:1.45;">${tsSpan}<strong>${sp}:</strong> ${txt}</p>`);
+            });
+            return parts.join('');
+        }
+
+        // Genera Texto Plano formato transcripción (Inicio:\nPersona A: ...)
+        function buildWordTranscriptPlainText(includeTimestamps = false) {
+            if (autoTranscript.docCustomText) {
+                return autoTranscript.docCustomText;
+            }
+            const turns = buildMergedSpeakerTurns();
+            if (!turns.length) return '';
+            const lines = ['Inicio:'];
+            turns.forEach(t => {
+                const sp = getSpeakerNameById(t.speakerId);
+                const prefix = includeTimestamps ? `[${formatTime(t.startSec, false)} – ${formatTime(t.endSec, false)}] ` : '';
+                lines.push(`${prefix}${sp}: ${t.text}`);
+            });
+            return lines.join('\n');
+        }
+
+        function renderTranscriptDocSheet() {
+            const sheet = document.getElementById('transcriptDocSheet');
+            if (!sheet) return;
+            const showTs = Boolean(document.getElementById('chkShowTimestampsInDoc') && document.getElementById('chkShowTimestampsInDoc').checked);
+            const html = autoTranscript.docCustomHtml || buildWordTranscriptHtml(showTs);
+            if (!html) {
+                sheet.innerHTML = `<div class="transcript-doc-placeholder" contenteditable="false">Carga un archivo de audio para generar automáticamente la transcripción en formato de diálogo listo para copiar y pegar a Word (<strong>Inicio:</strong>, <strong>Persona A:</strong>, <strong>Persona B:</strong>...).</div>`;
+            } else {
+                sheet.innerHTML = html;
+            }
+            updateTranscriptStatsBadge();
+        }
+
+        function handleDocSheetManualEdit() {
+            const sheet = document.getElementById('transcriptDocSheet');
+            if (!sheet) return;
+            const ph = sheet.querySelector('.transcript-doc-placeholder');
+            if (ph) ph.remove();
+            autoTranscript.docCustomHtml = sheet.innerHTML;
+            autoTranscript.docCustomText = (sheet.innerText || '').trim();
+            updateTranscriptStatsBadge();
+        }
+
+        function insertInaudibleTag() {
+            if (transcriptViewMode !== 'doc') setTranscriptViewMode('doc');
+            const sheet = document.getElementById('transcriptDocSheet');
+            if (!sheet) return;
+            const ph = sheet.querySelector('.transcript-doc-placeholder');
+            if (ph) sheet.innerHTML = '<p class="doc-inicio">Inicio:</p><p><strong>Persona A:</strong> </p>';
+            sheet.focus();
+            const tagHtml = ' ...<em>&ldquo;inaudible&rdquo;</em>... ';
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0 && sheet.contains(sel.anchorNode)) {
+                document.execCommand('insertHTML', false, tagHtml);
+            } else {
+                sheet.insertAdjacentHTML('beforeend', `<p>${tagHtml}</p>`);
+            }
+            handleDocSheetManualEdit();
+            showToast('Marca ..."inaudible"... insertada en la transcripción.');
         }
 
         function setTranscriptViewMode(mode) {
-            transcriptViewMode = (mode === 'plain') ? 'plain' : 'dialogue';
-            document.getElementById('tabViewDialogue').classList.toggle('is-active', transcriptViewMode === 'dialogue');
-            document.getElementById('tabViewPlain').classList.toggle('is-active', transcriptViewMode === 'plain');
-            document.getElementById('transcriptDialogueView').classList.toggle('hidden', transcriptViewMode !== 'dialogue');
-            document.getElementById('transcriptFullText').classList.toggle('hidden', transcriptViewMode !== 'plain');
-            if (transcriptViewMode === 'plain') {
-                const ta = document.getElementById('transcriptFullText');
-                ta.value = autoTranscript.segments.length ? formatDialoguePlainTextFromSegments() : (autoTranscript.plainTextOverride || '');
+            transcriptViewMode = (mode === 'segments') ? 'segments' : 'doc';
+            document.getElementById('tabViewDoc').classList.toggle('is-active', transcriptViewMode === 'doc');
+            document.getElementById('tabViewSegments').classList.toggle('is-active', transcriptViewMode === 'segments');
+            document.getElementById('transcriptDocSheet').classList.toggle('hidden', transcriptViewMode !== 'doc');
+            document.getElementById('transcriptDialogueView').classList.toggle('hidden', transcriptViewMode !== 'segments');
+            if (transcriptViewMode === 'doc' && !autoTranscript.docCustomHtml) {
+                renderTranscriptDocSheet();
             }
-        }
-
-        function handlePlainTextEdit() {
-            autoTranscript.plainTextOverride = document.getElementById('transcriptFullText').value || '';
-            updateTranscriptStatsBadge();
         }
 
         function updateTranscriptStatsBadge() {
             const badge = document.getElementById('transcriptStatsBadge');
             if (!badge) return;
-            const segCount = autoTranscript.segments.length;
-            if (segCount > 0) {
-                const spCount = new Set(autoTranscript.segments.map(s => s.speakerId)).size;
-                badge.textContent = `${segCount} intervención${segCount === 1 ? '' : 'es'} · ${spCount} hab.`;
+            const turns = buildMergedSpeakerTurns();
+            if (turns.length > 0) {
+                const spCount = new Set(turns.map(t => t.speakerId)).size;
+                badge.textContent = `${turns.length} intervención${turns.length === 1 ? '' : 'es'} · ${spCount} pers.`;
             } else {
-                const words = (autoTranscript.plainTextOverride || '').trim().split(/\s+/).filter(Boolean).length;
+                const words = (autoTranscript.docCustomText || '').trim().split(/\s+/).filter(Boolean).length;
                 badge.textContent = words > 0 ? `${words} palabra${words === 1 ? '' : 's'}` : '0 intervenciones';
             }
         }
 
         function renameDetectedSpeaker(speakerId, newName) {
-            const clean = String(newName || '').trim() || `Hablante ${speakerId}`;
+            const clean = String(newName || '').trim() || getDefaultSpeakerLabel(speakerId);
             autoTranscript.speakerNames[speakerId] = clean;
-            // Actualizar etiquetas en sitio sin recrear el DOM (preserva scroll y clics)
+            autoTranscript.docCustomHtml = '';
+            autoTranscript.docCustomText = '';
+            // Actualizar etiquetas en sitio sin recrear el DOM de las tarjetas
             document.querySelectorAll(`#transcriptDialogueView .turn-speaker-select option[value="${speakerId}"]`).forEach(opt => {
                 opt.textContent = clean;
             });
-            syncPlainTextareaFromSegments();
+            renderTranscriptDocSheet();
         }
 
         function addExtraSpeakerSlot() {
             const ids = getAvailableSpeakerIds();
             const nextId = (ids.length ? Math.max(...ids) : 0) + 1;
-            autoTranscript.speakerNames[nextId] = `Hablante ${nextId}`;
+            const label = getDefaultSpeakerLabel(nextId);
+            autoTranscript.speakerNames[nextId] = label;
             renderTranscriptionUI();
-            showToast(`Etiqueta "Hablante ${nextId}" agregada para reasignación.`);
+            showToast(`Etiqueta "${label}" agregada para reasignación.`);
         }
 
         function updateSegmentSpeaker(idx, newSpeakerId) {
@@ -3524,6 +3773,8 @@
             if (!seg) return;
             seg.speakerId = Math.max(1, parseInt(newSpeakerId, 10) || 1);
             ensureSpeakerNamesForSegments();
+            autoTranscript.docCustomHtml = '';
+            autoTranscript.docCustomText = '';
             renderTranscriptionUI();
             drawVisualizations();
         }
@@ -3532,7 +3783,9 @@
             const seg = autoTranscript.segments[idx];
             if (!seg) return;
             seg.text = value;
-            syncPlainTextareaFromSegments();
+            autoTranscript.docCustomHtml = '';
+            autoTranscript.docCustomText = '';
+            renderTranscriptDocSheet();
         }
 
         function jumpToTranscriptSegment(idx) {
@@ -3573,14 +3826,6 @@
             });
         }
 
-        function syncPlainTextareaFromSegments() {
-            const ta = document.getElementById('transcriptFullText');
-            if (ta && autoTranscript.segments.length > 0) {
-                ta.value = formatDialoguePlainTextFromSegments();
-            }
-            updateTranscriptStatsBadge();
-        }
-
         function renderDetectedSpeakersBar() {
             const bar = document.getElementById('detectedSpeakersBar');
             const wrap = document.getElementById('detectedSpeakersWrap');
@@ -3612,8 +3857,8 @@
 
             if (!autoTranscript.segments.length) {
                 listEl.innerHTML = `
-                    <div style="text-align:center;color:#64748b;padding:2.6rem 1rem;font-size:0.82rem;line-height:1.55;font-style:italic;">
-                        Carga un archivo de audio en el panel izquierdo para iniciar automáticamente la <strong>transcripción y separación por hablante</strong>.
+                    <div style="text-align:center;color:#64748b;padding:2.4rem 1rem;font-size:0.82rem;line-height:1.55;font-style:italic;">
+                        Carga un archivo de audio para ajustar hablantes o saltar a cada segmento temporal.
                     </div>`;
                 return;
             }
@@ -3628,7 +3873,7 @@
                 return `
                     <div class="speaker-turn-card ${idx === activeSegmentIndex ? 'is-playing' : ''}" data-seg-idx="${idx}" style="border-left-color:${color};">
                         <div class="turn-card-head">
-                            <select class="turn-speaker-select" style="color:${color};border-color:${color}77;" onchange="updateSegmentSpeaker(${idx}, this.value)" aria-label="Hablante de la intervención ${idx + 1}">
+                            <select class="turn-speaker-select" style="color:${color};border-color:${color}77;" onchange="updateSegmentSpeaker(${idx}, this.value)" aria-label="Persona de la intervención ${idx + 1}">
                                 ${opts}
                             </select>
                             <button type="button" class="seg-time-btn" onclick="jumpToTranscriptSegment(${idx})" title="Saltar a este instante en el audio">▶ ${escapeHTML(timeLabel)}</button>
@@ -3642,11 +3887,7 @@
         function renderTranscriptionUI() {
             renderDetectedSpeakersBar();
             renderTranscriptDialogueOnly();
-            syncPlainTextareaFromSegments();
-            if (!autoTranscript.segments.length) {
-                const ta = document.getElementById('transcriptFullText');
-                if (ta) ta.value = autoTranscript.plainTextOverride || '';
-            }
+            renderTranscriptDocSheet();
             updateTranscriptStatsBadge();
         }
 
@@ -3724,45 +3965,61 @@
         }
 
         function buildPlainTextBitacora() {
-            const lines = [];
-            lines.push('TRANSCRIPCIÓN AUTOMÁTICA Y ANÁLISIS FORENSE DE AUDIO');
-            lines.push('Fiscalía General del Estado de Morelos · Informática Forense');
-            lines.push('');
-            if (loadedAudio) {
-                lines.push(`Archivo: ${loadedAudio.name}`);
-                lines.push(`Tamaño: ${formatBytes(loadedAudio.size)} (${loadedAudio.size} bytes)`);
-                lines.push(`Duración: ${formatTime(loadedAudio.duration, true)}`);
-                lines.push(`Frecuencia / Canales: ${loadedAudio.sampleRate} Hz · ${loadedAudio.channels === 1 ? 'Mono' : loadedAudio.channels + ' canales'}`);
-                lines.push(`SHA-256: ${loadedAudio.sha256}`);
-                lines.push(`MD5: ${loadedAudio.md5}`);
-                lines.push(`Filtros de escucha: ${getActiveDspSummaryList().join('; ')}`);
-                if (autoTranscript.modelUsed) {
-                    lines.push(`Motor de transcripción local: ${autoTranscript.modelUsed} (${autoTranscript.language}${autoTranscript.usedDsp ? ', con filtros de limpieza' : ''})`);
-                }
-                lines.push('');
-            }
-            lines.push('TRANSCRIPCIÓN SEPARADA POR HABLANTE:');
-            if (autoTranscript.segments.length > 0) {
-                autoTranscript.segments.forEach((seg, idx) => {
-                    const t = `${formatTime(seg.startSec, true)} – ${formatTime(seg.endSec, true)}`;
-                    const sp = getSpeakerNameById(seg.speakerId);
-                    lines.push(`${idx + 1}. [${t}] ${sp}: ${seg.text || '(Sin texto)'}`);
-                });
-            } else if ((autoTranscript.plainTextOverride || '').trim()) {
-                lines.push(autoTranscript.plainTextOverride.trim());
-            } else {
-                lines.push('(Sin transcripción disponible aún)');
-            }
-            return lines.join('\n');
+            const showTs = Boolean(document.getElementById('chkShowTimestampsInDoc') && document.getElementById('chkShowTimestampsInDoc').checked);
+            const transcriptText = buildWordTranscriptPlainText(showTs);
+            if (transcriptText) return transcriptText;
+            return '';
         }
 
-        function copyTranscriptPlainText() {
-            const hasText = autoTranscript.segments.length > 0 || Boolean((autoTranscript.plainTextOverride || '').trim());
-            if (!loadedAudio && !hasText) {
-                showToast('No hay análisis ni transcripción para copiar.');
+        function copyTranscriptForWord() {
+            const showTs = Boolean(document.getElementById('chkShowTimestampsInDoc') && document.getElementById('chkShowTimestampsInDoc').checked);
+            const htmlBody = autoTranscript.docCustomHtml || buildWordTranscriptHtml(showTs);
+            const plainText = buildWordTranscriptPlainText(showTs);
+            if (!plainText.trim()) {
+                showToast('No hay transcripción lista para copiar.');
                 return;
             }
-            copyTextOffline(buildPlainTextBitacora(), () => showToast('Transcripción copiada en texto plano (incluye hablantes y SHA-256).'));
+            const wrappedHtml = `<html><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000000;background:#ffffff;">${htmlBody}</body></html>`;
+
+            const fallbackRichCopy = () => {
+                const holder = document.createElement('div');
+                holder.setAttribute('contenteditable', 'true');
+                holder.style.position = 'fixed';
+                holder.style.left = '-9999px';
+                holder.style.top = '0';
+                holder.style.background = '#ffffff';
+                holder.style.color = '#000000';
+                holder.style.fontFamily = 'Calibri, Arial, sans-serif';
+                holder.style.fontSize = '11pt';
+                holder.innerHTML = htmlBody;
+                document.body.appendChild(holder);
+                const range = document.createRange();
+                range.selectNodeContents(holder);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (_) {}
+                sel.removeAllRanges();
+                document.body.removeChild(holder);
+                if (ok) {
+                    showToast('Transcripción copiada con formato Word (lista para Ctrl+V).');
+                } else {
+                    copyTextOffline(plainText, () => showToast('Transcripción copiada en texto plano.'));
+                }
+            };
+
+            if (window.isSecureContext && navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+                const item = new ClipboardItem({
+                    'text/html': new Blob([wrappedHtml], { type: 'text/html' }),
+                    'text/plain': new Blob([plainText], { type: 'text/plain' })
+                });
+                navigator.clipboard.write([item])
+                    .then(() => showToast('Transcripción copiada con formato Word (lista para Ctrl+V).'))
+                    .catch(() => fallbackRichCopy());
+            } else {
+                fallbackRichCopy();
+            }
         }
 
         // Constructor ZIP nativo 100% offline para generar .DOCX genuino
@@ -3885,6 +4142,17 @@
             return `<w:tc><w:tcPr>${width}${fill}<w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar></w:tcPr>${paras}</w:tc>`;
         }
 
+        function wDialogueParagraph(speakerName, speechText, timePrefix = '') {
+            const tsRun = timePrefix
+                ? `<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="475569"/></w:rPr><w:t xml:space="preserve">${escapeXml(timePrefix)} </w:t></w:r>`
+                : '';
+            const spRun = speakerName
+                ? `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="22"/><w:szCs w:val="22"/><w:color w:val="000000"/></w:rPr><w:t xml:space="preserve">${escapeXml(speakerName)}: </w:t></w:r>`
+                : '';
+            const txtRun = `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:color w:val="000000"/></w:rPr><w:t xml:space="preserve">${escapeXml(speechText)}</w:t></w:r>`;
+            return `<w:p><w:pPr><w:spacing w:before="20" w:after="90" w:line="276" w:lineRule="auto"/></w:pPr>${tsRun}${spRun}${txtRun}</w:p>`;
+        }
+
         function exportBitacoraDocx() {
             if (!loadedAudio) {
                 showToast('Primero carga un archivo de audio para exportar la transcripción .docx.');
@@ -3893,6 +4161,7 @@
 
             const nowStr = new Date().toLocaleString('es-MX');
             const includeViz = document.getElementById('chkIncludeVizInDocx').checked;
+            const showTs = Boolean(document.getElementById('chkShowTimestampsInDoc') && document.getElementById('chkShowTimestampsInDoc').checked);
             const zipEntries = [];
             let relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`;
             let vizDrawingXml = '';
@@ -3910,10 +4179,11 @@
             }
             relsXml += `\n</Relationships>`;
 
-            // Resumen de hablantes detectados automáticamente
+            // Resumen de personas detectadas
+            const mergedTurns = buildMergedSpeakerTurns();
             const speakerCounts = {};
-            autoTranscript.segments.forEach(seg => {
-                const sp = getSpeakerNameById(seg.speakerId);
+            mergedTurns.forEach(t => {
+                const sp = getSpeakerNameById(t.speakerId);
                 speakerCounts[sp] = (speakerCounts[sp] || 0) + 1;
             });
             const speakerSummary = Object.keys(speakerCounts).length > 0
@@ -3924,39 +4194,26 @@
                 ? `${autoTranscript.modelUsed} (${autoTranscript.language}, ${autoTranscript.deviceUsed || 'local'}${autoTranscript.usedDsp ? ', pre-limpieza DSP activa' : ''})`
                 : 'Whisper IA local (sin ejecución previa)';
 
-            // Tabla cronológica separada por hablante
-            const tblBorders = `<w:tblBorders><w:top w:val="single" w:sz="6" w:color="94A3B8"/><w:bottom w:val="single" w:sz="6" w:color="94A3B8"/><w:left w:val="single" w:sz="6" w:color="94A3B8"/><w:right w:val="single" w:sz="6" w:color="94A3B8"/><w:insideH w:val="single" w:sz="4" w:color="CBD5E1"/><w:insideV w:val="single" w:sz="4" w:color="CBD5E1"/></w:tblBorders>`;
-            let tableRowsXml = `<w:tr><w:trPr><w:tblHeader/></w:trPr>`
-                + wCell('#', { w: 560, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
-                + wCell('Tiempo', { w: 1850, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
-                + wCell('Hablante', { w: 1950, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
-                + wCell('Transcripción Automática', { w: 6440, fill: '1E3A5F', bold: true, color: 'FFFFFF' })
-                + `</w:tr>`;
-
+            // Formato de transcripción tipo documento Word (Inicio: + Persona A: en negritas, sin tabla)
             let dialogueSectionXml = '';
-            if (autoTranscript.segments.length > 0) {
-                autoTranscript.segments.forEach((seg, idx) => {
-                    const bg = idx % 2 === 0 ? 'F8FAFC' : 'FFFFFF';
-                    const t = `${formatTime(seg.startSec, true)} – ${formatTime(seg.endSec, true)}`;
-                    const sp = getSpeakerNameById(seg.speakerId);
-                    tableRowsXml += `<w:tr>`
-                        + wCell(String(idx + 1), { w: 560, fill: bg, bold: true })
-                        + wCell(t, { w: 1850, fill: bg, mono: true, size: 17 })
-                        + wCell(sp, { w: 1950, fill: bg, bold: true })
-                        + wCell(seg.text || '(Sin texto)', { w: 6440, fill: bg })
-                        + `</w:tr>`;
-                });
-                dialogueSectionXml = `<w:tbl><w:tblPr><w:tblW w:w="10800" w:type="dxa"/>${tblBorders}</w:tblPr>${tableRowsXml}</w:tbl>`;
-            } else if ((autoTranscript.plainTextOverride || '').trim()) {
-                dialogueSectionXml = autoTranscript.plainTextOverride.trim().split(/\r?\n/).map(ln =>
-                    wParagraph(ln, { size: 20, color: '0F172A', after: 80 })
-                ).join('');
+            if (autoTranscript.docCustomText && autoTranscript.docCustomText.trim()) {
+                const customLines = autoTranscript.docCustomText.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
+                dialogueSectionXml = customLines.map(ln => {
+                    const m = ln.match(/^([^:]{1,42}):\s*(.*)$/);
+                    if (m && m[1].trim().toLowerCase() !== 'inicio') {
+                        return wDialogueParagraph(m[1].trim(), m[2]);
+                    }
+                    return wDialogueParagraph('', ln);
+                }).join('');
+            } else if (mergedTurns.length > 0) {
+                dialogueSectionXml = wDialogueParagraph('', 'Inicio:')
+                    + mergedTurns.map(t => {
+                        const sp = getSpeakerNameById(t.speakerId);
+                        const ts = showTs ? `[${formatTime(t.startSec, false)} – ${formatTime(t.endSec, false)}]` : '';
+                        return wDialogueParagraph(sp, t.text, ts);
+                    }).join('');
             } else {
-                tableRowsXml += `<w:tr>`
-                    + wCell('-', { w: 560 }) + wCell('--:--', { w: 1850, mono: true }) + wCell('N/A', { w: 1950 })
-                    + wCell('Sin transcripción automática generada.', { w: 6440 })
-                    + `</w:tr>`;
-                dialogueSectionXml = `<w:tbl><w:tblPr><w:tblW w:w="10800" w:type="dxa"/>${tblBorders}</w:tblPr>${tableRowsXml}</w:tbl>`;
+                dialogueSectionXml = wParagraph('Sin transcripción automática generada.', { italic: true, color: '475569', size: 20, after: 80 });
             }
 
             const secNumTranscript = includeViz ? '3' : '2';
@@ -3976,8 +4233,8 @@
                 + wLabeledLine('Motor de transcripción automática', motorTxt)
                 + wParagraph('Nota pericial: Los filtros de limpieza acústica, el control de velocidad y la transcripción automática se ejecutan de forma 100% local en el navegador sin modificar el archivo original ni su huella criptográfica.', { italic: true, color: '475569', size: 17, before: 40, after: 140 })
                 + vizDrawingXml
-                + wParagraph(`${secNumTranscript}. TRANSCRIPCIÓN AUTOMÁTICA SEPARADA POR HABLANTE`, { bold: true, color: '1E3A5F', size: 22, before: 140, after: 60 })
-                + wLabeledLine('Hablantes identificados', speakerSummary)
+                + wParagraph(`${secNumTranscript}. TRANSCRIPCIÓN DEL AUDIO`, { bold: true, color: '1E3A5F', size: 22, before: 140, after: 60 })
+                + wLabeledLine('Personas identificadas', speakerSummary)
                 + dialogueSectionXml;
 
             const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -4038,13 +4295,14 @@
             let allowUnload = false;
             let pendingHref = null;
 
-            const hasWork = () => Boolean(loadedAudio) || autoTranscript.segments.length > 0 || Boolean((autoTranscript.plainTextOverride || '').trim());
+            const hasWork = () => Boolean(loadedAudio) || autoTranscript.segments.length > 0 || Boolean((autoTranscript.docCustomText || '').trim());
             const openModal = (href) => {
                 pendingHref = href || '../index.html';
                 const parts = [];
                 if (loadedAudio) parts.push(`"${loadedAudio.name}"`);
-                if (autoTranscript.segments.length > 0) {
-                    parts.push(`${autoTranscript.segments.length} intervención${autoTranscript.segments.length === 1 ? '' : 'es'} transcrita${autoTranscript.segments.length === 1 ? '' : 's'}`);
+                const turns = buildMergedSpeakerTurns();
+                if (turns.length > 0) {
+                    parts.push(`${turns.length} intervención${turns.length === 1 ? '' : 'es'} transcrita${turns.length === 1 ? '' : 's'}`);
                 }
                 countText.textContent = parts.join(' y ') || 'evidencia cargada';
                 modal.classList.remove('hidden');
