@@ -1370,19 +1370,49 @@
             font-size: 11px;
             color: #cbd5e1;
         }
-        .thumb-select {
-            background: #0f172a;
-            border: 1px solid rgba(71, 85, 105, 0.85);
-            border-radius: 0.4rem;
-            color: #f8fafc;
-            font-size: 11px;
-            font-weight: 600;
-            padding: 0.28rem 0.5rem;
-            outline: none;
+        .thumb-size-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 0.5rem;
+            padding: 0.28rem 0.6rem;
+        }
+        .thumb-size-slider {
+            width: 135px;
+            height: 5px;
+            accent-color: #38bdf8;
             cursor: pointer;
         }
-        .thumb-select:focus {
+        .thumb-size-step {
+            width: 22px;
+            height: 22px;
+            border-radius: 0.35rem;
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid rgba(71, 85, 105, 0.85);
+            color: #e2e8f0;
+            font-weight: 800;
+            font-size: 13px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .thumb-size-step:hover {
             border-color: #38bdf8;
+            color: #ffffff;
+            background: rgba(14, 165, 233, 0.25);
+        }
+        .thumb-size-value {
+            min-width: 44px;
+            text-align: right;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #7dd3fc;
         }
         .thumb-action-btn {
             display: inline-flex;
@@ -1454,8 +1484,8 @@
         }
         .thumb-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 1rem;
+            grid-template-columns: repeat(auto-fill, minmax(var(--thumb-size, 180px), 1fr));
+            gap: 0.9rem;
         }
         .thumb-card {
             position: relative;
@@ -1465,7 +1495,7 @@
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 0.55rem;
-            padding: 0.55rem;
+            padding: 0.5rem;
             transition: opacity 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
         }
         .thumb-card:hover {
@@ -1608,11 +1638,6 @@
             border-radius: 0.5rem;
             border: 1px solid #334155;
             background: #020617;
-        }
-        @media (max-width: 768px) {
-            .thumb-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            }
         }
     </style>
 </head>
@@ -1850,7 +1875,7 @@
                     </div>
                     <div id="showMediaCrossRefToggleWrap" class="hidden bg-slate-900/50 border border-emerald-500/40 rounded-lg px-3.5 py-2 flex items-center justify-between">
                         <label for="showMediaCrossRefToggle" class="text-xs text-emerald-200 font-medium cursor-pointer select-none">
-                            Incluir cruce físico y hash SHA-256
+                            Incluir resumen de cotejo físico
                         </label>
                         <input type="checkbox" id="showMediaCrossRefToggle" checked onchange="reRenderWhatsappReport()" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
                     </div>
@@ -2143,24 +2168,13 @@
                     </div>
 
                     <div class="thumb-controls-row">
-                        <label class="flex items-center gap-1.5">
-                            <span>Columnas:</span>
-                            <select id="thumbColsSelect" class="thumb-select" onchange="updateThumbLayoutSettings()">
-                                <option value="2">2</option>
-                                <option value="3">3</option>
-                                <option value="4" selected>4</option>
-                                <option value="5">5</option>
-                            </select>
-                        </label>
-                        <label class="flex items-center gap-1.5">
-                            <span>Lote PNG:</span>
-                            <select id="thumbBatchSelect" class="thumb-select">
-                                <option value="12">12</option>
-                                <option value="16">16</option>
-                                <option value="20" selected>20</option>
-                                <option value="all">Todo en 1</option>
-                            </select>
-                        </label>
+                        <div class="thumb-size-bar" title="Ajusta el tamaño de las miniaturas para tomar la captura al tamaño deseado">
+                            <span class="font-semibold text-cyan-300">Tamaño:</span>
+                            <button type="button" class="thumb-size-step" onclick="stepThumbSize(-20)" title="Hacer más pequeño" aria-label="Hacer miniaturas más pequeñas">&minus;</button>
+                            <input type="range" id="thumbSizeSlider" class="thumb-size-slider" min="90" max="340" step="10" value="180" oninput="updateThumbLayoutSettings()" aria-label="Tamaño de miniaturas">
+                            <button type="button" class="thumb-size-step" onclick="stepThumbSize(20)" title="Hacer más grande" aria-label="Hacer miniaturas más grandes">+</button>
+                            <span id="thumbSizeValue" class="thumb-size-value">180 px</span>
+                        </div>
                         <label class="flex items-center gap-1 cursor-pointer select-none">
                             <input type="checkbox" id="thumbShowDateChk" checked onchange="renderThumbGeneratorPanel()" class="accent-cyan-500">
                             <span>Fecha/Hora</span>
@@ -4872,35 +4886,6 @@
             const refLetters = capitalizeFirstLetter(numToWords(xref.totalReferenced));
             const refDigits = String(xref.totalReferenced).padStart(2, '0');
 
-            let presentHTML = '';
-            if (xref.presentList.length > 0) {
-                presentHTML = xref.presentList.map(item => {
-                    const rec = item.record;
-                    const hashLabel = rec.sha256 ? rec.sha256 : 'Calculando SHA-256...';
-                    return `<li>[${escapeHTML(item.displayDate)} ${escapeHTML(item.time)}] <strong>${escapeHTML(item.fileName)}</strong> (${escapeHTML(formatFileBytes(rec.size))}) — Remitente: ${escapeHTML(item.sender)} — SHA-256: <span style="font-family: monospace; font-size: 9.5pt; word-break: break-all;">${escapeHTML(hashLabel)}</span>.</li>`;
-                }).join('');
-            } else {
-                presentHTML = `<li>Ningún archivo adjunto del periodo fue localizado físicamente en el paquete cargado.</li>`;
-            }
-
-            let missingHTML = '';
-            if (xref.missingList.length > 0) {
-                missingHTML = xref.missingList.map(item => {
-                    return `<li style="color: #991b1b;">[${escapeHTML(item.displayDate)} ${escapeHTML(item.time)}] <strong>${escapeHTML(item.fileName)}</strong> — Remitente: ${escapeHTML(item.sender)} — <strong>FALTANTE (no localizado físicamente)</strong>.</li>`;
-                }).join('');
-            } else {
-                missingHTML = `<li>Sin archivos faltantes: el 100% de los adjuntos citados en el periodo existen físicamente.</li>`;
-            }
-
-            let extraLine = '';
-            if (xref.unreferencedPhysical && xref.unreferencedPhysical.length > 0) {
-                const exCount = xref.unreferencedPhysical.length;
-                const exLetters = capitalizeFirstLetter(numToWords(exCount));
-                const exDigits = String(exCount).padStart(2, '0');
-                const exWord = exCount === 1 ? 'archivo adicional presente' : 'archivos adicionales presentes';
-                extraLine = `<li><strong>Archivos físicos adicionales no referenciados en el .TXT:</strong> ${exLetters} (${exDigits}) ${exWord} en el paquete cargado.</li>`;
-            }
-
             const pkgTypeLabel = loadedMediaPackage && loadedMediaPackage.sourceType === 'zip' ? 'archivo .ZIP' : 'carpeta de exportación';
             const pkgNameSafe = loadedMediaPackage ? escapeHTML(loadedMediaPackage.packageName) : '';
             const presVerb = xref.presentCount === 1 ? 'existe físicamente' : 'existen físicamente';
@@ -4913,10 +4898,7 @@
                         VERIFICACIÓN FÍSICA DE ADJUNTOS (CRUCE .TXT VS ${escapeHTML(pkgTypeLabel.toUpperCase())}: ${pkgNameSafe}):
                     </p>
                     <ul style="margin-top: 4px; margin-bottom: 4px;">
-                        <li><strong>Resumen de cotejo físico:</strong> De ${refLetters.toLowerCase()} (${refDigits}) ${refWord} en el periodo, <strong>${presLetters.toLowerCase()} (${presDigits}) ${presVerb}</strong> con firma criptográfica SHA-256 y <strong>${missLetters.toLowerCase()} (${missDigits}) ${missVerb}</strong>.</li>
-                        <li><strong>Archivos adjuntos existentes físicamente (${presDigits}):</strong><ul>${presentHTML}</ul></li>
-                        <li><strong>Archivos adjuntos faltantes (${missDigits}):</strong><ul>${missingHTML}</ul></li>
-                        ${extraLine}
+                        <li><strong>Resumen de cotejo físico:</strong> De ${refLetters.toLowerCase()} (${refDigits}) ${refWord} en el periodo, <strong>${presLetters.toLowerCase()} (${presDigits}) ${presVerb}</strong> y <strong>${missLetters.toLowerCase()} (${missDigits}) ${missVerb}</strong>.</li>
                     </ul>
                 </div>
             `;
@@ -4949,12 +4931,50 @@
             renderThumbGeneratorPanel();
         }
 
+        function getCurrentThumbSizePx() {
+            const slider = document.getElementById('thumbSizeSlider');
+            const val = parseInt(slider ? slider.value : '180', 10);
+            return Math.max(90, Math.min(340, isNaN(val) ? 180 : val));
+        }
+
+        function stepThumbSize(delta) {
+            const slider = document.getElementById('thumbSizeSlider');
+            if (!slider) return;
+            const next = Math.max(90, Math.min(340, getCurrentThumbSizePx() + delta));
+            slider.value = String(next);
+            updateThumbLayoutSettings();
+        }
+
         function updateThumbLayoutSettings() {
-            const cols = parseInt(document.getElementById('thumbColsSelect')?.value || '4', 10) || 4;
+            const size = getCurrentThumbSizePx();
+            const valEl = document.getElementById('thumbSizeValue');
+            if (valEl) valEl.textContent = `${size} px`;
             const grid = document.getElementById('thumbGrid');
             if (grid) {
-                grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+                grid.style.setProperty('--thumb-size', `${size}px`);
+                if (activeThumbItemsCache.length > 0) {
+                    grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(${size}px, 1fr))`;
+                    grid.style.gap = size < 130 ? '0.55rem' : '0.9rem';
+                }
             }
+        }
+
+        function getCurrentThumbGridColumns(thumbSize) {
+            const grid = document.getElementById('thumbGrid');
+            if (grid) {
+                try {
+                    const tpl = window.getComputedStyle(grid).gridTemplateColumns || '';
+                    const tracks = tpl.trim().split(/\s+/).filter(Boolean);
+                    if (tracks.length > 0 && activeThumbItemsCache.length > 0) {
+                        return Math.max(1, tracks.length);
+                    }
+                } catch (_) {}
+                if (grid.clientWidth > 0) {
+                    const gap = thumbSize < 130 ? 9 : 14;
+                    return Math.max(1, Math.floor((grid.clientWidth + gap) / (thumbSize + gap)));
+                }
+            }
+            return 4;
         }
 
         function toggleThumbSelection(occId, isChecked) {
@@ -5293,12 +5313,13 @@
             });
         }
 
-        async function renderThumbSheetBatchCanvas(batchItems, cols, pageIdx, totalPages) {
+        async function renderThumbSheetBatchCanvas(batchItems, cols, thumbSizePx) {
             const scale = 2;
-            const thumbSize = 190;
-            const padding = 26;
-            const gapX = 16;
-            const gapY = 20;
+            const thumbSize = Math.max(90, Math.min(340, thumbSizePx || getCurrentThumbSizePx()));
+            const effectiveCols = Math.max(1, Math.min(cols || 4, batchItems.length));
+            const padding = 24;
+            const gapX = thumbSize < 130 ? 10 : 16;
+            const gapY = thumbSize < 130 ? 14 : 20;
             const headerH = 48;
 
             const showDate = Boolean(document.getElementById('thumbShowDateChk')?.checked);
@@ -5320,29 +5341,33 @@
                 }
             }
 
+            const nameSize = Math.max(9, Math.min(13, Math.round(thumbSize * 0.062)));
+            const subSize = Math.max(8.5, Math.min(11.5, Math.round(thumbSize * 0.054)));
+            const hashSize = Math.max(8, Math.min(10, Math.round(thumbSize * 0.048)));
+
             const mCanvas = document.createElement('canvas');
             const mCtx = mCanvas.getContext('2d');
-            mCtx.font = '700 11px Arial, Helvetica, sans-serif';
+            mCtx.font = `700 ${nameSize}px Arial, Helvetica, sans-serif`;
 
-            const rows = Math.ceil(batchItems.length / cols);
+            const rows = Math.ceil(batchItems.length / effectiveCols);
             const cardMetaLines = batchItems.map(item => {
                 const lines = [];
-                wrapCanvasLines(mCtx, item.record.name, thumbSize - 4, 2).forEach(l => lines.push({ text: l, bold: true, color: '#0f172a', size: 11 }));
-                if (showDate) lines.push({ text: `${item.displayDate} ${item.time}`, bold: false, color: '#475569', size: 10 });
+                wrapCanvasLines(mCtx, item.record.name, thumbSize - 4, 2).forEach(l => lines.push({ text: l, bold: true, color: '#0f172a', size: nameSize }));
+                if (showDate) lines.push({ text: `${item.displayDate} ${item.time}`, bold: false, color: '#475569', size: subSize });
                 if (showSender) {
-                    wrapCanvasLines(mCtx, item.sender, thumbSize - 4, 1).forEach(l => lines.push({ text: l, bold: false, color: '#475569', size: 10 }));
+                    wrapCanvasLines(mCtx, item.sender, thumbSize - 4, 1).forEach(l => lines.push({ text: l, bold: false, color: '#475569', size: subSize }));
                 }
                 if (showHash && item.record.sha256) {
-                    lines.push({ text: `SHA256: ${item.record.sha256.slice(0, 14)}…`, bold: false, color: '#0369a1', size: 9, mono: true });
+                    lines.push({ text: `SHA256: ${item.record.sha256.slice(0, 14)}…`, bold: false, color: '#0369a1', size: hashSize, mono: true });
                 }
                 return lines;
             });
 
             const rowHeights = [];
             for (let r = 0; r < rows; r++) {
-                let maxMetaH = 20;
-                for (let c = 0; c < cols; c++) {
-                    const idx = r * cols + c;
+                let maxMetaH = 18;
+                for (let c = 0; c < effectiveCols; c++) {
+                    const idx = r * effectiveCols + c;
                     if (idx < batchItems.length) {
                         const h = cardMetaLines[idx].reduce((acc, ln) => acc + Math.round(ln.size * 1.32), 8);
                         if (h > maxMetaH) maxMetaH = h;
@@ -5351,7 +5376,9 @@
                 rowHeights.push(thumbSize + maxMetaH);
             }
 
-            const totalWidth = (padding * 2) + (cols * thumbSize) + ((cols - 1) * gapX);
+            const minWidth = 520;
+            const contentWidth = (padding * 2) + (effectiveCols * thumbSize) + ((effectiveCols - 1) * gapX);
+            const totalWidth = Math.max(minWidth, contentWidth);
             const totalHeight = (padding * 2) + headerH + rowHeights.reduce((a, b) => a + b, 0) + ((rows - 1) * gapY);
 
             const c = document.createElement('canvas');
@@ -5371,12 +5398,11 @@
             cctx.font = '800 13px Arial, Helvetica, sans-serif';
             cctx.textAlign = 'left';
             cctx.textBaseline = 'top';
-            const pageLabel = totalPages > 1 ? ` (Lote ${pageIdx + 1}/${totalPages})` : '';
-            cctx.fillText(`SÁBANA DE MINIATURAS WHATSAPP — ${currentSourceName.toUpperCase()}${pageLabel}`, padding, padding);
+            cctx.fillText(`SÁBANA DE MINIATURAS WHATSAPP — ${currentSourceName.toUpperCase()}`, padding, padding, totalWidth - padding * 2);
 
             cctx.fillStyle = '#475569';
             cctx.font = '500 10.5px Arial, Helvetica, sans-serif';
-            cctx.fillText(`${getThumbPeriodDescription()} · ${batchItems.length} archivo(s)`, padding, padding + 19);
+            cctx.fillText(`${getThumbPeriodDescription()} · ${batchItems.length} archivo(s)`, padding, padding + 19, totalWidth - padding * 2);
 
             cctx.strokeStyle = '#cbd5e1';
             cctx.lineWidth = 1.5;
@@ -5387,8 +5413,8 @@
 
             let curY = padding + headerH;
             for (let r = 0; r < rows; r++) {
-                for (let col = 0; col < cols; col++) {
-                    const idx = r * cols + col;
+                for (let col = 0; col < effectiveCols; col++) {
+                    const idx = r * effectiveCols + col;
                     if (idx >= batchItems.length) break;
 
                     const item = batchItems[idx];
@@ -5459,17 +5485,19 @@
             drawRoundedRectPath(cctx, x, y, size, size, 8);
             cctx.fillStyle = '#f8fafc';
             cctx.fill();
+            const badgeW = Math.min(84, Math.max(52, size * 0.52));
+            const badgeH = Math.min(30, Math.max(22, size * 0.18));
             cctx.fillStyle = '#e2e8f0';
-            drawRoundedRectPath(cctx, x + size / 2 - 42, y + size / 2 - 18, 84, 30, 6);
+            drawRoundedRectPath(cctx, x + size / 2 - badgeW / 2, y + size / 2 - badgeH / 2 - 4, badgeW, badgeH, 6);
             cctx.fill();
             cctx.fillStyle = '#1e293b';
-            cctx.font = '800 13px monospace';
+            cctx.font = `800 ${Math.max(10, Math.min(13, Math.round(size * 0.08)))}px monospace`;
             cctx.textAlign = 'center';
             cctx.textBaseline = 'middle';
-            cctx.fillText(`.${rec.ext || 'FILE'}`, x + size / 2, y + size / 2 - 3);
+            cctx.fillText(`.${rec.ext || 'FILE'}`, x + size / 2, y + size / 2 - 4);
             cctx.fillStyle = '#64748b';
-            cctx.font = '500 10px Arial, Helvetica, sans-serif';
-            cctx.fillText(formatFileBytes(rec.size), x + size / 2, y + size / 2 + 24);
+            cctx.font = `500 ${Math.max(8.5, Math.min(10.5, Math.round(size * 0.06)))}px Arial, Helvetica, sans-serif`;
+            cctx.fillText(formatFileBytes(rec.size), x + size / 2, y + size / 2 + badgeH / 2 + 8);
             cctx.restore();
         }
 
@@ -5483,26 +5511,19 @@
                 showToast("No hay miniaturas seleccionadas para generar la captura PNG.");
                 return;
             }
-            const cols = parseInt(document.getElementById('thumbColsSelect')?.value || '4', 10) || 4;
-            const batchVal = document.getElementById('thumbBatchSelect')?.value || '20';
-            const batchSize = batchVal === 'all' ? selected.length : (parseInt(batchVal, 10) || 20);
-            const totalPages = Math.ceil(selected.length / batchSize);
+            const thumbSize = getCurrentThumbSizePx();
+            const cols = getCurrentThumbGridColumns(thumbSize);
             const safeSrc = (currentSourceName || 'WhatsApp').replace(/[^a-zA-Z0-9_-]/g, '_');
 
-            showToast(`Generando ${totalPages} captura(s) PNG de alta resolución...`);
-            for (let p = 0; p < totalPages; p++) {
-                const slice = selected.slice(p * batchSize, (p + 1) * batchSize);
-                const c = await renderThumbSheetBatchCanvas(slice, cols, p, totalPages);
-                const link = document.createElement('a');
-                const partTag = totalPages > 1 ? `_Parte_${p + 1}_de_${totalPages}` : '';
-                link.download = `Sabana_Miniaturas_${safeSrc}${partTag}_${Date.now()}.png`;
-                link.href = c.toDataURL('image/png');
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                if (p < totalPages - 1) await new Promise(r => setTimeout(r, 250));
-            }
-            showToast(`¡Captura PNG descargada (${selected.length} miniatura${selected.length === 1 ? '' : 's'})!`);
+            showToast(`Generando captura PNG (${thumbSize} px · ${selected.length} miniatura${selected.length === 1 ? '' : 's'})...`);
+            const c = await renderThumbSheetBatchCanvas(selected, cols, thumbSize);
+            const link = document.createElement('a');
+            link.download = `Sabana_Miniaturas_${safeSrc}_${thumbSize}px_${Date.now()}.png`;
+            link.href = c.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`¡Captura PNG descargada (${selected.length} miniatura${selected.length === 1 ? '' : 's'} a ${thumbSize} px)!`);
         }
 
         async function copyThumbSheetImage() {
@@ -5511,8 +5532,9 @@
                 showToast("No hay miniaturas seleccionadas para copiar.");
                 return;
             }
-            const cols = parseInt(document.getElementById('thumbColsSelect')?.value || '4', 10) || 4;
-            const c = await renderThumbSheetBatchCanvas(selected.slice(0, 24), cols, 0, 1);
+            const thumbSize = getCurrentThumbSizePx();
+            const cols = getCurrentThumbGridColumns(thumbSize);
+            const c = await renderThumbSheetBatchCanvas(selected, cols, thumbSize);
 
             if (navigator.clipboard && typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
                 c.toBlob(async (blob) => {
@@ -5522,7 +5544,7 @@
                     }
                     try {
                         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                        showToast(`¡Captura copiada al portapapeles (${Math.min(selected.length, 24)} miniaturas)! Pégalo en Word con Ctrl + V.`);
+                        showToast(`¡Captura copiada al portapapeles (${selected.length} miniaturas a ${thumbSize} px)! Pégalo en Word con Ctrl + V.`);
                     } catch (_) {
                         showToast("El navegador bloqueó la copia directa de imagen; usa 'Descargar Captura (.PNG)'.");
                     }
