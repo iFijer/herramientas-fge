@@ -55,15 +55,16 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
-        /* Fondo de partículas interactivo (mismo estilo que todos los módulos) */
+        /* Fondo de Red Interactiva con partículas (unificado con index.html) */
         #network-canvas {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
             z-index: 0;
             background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
-            opacity: 0.65;
+            opacity: 0.95;
             pointer-events: none;
         }
 
@@ -1671,59 +1672,95 @@
 
     <script>
         // =========================================================
-        // 1. FONDO DE PARTÍCULAS INTERACTIVO
+        // 1. FONDO DE PARTÍCULAS INTERACTIVO (Unificado con index.html)
         // =========================================================
-        (function initParticlesBg() {
-            const bgCanvas = document.getElementById('network-canvas');
-            const bgCtx = bgCanvas.getContext('2d');
-            let particles = [];
-            function resize() {
-                bgCanvas.width = window.innerWidth;
-                bgCanvas.height = window.innerHeight;
+        (function initParticleNetwork() {
+            const canvas = document.getElementById('network-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let particlesArray = [];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
             }
-            window.addEventListener('resize', () => { resize(); spawn(); });
-            resize();
-            function spawn() {
-                particles = [];
-                const count = Math.min(75, Math.floor((bgCanvas.width * bgCanvas.height) / 19000));
-                for (let i = 0; i < count; i++) {
-                    particles.push({
-                        x: Math.random() * bgCanvas.width,
-                        y: Math.random() * bgCanvas.height,
-                        vx: (Math.random() - 0.5) * 0.55,
-                        vy: (Math.random() - 0.5) * 0.55,
-                        r: Math.random() * 1.8 + 0.8
-                    });
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initParticles();
+            });
+            resizeCanvas();
+
+            class Particle {
+                constructor(x, y, directionX, directionY, size, color) {
+                    this.x = x;
+                    this.y = y;
+                    this.directionX = directionX;
+                    this.directionY = directionY;
+                    this.size = size;
+                    this.color = color;
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+                update() {
+                    if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
+                    if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
+                    this.x += this.directionX;
+                    this.y += this.directionY;
+                    this.draw();
                 }
             }
-            function step() {
-                bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-                for (let i = 0; i < particles.length; i++) {
-                    const p = particles[i];
-                    p.x += p.vx; p.y += p.vy;
-                    if (p.x < 0 || p.x > bgCanvas.width) p.vx *= -1;
-                    if (p.y < 0 || p.y > bgCanvas.height) p.vy *= -1;
-                    bgCtx.beginPath();
-                    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                    bgCtx.fillStyle = 'rgba(251, 113, 133, 0.42)';
-                    bgCtx.fill();
-                    for (let j = i + 1; j < particles.length; j++) {
-                        const q = particles[j];
-                        const dist = Math.hypot(p.x - q.x, p.y - q.y);
-                        if (dist < 130) {
-                            bgCtx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 130) * 0.14})`;
-                            bgCtx.lineWidth = 0.8;
-                            bgCtx.beginPath();
-                            bgCtx.moveTo(p.x, p.y);
-                            bgCtx.lineTo(q.x, q.y);
-                            bgCtx.stroke();
+
+            function initParticles() {
+                particlesArray = [];
+                const numberOfParticles = (canvas.height * canvas.width) / 18000;
+                const colors = ['#5dff00', '#bc13fe', '#00f3ff', '#3b82f6'];
+                for (let i = 0; i < numberOfParticles; i++) {
+                    const size = (Math.random() * 2) + 1;
+                    const x = (Math.random() * ((canvas.width - size * 2) - (size * 2)) + size * 2);
+                    const y = (Math.random() * ((canvas.height - size * 2) - (size * 2)) + size * 2);
+                    const directionX = (Math.random() * 1) - 0.5;
+                    const directionY = (Math.random() * 1) - 0.5;
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+                }
+            }
+
+            function connectParticles() {
+                for (let a = 0; a < particlesArray.length; a++) {
+                    for (let b = a; b < particlesArray.length; b++) {
+                        const dx = particlesArray[a].x - particlesArray[b].x;
+                        const dy = particlesArray[a].y - particlesArray[b].y;
+                        const distance = (dx * dx) + (dy * dy);
+                        if (distance < (canvas.width / 10) * (canvas.height / 10)) {
+                            const opacityValue = 1 - (distance / 20000);
+                            if (opacityValue > 0) {
+                                ctx.strokeStyle = 'rgba(93, 255, 0,' + (opacityValue * 0.3) + ')';
+                                ctx.lineWidth = 1;
+                                ctx.beginPath();
+                                ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                                ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                                ctx.stroke();
+                            }
                         }
                     }
                 }
-                requestAnimationFrame(step);
             }
-            spawn();
-            step();
+
+            function animateParticles() {
+                requestAnimationFrame(animateParticles);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < particlesArray.length; i++) {
+                    particlesArray[i].update();
+                }
+                connectParticles();
+            }
+
+            initParticles();
+            animateParticles();
         })();
 
         // =========================================================
