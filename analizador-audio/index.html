@@ -871,27 +871,18 @@
             justify-content: space-between;
             gap: 0.45rem;
         }
-        .view-tabs {
+        .transcript-view-title {
             display: inline-flex;
-            gap: 0.25rem;
-            background: rgba(2, 6, 23, 0.72);
-            border: 1px solid rgba(71, 85, 105, 0.55);
-            border-radius: 0.5rem;
-            padding: 0.18rem;
-        }
-        .view-tab-btn {
-            padding: 0.28rem 0.62rem;
-            border-radius: 0.38rem;
-            border: none;
-            background: transparent;
-            color: #94a3b8;
-            font-size: 11px;
-            font-weight: 700;
-            transition: all 0.16s ease;
-        }
-        .view-tab-btn.is-active {
-            background: rgba(14, 165, 233, 0.28);
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.28rem 0.68rem;
+            border-radius: 0.45rem;
+            background: rgba(14, 165, 233, 0.22);
+            border: 1px solid rgba(56, 189, 248, 0.42);
             color: #f8fafc;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
         }
 
         /* Cuerpo con scroll de la columna derecha */
@@ -902,85 +893,6 @@
             display: flex;
             flex-direction: column;
         }
-        .transcript-dialogue-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.55rem;
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow-y: auto;
-            padding-right: 0.25rem;
-        }
-        .speaker-turn-card {
-            display: flex;
-            flex-direction: column;
-            gap: 0.38rem;
-            background: rgba(15, 23, 42, 0.84);
-            border: 1px solid rgba(71, 85, 105, 0.48);
-            border-left: 4px solid #38bdf8;
-            border-radius: 0.62rem;
-            padding: 0.55rem 0.7rem;
-            transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
-        }
-        .speaker-turn-card:hover {
-            background: rgba(30, 41, 59, 0.88);
-            border-color: rgba(56, 189, 248, 0.55);
-        }
-        .speaker-turn-card.is-playing {
-            background: rgba(14, 165, 233, 0.14);
-            border-color: rgba(56, 189, 248, 0.85);
-            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
-        }
-        .turn-card-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-        }
-        .turn-speaker-select {
-            background: rgba(2, 6, 23, 0.75);
-            border: 1px solid rgba(148, 163, 184, 0.35);
-            border-radius: 9999px;
-            padding: 0.16rem 0.55rem;
-            font-size: 11px;
-            font-weight: 800;
-            outline: none;
-            cursor: pointer;
-        }
-        .turn-speaker-select option {
-            background: #0f172a;
-            color: #f8fafc;
-        }
-        .seg-time-btn {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 10.5px;
-            font-weight: 800;
-            padding: 0.22rem 0.48rem;
-            border-radius: 0.38rem;
-            background: rgba(14, 165, 233, 0.16);
-            border: 1px solid rgba(56, 189, 248, 0.42);
-            color: #7dd3fc;
-            text-align: center;
-            white-space: nowrap;
-        }
-        .seg-time-btn:hover {
-            background: rgba(14, 165, 233, 0.34);
-            color: #ffffff;
-        }
-        .seg-text-edit {
-            width: 100%;
-            background: rgba(2, 6, 23, 0.58);
-            border: 1px solid rgba(71, 85, 105, 0.45);
-            border-radius: 0.45rem;
-            padding: 0.42rem 0.58rem;
-            font-size: 0.82rem;
-            line-height: 1.5;
-            color: #f8fafc;
-            resize: vertical;
-            min-height: 44px;
-            outline: none;
-        }
-        .seg-text-edit:focus { border-color: #38bdf8; }
 
         /* Hoja Blanca de Transcripción estilo documento Word (lista para copiar y pegar sin tablas) */
         .transcript-doc-sheet {
@@ -1590,15 +1502,11 @@
                 <div id="detectedSpeakersBar" class="detected-speakers-bar hidden">
                     <span style="font-size:10px;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:0.05em;">Personas:</span>
                     <div id="detectedSpeakersWrap" style="display:flex;flex-wrap:wrap;gap:0.35rem;flex:1;"></div>
-                    <button type="button" class="btn-mini" onclick="addExtraSpeakerSlot()" title="Agregar etiqueta de persona adicional">+ Persona</button>
                 </div>
 
-                <!-- Barra de vista: Transcripción (Word) / Ajustar Hablantes y Tiempos -->
+                <!-- Barra de herramientas de la transcripción -->
                 <div class="transcript-view-bar">
-                    <div class="view-tabs" role="tablist">
-                        <button type="button" id="tabViewDoc" class="view-tab-btn is-active" onclick="setTranscriptViewMode('doc')">Transcripción (Word)</button>
-                        <button type="button" id="tabViewSegments" class="view-tab-btn" onclick="setTranscriptViewMode('segments')">Ajustar Hablantes</button>
-                    </div>
+                    <span class="transcript-view-title">Transcripción (Word)</span>
                     <div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:0.35rem;">
                         <label class="ai-check-label" style="font-size:10.5px;" title="Mostrar u ocultar marcas de tiempo en el texto">
                             <input type="checkbox" id="chkShowTimestampsInDoc" onchange="renderTranscriptDocSheet()">
@@ -1610,16 +1518,11 @@
                     </div>
                 </div>
 
-                <!-- Contenido con scroll: Hoja Blanca estilo Word (por defecto) O Tarjetas de ajuste por segmento -->
+                <!-- Hoja Blanca estilo Word con scroll interno -->
                 <div class="transcript-scroll-body">
                     <div id="transcriptDocSheet" class="transcript-doc-sheet" contenteditable="true" spellcheck="true" oninput="handleDocSheetManualEdit()">
                         <div class="transcript-doc-placeholder" contenteditable="false">
                             Carga un archivo de audio para generar automáticamente la transcripción en formato de diálogo listo para copiar y pegar a Word (<strong>Inicio:</strong>, <strong>Persona A:</strong>, <strong>Persona B:</strong>...).
-                        </div>
-                    </div>
-                    <div id="transcriptDialogueView" class="transcript-dialogue-list hidden">
-                        <div style="text-align:center;color:#64748b;padding:2.4rem 1rem;font-size:0.82rem;line-height:1.55;font-style:italic;">
-                            Carga un archivo de audio para ajustar hablantes o saltar a cada segmento temporal.
                         </div>
                     </div>
                 </div>
@@ -1983,7 +1886,6 @@
             elapsedMs: 0,
             usedDsp: false
         };
-        let transcriptViewMode = 'doc'; // 'doc' | 'segments'
         let activeSegmentIndex = -1;
         let isTranscribing = false;
         let transcribeRunId = 0;
@@ -3021,7 +2923,213 @@
             return { pcm, appliedDsp: shouldApplyDsp };
         }
 
-        // Extractor de firma acústica por segmento para diarización automática por hablante (F0 + 8 bandas espectrales + centroide)
+        // =========================================================
+        // DIARIZACIÓN FORENSE DE ALTA PRECISIÓN (SUB-TURNOS + PAUSAS ACÚSTICAS + MFCC/CMN + F0 MEDIANA + SILHOUETTE)
+        // =========================================================
+        const MEL_FILTERBANK_CACHE = {};
+
+        function getMelFilterbank(effRate, fftN = 1024, numFilters = 20, minHz = 100, maxHz = 3800) {
+            const key = `${Math.round(effRate)}_${fftN}_${numFilters}`;
+            if (MEL_FILTERBANK_CACHE[key]) return MEL_FILTERBANK_CACHE[key];
+            const bins = fftN >> 1;
+            const hzToMel = (hz) => 2595 * Math.log10(1 + hz / 700);
+            const melToHz = (mel) => 700 * (Math.pow(10, mel / 2595) - 1);
+            const melMin = hzToMel(minHz);
+            const melMax = hzToMel(Math.min(maxHz, effRate * 0.48));
+            const melPoints = new Float64Array(numFilters + 2);
+            for (let i = 0; i < numFilters + 2; i++) {
+                melPoints[i] = melMin + (i / (numFilters + 1)) * (melMax - melMin);
+            }
+            const binPoints = new Int32Array(numFilters + 2);
+            for (let i = 0; i < numFilters + 2; i++) {
+                const hz = melToHz(melPoints[i]);
+                binPoints[i] = Math.max(1, Math.min(bins - 1, Math.round((hz * fftN) / effRate)));
+            }
+            const filters = [];
+            for (let m = 1; m <= numFilters; m++) {
+                const left = binPoints[m - 1];
+                const center = Math.max(left + 1, binPoints[m]);
+                const right = Math.max(center + 1, binPoints[m + 1]);
+                const weights = [];
+                for (let b = left; b <= right && b < bins; b++) {
+                    let w = 0;
+                    if (b < center) w = (b - left) / Math.max(1, center - left);
+                    else w = (right - b) / Math.max(1, right - center);
+                    if (w > 0) weights.push([b, w]);
+                }
+                filters.push(weights);
+            }
+            // Matriz DCT Tipo-II para 12 coeficientes MFCC (c1..c12, omitiendo c0 de volumen)
+            const dct = [];
+            for (let k = 1; k <= 12; k++) {
+                const row = new Float64Array(numFilters);
+                for (let n = 0; n < numFilters; n++) {
+                    row[n] = Math.cos((Math.PI * k * (n + 0.5)) / numFilters);
+                }
+                dct.push(row);
+            }
+            const entry = { filters, dct, numFilters };
+            MEL_FILTERBANK_CACHE[key] = entry;
+            return entry;
+        }
+
+        // Ajusta una frontera temporal estimada a la pausa/silencio más cercano en el audio (±0.55 s)
+        function snapTimeToLocalSilence(monoSamples, sampleRate, estSec, minSec, maxSec) {
+            if (!monoSamples || !monoSamples.length || !sampleRate) return estSec;
+            const winLo = Math.max(minSec, estSec - 0.55);
+            const winHi = Math.min(maxSec, estSec + 0.55);
+            if (winHi - winLo < 0.08) return estSec;
+
+            const stepSec = 0.03;
+            const frameLen = Math.max(64, Math.floor(sampleRate * 0.035));
+            const energies = [];
+            const times = [];
+            for (let t = winLo; t <= winHi; t += stepSec) {
+                const s0 = Math.max(0, Math.floor(t * sampleRate));
+                const s1 = Math.min(monoSamples.length, s0 + frameLen);
+                if (s1 <= s0) continue;
+                let e = 0;
+                for (let i = s0; i < s1; i++) {
+                    const v = monoSamples[i];
+                    e += v * v;
+                }
+                energies.push(Math.sqrt(e / (s1 - s0)));
+                times.push(t);
+            }
+            if (energies.length < 3) return estSec;
+            let meanRms = 0;
+            for (let i = 0; i < energies.length; i++) meanRms += energies[i];
+            meanRms /= energies.length;
+            if (meanRms < 1e-5) return estSec;
+
+            let bestIdx = -1;
+            let bestScore = Infinity;
+            for (let i = 0; i < energies.length; i++) {
+                // Penalizar levemente la distancia al tiempo estimado para preferir la pausa cercana
+                const distPenalty = Math.abs(times[i] - estSec) * 0.22 * meanRms;
+                const score = energies[i] + distPenalty;
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestIdx = i;
+                }
+            }
+            if (bestIdx >= 0 && energies[bestIdx] < meanRms * 0.72) {
+                return times[bestIdx];
+            }
+            return estSec;
+        }
+
+        // Divide bloques largos de Whisper en intervenciones atómicas (guiones de diálogo "- ", preguntas/oraciones y pausas largas)
+        function splitChunksIntoUtterances(rawChunks, monoSamples, sampleRate, totalDur) {
+            const utterances = [];
+            let prevEndedWithQuestion = false;
+
+            for (let cIdx = 0; cIdx < rawChunks.length; cIdx++) {
+                const ch = rawChunks[cIdx];
+                const ts = Array.isArray(ch.timestamp) ? ch.timestamp : [0, totalDur];
+                const startSec = Math.max(0, Number(ts[0]) || 0);
+                let endSec = (ts[1] !== null && ts[1] !== undefined && isFinite(Number(ts[1]))) ? Number(ts[1]) : totalDur;
+                if (endSec <= startSec) endSec = Math.max(startSec + 0.35, totalDur);
+
+                const cleanChunk = sanitizeWhisperSegmentText(ch.text);
+                if (!cleanChunk) continue;
+
+                // 1) Dividir por guiones de cambio de hablante que inserta Whisper ("- ¿Qué...? - No, no.")
+                const startsWithDash = /^\s*[-–—]\s+/.test(cleanChunk);
+                const dashParts = cleanChunk
+                    .split(/(?:^|\s)[-–—]\s+/)
+                    .map(p => p.replace(/^[-–—\s]+|[-–—\s]+$/g, '').trim())
+                    .filter(Boolean);
+
+                const atomicPieces = [];
+                dashParts.forEach((part, dIdx) => {
+                    const fromDash = (dIdx > 0) || startsWithDash;
+                    // 2) Dividir en oraciones / preguntas-respuestas internas
+                    const sentParts = part
+                        .split(/(?<=[.?!…])\s+(?=[¿¡"«(]*[A-ZÁÉÍÓÚÜÑ0-9])/)
+                        .map(s => s.trim())
+                        .filter(Boolean);
+
+                    sentParts.forEach((sent, sIdx) => {
+                        let cue = 'none';
+                        if (sIdx === 0 && fromDash) {
+                            cue = 'dash';
+                        } else if (sIdx > 0 && /[?？]\s*$/.test(sentParts[sIdx - 1])) {
+                            cue = 'after_question';
+                        } else if (dIdx === 0 && sIdx === 0 && prevEndedWithQuestion) {
+                            cue = 'after_question';
+                        }
+                        atomicPieces.push({ text: sent, turnCue: cue });
+                    });
+                });
+
+                // 3) Si aún queda un bloque sin puntuación muy largo (> 9 s y >= 18 palabras), dividir por comas o pausa central
+                const expandedPieces = [];
+                const chunkDur = Math.max(0.25, endSec - startSec);
+                const totalCharsRaw = Math.max(1, atomicPieces.reduce((a, p) => a + p.text.length, 0));
+                atomicPieces.forEach((piece) => {
+                    const estDur = chunkDur * (piece.text.length / totalCharsRaw);
+                    const words = piece.text.split(/\s+/).filter(Boolean);
+                    if (estDur > 9.0 && words.length >= 18) {
+                        const subCount = Math.min(4, Math.max(2, Math.round(estDur / 5.5)));
+                        const wordsPer = Math.ceil(words.length / subCount);
+                        for (let k = 0; k < subCount; k++) {
+                            const sliceText = words.slice(k * wordsPer, (k + 1) * wordsPer).join(' ').trim();
+                            if (sliceText) {
+                                expandedPieces.push({
+                                    text: sliceText,
+                                    turnCue: k === 0 ? piece.turnCue : 'none'
+                                });
+                            }
+                        }
+                    } else {
+                        expandedPieces.push(piece);
+                    }
+                });
+
+                if (!expandedPieces.length) continue;
+
+                // 4) Calcular tiempos proporcionales por longitud de texto y ajustar fronteras a silencios reales
+                const totalChars = Math.max(1, expandedPieces.reduce((a, p) => a + Math.max(4, p.text.length), 0));
+                const bounds = [startSec];
+                let accum = 0;
+                for (let i = 0; i < expandedPieces.length - 1; i++) {
+                    accum += Math.max(4, expandedPieces[i].text.length);
+                    const est = startSec + chunkDur * (accum / totalChars);
+                    bounds.push(est);
+                }
+                bounds.push(endSec);
+
+                // Ajustar cada frontera interna al silencio acústico más cercano
+                for (let i = 1; i < bounds.length - 1; i++) {
+                    const minB = bounds[i - 1] + 0.16;
+                    const maxB = bounds[i + 1] - 0.16;
+                    if (maxB > minB) {
+                        bounds[i] = snapTimeToLocalSilence(monoSamples, sampleRate, bounds[i], minB, maxB);
+                    }
+                }
+
+                for (let i = 0; i < expandedPieces.length; i++) {
+                    const s0 = bounds[i];
+                    const s1 = Math.max(s0 + 0.15, bounds[i + 1]);
+                    utterances.push({
+                        id: `seg-${Date.now()}-${utterances.length}`,
+                        startSec: s0,
+                        endSec: s1,
+                        speakerId: 1,
+                        turnCue: expandedPieces[i].turnCue,
+                        text: expandedPieces[i].text
+                    });
+                }
+
+                const lastTxt = expandedPieces[expandedPieces.length - 1].text;
+                prevEndedWithQuestion = /[?？]\s*$/.test(lastTxt);
+            }
+
+            return utterances;
+        }
+
+        // Extractor de huella vocal acústica (F0 mediana en semitonos + 12 MFCC vocales + centroide espectral)
         function extractSpeakerFeatures(monoSamples, sampleRate, startSec, endSec) {
             if (!monoSamples || !monoSamples.length || !sampleRate) return null;
             const s0 = Math.max(0, Math.floor(startSec * sampleRate));
@@ -3029,7 +3137,6 @@
             const rawLen = s1 - s0;
             if (rawLen < 256) return null;
 
-            // Decimación con promediado a ~16 kHz para F0 preciso y 1024-pt FFT exacto
             const decim = Math.max(1, Math.round(sampleRate / 16000));
             const effRate = sampleRate / decim;
             const effLen = Math.floor(rawLen / decim);
@@ -3049,53 +3156,55 @@
 
             const fftN = FFT_TABLES.n; // 1024
             const bins = fftN >> 1;    // 512
-            const hop = 512;
+            const hop = 256;           // ~16 ms para capturar incluso respuestas cortas ("Sí", "No")
             const re = new Float32Array(fftN);
             const im = new Float32Array(fftN);
             const frame = new Float32Array(fftN);
 
-            // 8 bandas log-espaciadas en rango vocal (100 Hz – 3800 Hz)
-            const bandEdges = [100, 180, 300, 500, 820, 1300, 2000, 2900, 3800];
-            const bandSums = new Float64Array(8);
-            const bandBinCounts = new Uint32Array(8);
-            for (let b = 1; b < bins; b++) {
-                const hz = (b * effRate) / fftN;
-                for (let bi = 0; bi < 8; bi++) {
-                    if (hz >= bandEdges[bi] && hz < bandEdges[bi + 1]) {
-                        bandBinCounts[bi]++;
-                        break;
-                    }
-                }
-            }
-
-            let centroidSum = 0;
-            let f0Sum = 0;
-            let f0Count = 0;
-            let voicedFrames = 0;
-
-            const minLag = Math.max(16, Math.floor(effRate / 360)); // ~360 Hz
-            const maxLag = Math.min(Math.floor(fftN * 0.45), Math.floor(effRate / 75)); // ~75 Hz
-
-            const maxFrames = 60;
+            const maxFrames = 90;
             const totalPossibleFrames = Math.max(1, Math.floor((Math.max(effLen, fftN) - fftN) / hop) + 1);
             const frameStride = Math.max(1, Math.floor(totalPossibleFrames / maxFrames));
 
+            // Primera pasada rápida: puerta adaptativa de RMS (no descarta grabaciones telefónicas con volumen bajo)
+            const frameRmsList = [];
             for (let fIdx = 0; fIdx < totalPossibleFrames; fIdx += frameStride) {
                 const pos = fIdx * hop;
                 let energy = 0;
                 for (let i = 0; i < fftN; i++) {
                     const v = (pos + i < effLen) ? segSamples[pos + i] : 0;
-                    frame[i] = v;
                     energy += v * v;
                 }
-                const rms = Math.sqrt(energy / fftN);
-                if (rms < 0.008) continue; // Saltar silencio
+                frameRmsList.push(Math.sqrt(energy / fftN));
+            }
+            if (!frameRmsList.length) return null;
+            const sortedRms = frameRmsList.slice().sort((a, b) => a - b);
+            const p75Rms = sortedRms[Math.min(sortedRms.length - 1, Math.floor(sortedRms.length * 0.75))];
+            const rmsGate = Math.max(0.003, p75Rms * 0.22);
 
+            const { filters, dct, numFilters } = getMelFilterbank(effRate, fftN, 20, 100, 3800);
+            const melLog = new Float64Array(numFilters);
+            const mfccSum = new Float64Array(12);
+            const f0Values = [];
+            let centroidSum = 0;
+            let voicedFrames = 0;
+
+            const minLag = Math.max(16, Math.floor(effRate / 380)); // ~380 Hz
+            const maxLag = Math.min(Math.floor(fftN * 0.45), Math.floor(effRate / 75)); // ~75 Hz
+            const corrBuf = new Float64Array(maxLag + 1);
+
+            let listPtr = 0;
+            for (let fIdx = 0; fIdx < totalPossibleFrames; fIdx += frameStride) {
+                const rms = frameRmsList[listPtr++];
+                if (rms < rmsGate) continue;
+
+                const pos = fIdx * hop;
+                for (let i = 0; i < fftN; i++) {
+                    frame[i] = (pos + i < effLen) ? segSamples[pos + i] : 0;
+                }
                 voicedFrames++;
 
-                // Autocorrelación normalizada para pitch fundamental F0
-                let bestCorr = 0;
-                let bestLag = 0;
+                // Autocorrelación normalizada con protección anti-octava (primer pico fuerte) + interpolación parabólica
+                let maxCorr = 0;
                 for (let lag = minLag; lag <= maxLag; lag++) {
                     let dot = 0, e1 = 0, e2 = 0;
                     const lim = fftN - lag;
@@ -3105,58 +3214,82 @@
                         e1 += a * a;
                         e2 += b * b;
                     }
-                    const denom = Math.sqrt(e1 * e2) + 1e-9;
-                    const corr = dot / denom;
-                    if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
+                    const c = dot / (Math.sqrt(e1 * e2) + 1e-9);
+                    corrBuf[lag] = c;
+                    if (c > maxCorr) maxCorr = c;
                 }
-                if (bestCorr > 0.30 && bestLag > 0) {
-                    f0Sum += effRate / bestLag;
-                    f0Count++;
+                if (maxCorr > 0.34) {
+                    const thresh = maxCorr * 0.90;
+                    let bestLag = -1;
+                    for (let lag = minLag + 1; lag < maxLag; lag++) {
+                        if (corrBuf[lag] >= thresh && corrBuf[lag] >= corrBuf[lag - 1] && corrBuf[lag] >= corrBuf[lag + 1]) {
+                            bestLag = lag;
+                            break;
+                        }
+                    }
+                    if (bestLag > minLag && bestLag < maxLag) {
+                        const y0 = corrBuf[bestLag - 1], y1 = corrBuf[bestLag], y2 = corrBuf[bestLag + 1];
+                        const denom = (2 * (y0 - 2 * y1 + y2));
+                        const delta = Math.abs(denom) > 1e-6 ? ((y0 - y2) / denom) : 0;
+                        const refinedLag = bestLag + Math.max(-0.5, Math.min(0.5, delta));
+                        const hz = effRate / refinedLag;
+                        if (hz >= 75 && hz <= 380) f0Values.push(hz);
+                    }
                 }
 
-                // FFT 1024-pt para perfil espectral y centroide
+                // Espectro FFT -> 20 bandas Mel -> 12 MFCCs (c1..c12) + centroide
                 const mags = computeFftMagnitudesDb(frame, re, im);
                 let num = 0, den = 0;
                 for (let b = 1; b < bins; b++) {
                     const hz = (b * effRate) / fftN;
-                    if (hz < 85) continue;
-                    if (hz > 4000) break;
+                    if (hz < 100) continue;
+                    if (hz > 3800) break;
                     const m = mags[b];
                     num += hz * m;
                     den += m;
-                    for (let bi = 0; bi < 8; bi++) {
-                        if (hz >= bandEdges[bi] && hz < bandEdges[bi + 1]) {
-                            bandSums[bi] += m;
-                            break;
-                        }
-                    }
                 }
                 if (den > 0) centroidSum += (num / den);
+
+                for (let m = 0; m < numFilters; m++) {
+                    const weights = filters[m];
+                    let e = 0;
+                    for (let w = 0; w < weights.length; w++) {
+                        const binVal = mags[weights[w][0]];
+                        e += (binVal * binVal) * weights[w][1];
+                    }
+                    melLog[m] = Math.log(e + 1e-4);
+                }
+                for (let k = 0; k < 12; k++) {
+                    const row = dct[k];
+                    let acc = 0;
+                    for (let n = 0; n < numFilters; n++) acc += melLog[n] * row[n];
+                    mfccSum[k] += acc;
+                }
             }
 
             if (voicedFrames === 0) return null;
 
-            const meanF0 = f0Count > 0 ? (f0Sum / f0Count) : 165;
-            const meanCentroid = centroidSum / voicedFrames;
-            const f0Norm = Math.max(0, Math.min(1, (Math.log2(Math.max(75, meanF0)) - Math.log2(75)) / (Math.log2(360) - Math.log2(75))));
-            const centNorm = Math.max(0, Math.min(1, meanCentroid / 3500));
+            const mfcc = new Float64Array(12);
+            for (let k = 0; k < 12; k++) mfcc[k] = mfccSum[k] / voicedFrames;
 
-            // Normalizar perfil espectral de 8 bandas (promedio por bin -> media 0 / varianza unitaria)
-            let bMean = 0;
-            for (let i = 0; i < 8; i++) {
-                bandSums[i] = bandSums[i] / (voicedFrames * Math.max(1, bandBinCounts[i]));
-                bMean += bandSums[i];
+            let semitones = 0;
+            const hasF0 = f0Values.length >= 2;
+            if (f0Values.length > 0) {
+                f0Values.sort((a, b) => a - b);
+                const medF0 = f0Values[Math.floor(f0Values.length / 2)];
+                semitones = 12 * Math.log2(Math.max(75, medF0) / 150);
             }
-            bMean /= 8;
-            let bVar = 0;
-            for (let i = 0; i < 8; i++) bVar += (bandSums[i] - bMean) ** 2;
-            const bStd = Math.sqrt(bVar / 8) + 1e-6;
+            const meanCentroid = centroidSum / voicedFrames;
+            const centroidLog = Math.log2(Math.max(120, meanCentroid) / 800);
 
-            const vec = new Float64Array(10);
-            vec[0] = f0Norm * 2.8;
-            vec[1] = centNorm * 1.6;
-            for (let i = 0; i < 8; i++) vec[2 + i] = ((bandSums[i] - bMean) / bStd) * 0.65;
-            return vec;
+            return {
+                semitones,
+                hasF0,
+                mfcc,
+                centroidLog,
+                voicedFrames,
+                durationSec: Math.max(0.1, endSec - startSec)
+            };
         }
 
         function featureDistance(a, b) {
@@ -3167,6 +3300,109 @@
                 sum += d * d;
             }
             return Math.sqrt(sum);
+        }
+
+        function runKMeansPP(validIdx, vecs, k) {
+            const dim = vecs[validIdx[0]].length;
+            // Inicialización determinista por distancia máxima (K-Means++ determinista)
+            // Empezar desde el par de segmentos más lejanos para evitar mínimos locales en conversaciones de 2 personas
+            let seedA = validIdx[0], seedB = validIdx[0], bestPairD = -1;
+            for (let a = 0; a < validIdx.length; a++) {
+                for (let b = a + 1; b < validIdx.length; b++) {
+                    const d = featureDistance(vecs[validIdx[a]], vecs[validIdx[b]]);
+                    if (d > bestPairD) {
+                        bestPairD = d;
+                        seedA = validIdx[a];
+                        seedB = validIdx[b];
+                    }
+                }
+            }
+            const centroids = [Float64Array.from(vecs[seedA])];
+            if (k >= 2) centroids.push(Float64Array.from(vecs[seedB]));
+            while (centroids.length < k) {
+                let farIdx = validIdx[0], maxMinDist = -1;
+                for (const i of validIdx) {
+                    let minD = Infinity;
+                    for (const c of centroids) {
+                        const d = featureDistance(vecs[i], c);
+                        if (d < minD) minD = d;
+                    }
+                    if (minD > maxMinDist) { maxMinDist = minD; farIdx = i; }
+                }
+                centroids.push(Float64Array.from(vecs[farIdx]));
+            }
+
+            const labels = new Map();
+            for (let iter = 0; iter < 20; iter++) {
+                let changed = false;
+                for (const i of validIdx) {
+                    let bestC = 0, bestD = Infinity;
+                    for (let c = 0; c < k; c++) {
+                        const d = featureDistance(vecs[i], centroids[c]);
+                        if (d < bestD) { bestD = d; bestC = c; }
+                    }
+                    if (labels.get(i) !== bestC) { labels.set(i, bestC); changed = true; }
+                }
+                const sums = Array.from({ length: k }, () => new Float64Array(dim));
+                const cnts = new Array(k).fill(0);
+                for (const i of validIdx) {
+                    const c = labels.get(i);
+                    cnts[c]++;
+                    const v = vecs[i];
+                    for (let d = 0; d < dim; d++) sums[c][d] += v[d];
+                }
+                for (let c = 0; c < k; c++) {
+                    if (cnts[c] > 0) {
+                        for (let d = 0; d < dim; d++) centroids[c][d] = sums[c][d] / cnts[c];
+                    }
+                }
+                if (!changed) break;
+            }
+            return { labels, centroids };
+        }
+
+        function computeClusterMetrics(validIdx, vecs, labels, centroids) {
+            const k = centroids.length;
+            const counts = new Array(k).fill(0);
+            validIdx.forEach(i => counts[labels.get(i)]++);
+            const minClusterSize = Math.min(...counts);
+
+            let minInterDist = Infinity;
+            for (let a = 0; a < k; a++) {
+                for (let b = a + 1; b < k; b++) {
+                    const d = featureDistance(centroids[a], centroids[b]);
+                    if (d < minInterDist) minInterDist = d;
+                }
+            }
+            if (!isFinite(minInterDist)) minInterDist = 0;
+
+            let silSum = 0;
+            for (const i of validIdx) {
+                const ci = labels.get(i);
+                let aSum = 0, aCnt = 0;
+                const bSums = new Float64Array(k);
+                const bCnts = new Uint32Array(k);
+                for (const j of validIdx) {
+                    if (i === j) continue;
+                    const d = featureDistance(vecs[i], vecs[j]);
+                    const cj = labels.get(j);
+                    if (cj === ci) { aSum += d; aCnt++; }
+                    else { bSums[cj] += d; bCnts[cj]++; }
+                }
+                const aVal = aCnt > 0 ? (aSum / aCnt) : 0;
+                let bVal = Infinity;
+                for (let c = 0; c < k; c++) {
+                    if (c !== ci && bCnts[c] > 0) {
+                        const avg = bSums[c] / bCnts[c];
+                        if (avg < bVal) bVal = avg;
+                    }
+                }
+                if (!isFinite(bVal)) bVal = aVal;
+                const denom = Math.max(aVal, bVal, 1e-6);
+                silSum += (bVal - aVal) / denom;
+            }
+            const sil = validIdx.length > 0 ? (silSum / validIdx.length) : 0;
+            return { sil, minInterDist, minClusterSize };
         }
 
         function assignSpeakersToSegments(segments, monoSamples, sampleRate, speakerMode = 'auto') {
@@ -3181,96 +3417,141 @@
             const validIdx = [];
             feats.forEach((f, i) => { if (f) validIdx.push(i); });
 
+            const dashCueCount = segments.filter(s => s.turnCue === 'dash').length;
+
             if (validIdx.length <= 1) {
+                if ((mode !== 'auto' && parseInt(mode, 10) >= 2) || dashCueCount >= 2) {
+                    const kFallback = mode === 'auto' ? 2 : Math.min(4, parseInt(mode, 10) || 2);
+                    let curSp = 0;
+                    return segments.map((seg, i) => {
+                        if (i > 0 && (seg.turnCue === 'dash' || seg.turnCue === 'after_question')) {
+                            curSp = (curSp + 1) % kFallback;
+                        }
+                        return { ...seg, speakerId: curSp + 1 };
+                    });
+                }
                 return segments.map(seg => ({ ...seg, speakerId: 1 }));
             }
 
-            let rawAssign = new Array(segments.length).fill(0);
-            let kTarget = mode === 'auto' ? 0 : Math.min(parseInt(mode, 10) || 2, validIdx.length);
+            // Normalización de canal (Cepstral Mean Normalization) para eliminar coloración del micrófono / WhatsApp
+            const meanMfcc = new Float64Array(12);
+            let semiSum = 0, semiCnt = 0, centSum = 0;
+            for (const i of validIdx) {
+                const f = feats[i];
+                for (let m = 0; m < 12; m++) meanMfcc[m] += f.mfcc[m];
+                if (f.hasF0) { semiSum += f.semitones; semiCnt++; }
+                centSum += f.centroidLog;
+            }
+            for (let m = 0; m < 12; m++) meanMfcc[m] /= validIdx.length;
+            const meanSemi = semiCnt > 0 ? (semiSum / semiCnt) : 0;
+            const meanCent = centSum / validIdx.length;
+
+            const vecs = new Array(segments.length).fill(null);
+            for (const i of validIdx) {
+                const f = feats[i];
+                const v = new Float64Array(14);
+                v[0] = (f.hasF0 ? (f.semitones - meanSemi) : 0) * 0.42;
+                for (let m = 0; m < 12; m++) v[1 + m] = (f.mfcc[m] - meanMfcc[m]) * 0.45;
+                v[13] = (f.centroidLog - meanCent) * 1.4;
+                vecs[i] = v;
+            }
+
+            // Preferir segmentos con voz estable (>= 4 frames) para estimar centroides; usar todos si son pocos
+            const strongIdx = validIdx.filter(i => feats[i].voicedFrames >= 4);
+            const fitIdx = strongIdx.length >= 2 ? strongIdx : validIdx;
+
+            let kTarget = 1;
+            let bestFit = null;
 
             if (mode === 'auto') {
-                // Clustering por umbral de distancia acústica (detecta 1 a 4 hablantes por timbre/pitch)
-                const centroids = [Float64Array.from(feats[validIdx[0]])];
-                const counts = [1];
-                const threshold = 1.45;
-                const maxSpeakers = 4;
+                const maxK = Math.min(4, fitIdx.length);
+                if (maxK >= 2) {
+                    const fit2 = runKMeansPP(fitIdx, vecs, 2);
+                    const m2 = computeClusterMetrics(fitIdx, vecs, fit2.labels, fit2.centroids);
+                    const hasVoiceSplit =
+                        (m2.sil >= 0.22 && m2.minInterDist >= 1.10) ||
+                        (m2.minInterDist >= 1.50 && m2.sil >= 0.14) ||
+                        (dashCueCount >= 2 && m2.minInterDist >= 0.55);
 
-                rawAssign[validIdx[0]] = 0;
-                for (let m = 1; m < validIdx.length; m++) {
-                    const i = validIdx[m];
-                    const f = feats[i];
-                    let bestC = 0, bestD = Infinity;
-                    for (let c = 0; c < centroids.length; c++) {
-                        const d = featureDistance(f, centroids[c]);
-                        if (d < bestD) { bestD = d; bestC = c; }
-                    }
-                    if (bestD > threshold && centroids.length < maxSpeakers) {
-                        centroids.push(Float64Array.from(f));
-                        counts.push(1);
-                        rawAssign[i] = centroids.length - 1;
-                    } else {
-                        rawAssign[i] = bestC;
-                        const cnt = counts[bestC];
-                        for (let j = 0; j < f.length; j++) {
-                            centroids[bestC][j] = (centroids[bestC][j] * cnt + f[j]) / (cnt + 1);
+                    if (hasVoiceSplit) {
+                        kTarget = 2;
+                        bestFit = fit2;
+                        let bestSil = m2.sil;
+
+                        for (let k = 3; k <= maxK; k++) {
+                            if (fitIdx.length < k * 3) break;
+                            const fitK = runKMeansPP(fitIdx, vecs, k);
+                            const mK = computeClusterMetrics(fitIdx, vecs, fitK.labels, fitK.centroids);
+                            const minAllowed = Math.max(2, Math.floor(fitIdx.length * 0.12));
+                            if (
+                                mK.minClusterSize >= minAllowed &&
+                                mK.minInterDist >= 1.45 &&
+                                mK.sil >= 0.28 &&
+                                mK.sil >= bestSil + 0.05
+                            ) {
+                                kTarget = k;
+                                bestFit = fitK;
+                                bestSil = mK.sil;
+                            }
                         }
-                        counts[bestC]++;
+                    } else if (dashCueCount >= 2) {
+                        // Diálogo confirmado por guiones de Whisper aunque ambas voces tengan timbre casi idéntico
+                        kTarget = 2;
+                        bestFit = fit2;
                     }
                 }
-                kTarget = centroids.length;
-            }
-
-            // Refinamiento determinista K-Means++ para kTarget >= 2
-            if (kTarget >= 2) {
-                const dim = feats[validIdx[0]].length;
-                const centroids = [Float64Array.from(feats[validIdx[0]])];
-
-                while (centroids.length < kTarget) {
-                    let farIdx = validIdx[0];
-                    let maxMinDist = -1;
-                    for (const i of validIdx) {
-                        let minD = Infinity;
-                        for (const c of centroids) {
-                            const d = featureDistance(feats[i], c);
-                            if (d < minD) minD = d;
-                        }
-                        if (minD > maxMinDist) { maxMinDist = minD; farIdx = i; }
-                    }
-                    centroids.push(Float64Array.from(feats[farIdx]));
-                }
-
-                for (let iter = 0; iter < 12; iter++) {
-                    let changed = false;
-                    for (const i of validIdx) {
-                        let bestC = 0, bestD = Infinity;
-                        for (let c = 0; c < centroids.length; c++) {
-                            const d = featureDistance(feats[i], centroids[c]);
-                            if (d < bestD) { bestD = d; bestC = c; }
-                        }
-                        if (rawAssign[i] !== bestC) { rawAssign[i] = bestC; changed = true; }
-                    }
-                    const sums = Array.from({ length: kTarget }, () => new Float64Array(dim));
-                    const cnts = new Array(kTarget).fill(0);
-                    for (const i of validIdx) {
-                        const c = rawAssign[i];
-                        cnts[c]++;
-                        for (let d = 0; d < dim; d++) sums[c][d] += feats[i][d];
-                    }
-                    for (let c = 0; c < kTarget; c++) {
-                        if (cnts[c] > 0) {
-                            for (let d = 0; d < dim; d++) centroids[c][d] = sums[c][d] / cnts[c];
-                        }
-                    }
-                    if (!changed) break;
+            } else {
+                kTarget = Math.min(Math.max(1, parseInt(mode, 10) || 2), fitIdx.length);
+                if (kTarget >= 2) {
+                    bestFit = runKMeansPP(fitIdx, vecs, kTarget);
                 }
             }
 
-            // Propagar asignación a segmentos sin voz detectada desde el vecino previo
+            if (kTarget <= 1 || !bestFit) {
+                return segments.map(seg => ({ ...seg, speakerId: 1 }));
+            }
+
+            // Asignación por voz + refinamiento consciente de turnos de diálogo (guiones / preguntas-respuestas cortas)
+            const centroids = bestFit.centroids;
+            const rawAssign = new Array(segments.length).fill(0);
+
             for (let i = 0; i < segments.length; i++) {
-                if (!feats[i]) rawAssign[i] = i > 0 ? rawAssign[i - 1] : 0;
+                const seg = segments[i];
+                const v = vecs[i];
+                const f = feats[i];
+                const cue = seg.turnCue || 'none';
+
+                if (v && f) {
+                    const ranked = [];
+                    for (let c = 0; c < kTarget; c++) {
+                        ranked.push({ c, d: featureDistance(v, centroids[c]) });
+                    }
+                    ranked.sort((a, b) => a.d - b.d);
+                    let chosen = ranked[0].c;
+                    const margin = ranked.length > 1 ? (ranked[1].d - ranked[0].d) : 99;
+
+                    if (i > 0 && cue === 'dash' && chosen === rawAssign[i - 1]) {
+                        // Guión explícito de cambio de turno: si la confianza acústica no es abrumadora, alternar al siguiente hablante más cercano
+                        if (margin < 0.85 || f.voicedFrames < 6 || f.durationSec < 0.85) {
+                            chosen = ranked[1].c;
+                        }
+                    } else if (i > 0 && cue === 'after_question' && chosen === rawAssign[i - 1]) {
+                        // Respuesta corta tras pregunta ("No, no.", "Sí"): alternar si la distancia es ambigua
+                        if (margin < 0.42 || f.voicedFrames < 5 || f.durationSec < 0.65) {
+                            chosen = ranked[1].c;
+                        }
+                    }
+                    rawAssign[i] = chosen;
+                } else {
+                    if (i > 0 && (cue === 'dash' || cue === 'after_question')) {
+                        rawAssign[i] = (rawAssign[i - 1] + 1) % kTarget;
+                    } else {
+                        rawAssign[i] = i > 0 ? rawAssign[i - 1] : 0;
+                    }
+                }
             }
 
-            // Renumerar hablantes en orden cronológico de primera aparición (Hablante 1, Hablante 2...)
+            // Renumerar personas en orden cronológico de primera aparición (Persona A, Persona B...)
             const orderMap = new Map();
             let nextId = 1;
             return segments.map((seg, i) => {
@@ -3595,24 +3876,15 @@
                     ? [{ timestamp: [0, totalDur], text: result.text.trim() }]
                     : []);
 
-            let parsedSegments = rawChunks
-                .map((ch, idx) => {
-                    const ts = Array.isArray(ch.timestamp) ? ch.timestamp : [0, totalDur];
-                    const startSec = Math.max(0, Number(ts[0]) || 0);
-                    let endSec = (ts[1] !== null && ts[1] !== undefined && isFinite(Number(ts[1]))) ? Number(ts[1]) : totalDur;
-                    if (endSec < startSec) endSec = startSec;
-                    const cleanText = sanitizeWhisperSegmentText(ch.text);
-                    return {
-                        id: `seg-${Date.now()}-${idx}`,
-                        startSec,
-                        endSec,
-                        speakerId: 1,
-                        text: cleanText
-                    };
-                })
-                .filter(s => s.text.length > 0);
+            // Dividir bloques largos de Whisper en turnos/oraciones individuales con ajuste a pausas reales
+            let parsedSegments = splitChunksIntoUtterances(
+                rawChunks,
+                loadedAudio ? loadedAudio.monoSamples : null,
+                loadedAudio ? loadedAudio.sampleRate : 16000,
+                totalDur
+            );
 
-            // Separación automática por persona usando firma acústica (pitch F0 + perfil espectral)
+            // Separación automática por persona usando huella vocal (MFCC/CMN + F0 mediana + pistas de diálogo)
             const spMode = document.getElementById('whisperSpeakersSelect').value || 'auto';
             if (parsedSegments.length > 0 && loadedAudio && loadedAudio.monoSamples) {
                 parsedSegments = assignSpeakersToSegments(parsedSegments, loadedAudio.monoSamples, loadedAudio.sampleRate, spMode);
@@ -3753,7 +4025,6 @@
         }
 
         function insertInaudibleTag() {
-            if (transcriptViewMode !== 'doc') setTranscriptViewMode('doc');
             const sheet = document.getElementById('transcriptDocSheet');
             if (!sheet) return;
             const ph = sheet.querySelector('.transcript-doc-placeholder');
@@ -3770,24 +4041,13 @@
             showToast('Marca ..."inaudible"... insertada en la transcripción.');
         }
 
-        function setTranscriptViewMode(mode) {
-            transcriptViewMode = (mode === 'segments') ? 'segments' : 'doc';
-            document.getElementById('tabViewDoc').classList.toggle('is-active', transcriptViewMode === 'doc');
-            document.getElementById('tabViewSegments').classList.toggle('is-active', transcriptViewMode === 'segments');
-            document.getElementById('transcriptDocSheet').classList.toggle('hidden', transcriptViewMode !== 'doc');
-            document.getElementById('transcriptDialogueView').classList.toggle('hidden', transcriptViewMode !== 'segments');
-            if (transcriptViewMode === 'doc' && !autoTranscript.docCustomHtml) {
-                renderTranscriptDocSheet();
-            }
-        }
-
         function updateTranscriptStatsBadge() {
             const badge = document.getElementById('transcriptStatsBadge');
             if (!badge) return;
             const turns = buildMergedSpeakerTurns();
             if (turns.length > 0) {
                 const spCount = new Set(turns.map(t => t.speakerId)).size;
-                badge.textContent = `${turns.length} intervención${turns.length === 1 ? '' : 'es'} · ${spCount} pers.`;
+                badge.textContent = `${turns.length} ${turns.length === 1 ? 'intervención' : 'intervenciones'} · ${spCount} pers.`;
             } else {
                 const words = (autoTranscript.docCustomText || '').trim().split(/\s+/).filter(Boolean).length;
                 badge.textContent = words > 0 ? `${words} palabra${words === 1 ? '' : 's'}` : '0 intervenciones';
@@ -3799,50 +4059,7 @@
             autoTranscript.speakerNames[speakerId] = clean;
             autoTranscript.docCustomHtml = '';
             autoTranscript.docCustomText = '';
-            // Actualizar etiquetas en sitio sin recrear el DOM de las tarjetas
-            document.querySelectorAll(`#transcriptDialogueView .turn-speaker-select option[value="${speakerId}"]`).forEach(opt => {
-                opt.textContent = clean;
-            });
             renderTranscriptDocSheet();
-        }
-
-        function addExtraSpeakerSlot() {
-            const ids = getAvailableSpeakerIds();
-            const nextId = (ids.length ? Math.max(...ids) : 0) + 1;
-            const label = getDefaultSpeakerLabel(nextId);
-            autoTranscript.speakerNames[nextId] = label;
-            renderTranscriptionUI();
-            showToast(`Etiqueta "${label}" agregada para reasignación.`);
-        }
-
-        function updateSegmentSpeaker(idx, newSpeakerId) {
-            const seg = autoTranscript.segments[idx];
-            if (!seg) return;
-            seg.speakerId = Math.max(1, parseInt(newSpeakerId, 10) || 1);
-            ensureSpeakerNamesForSegments();
-            autoTranscript.docCustomHtml = '';
-            autoTranscript.docCustomText = '';
-            renderTranscriptionUI();
-            drawVisualizations();
-        }
-
-        function updateSegmentText(idx, value) {
-            const seg = autoTranscript.segments[idx];
-            if (!seg) return;
-            seg.text = value;
-            autoTranscript.docCustomHtml = '';
-            autoTranscript.docCustomText = '';
-            renderTranscriptDocSheet();
-        }
-
-        function jumpToTranscriptSegment(idx) {
-            const seg = autoTranscript.segments[idx];
-            if (!seg || !loadedAudio) return;
-            activeSegmentIndex = idx;
-            audioEl.currentTime = seg.startSec;
-            updateTimeUI();
-            highlightActiveSegmentCard();
-            drawVisualizations();
         }
 
         function syncActiveSegmentHighlight(curSec) {
@@ -3862,15 +4079,7 @@
             }
             if (found !== activeSegmentIndex) {
                 activeSegmentIndex = found;
-                highlightActiveSegmentCard();
             }
-        }
-
-        function highlightActiveSegmentCard() {
-            const cards = document.querySelectorAll('#transcriptDialogueView .speaker-turn-card');
-            cards.forEach((card, i) => {
-                card.classList.toggle('is-playing', i === activeSegmentIndex);
-            });
         }
 
         function renderDetectedSpeakersBar() {
@@ -3898,42 +4107,8 @@
             }).join('');
         }
 
-        function renderTranscriptDialogueOnly() {
-            const listEl = document.getElementById('transcriptDialogueView');
-            if (!listEl) return;
-
-            if (!autoTranscript.segments.length) {
-                listEl.innerHTML = `
-                    <div style="text-align:center;color:#64748b;padding:2.4rem 1rem;font-size:0.82rem;line-height:1.55;font-style:italic;">
-                        Carga un archivo de audio para ajustar hablantes o saltar a cada segmento temporal.
-                    </div>`;
-                return;
-            }
-
-            const spIds = getAvailableSpeakerIds();
-            listEl.innerHTML = autoTranscript.segments.map((seg, idx) => {
-                const color = getSpeakerColorById(seg.speakerId);
-                const timeLabel = `${formatTime(seg.startSec, false)} – ${formatTime(seg.endSec, false)}`;
-                const opts = spIds.map(id =>
-                    `<option value="${id}" ${id === seg.speakerId ? 'selected' : ''}>${escapeHTML(getSpeakerNameById(id))}</option>`
-                ).join('');
-                return `
-                    <div class="speaker-turn-card ${idx === activeSegmentIndex ? 'is-playing' : ''}" data-seg-idx="${idx}" style="border-left-color:${color};">
-                        <div class="turn-card-head">
-                            <select class="turn-speaker-select" style="color:${color};border-color:${color}77;" onchange="updateSegmentSpeaker(${idx}, this.value)" aria-label="Persona de la intervención ${idx + 1}">
-                                ${opts}
-                            </select>
-                            <button type="button" class="seg-time-btn" onclick="jumpToTranscriptSegment(${idx})" title="Saltar a este instante en el audio">▶ ${escapeHTML(timeLabel)}</button>
-                        </div>
-                        <textarea class="seg-text-edit" rows="2" oninput="updateSegmentText(${idx}, this.value)">${escapeHTML(seg.text)}</textarea>
-                    </div>
-                `;
-            }).join('');
-        }
-
         function renderTranscriptionUI() {
             renderDetectedSpeakersBar();
-            renderTranscriptDialogueOnly();
             renderTranscriptDocSheet();
             updateTranscriptStatsBadge();
         }
@@ -4234,7 +4409,7 @@
                 speakerCounts[sp] = (speakerCounts[sp] || 0) + 1;
             });
             const speakerSummary = Object.keys(speakerCounts).length > 0
-                ? Object.entries(speakerCounts).map(([sp, cnt]) => `${sp} (${cnt} intervención${cnt === 1 ? '' : 'es'})`).join(', ')
+                ? Object.entries(speakerCounts).map(([sp, cnt]) => `${sp} (${cnt} ${cnt === 1 ? 'intervención' : 'intervenciones'})`).join(', ')
                 : 'Sin intervenciones segmentadas';
 
             const motorTxt = autoTranscript.modelUsed
@@ -4349,7 +4524,7 @@
                 if (loadedAudio) parts.push(`"${loadedAudio.name}"`);
                 const turns = buildMergedSpeakerTurns();
                 if (turns.length > 0) {
-                    parts.push(`${turns.length} intervención${turns.length === 1 ? '' : 'es'} transcrita${turns.length === 1 ? '' : 's'}`);
+                    parts.push(`${turns.length} ${turns.length === 1 ? 'intervención transcrita' : 'intervenciones transcritas'}`);
                 }
                 countText.textContent = parts.join(' y ') || 'evidencia cargada';
                 modal.classList.remove('hidden');
