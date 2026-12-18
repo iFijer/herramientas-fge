@@ -522,21 +522,41 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.45rem;
-            padding: 0.62rem 1.25rem;
+            width: 2.65rem;
+            height: 2.35rem;
+            padding: 0;
             border-radius: 0.65rem;
             border: 1px solid rgba(253, 164, 175, 0.55);
             background: linear-gradient(135deg, #e11d48, #fb7185);
             color: #ffffff;
-            font-size: 0.84rem;
+            font-size: 0.95rem;
             font-weight: 800;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
             box-shadow: 0 8px 20px rgba(225, 29, 72, 0.35);
             transition: all 0.18s ease;
         }
         .btn-play:hover {
             filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+        .btn-stop {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.5rem;
+            height: 2.35rem;
+            padding: 0;
+            border-radius: 0.65rem;
+            background: rgba(30, 41, 59, 0.92);
+            border: 1px solid rgba(251, 113, 133, 0.45);
+            color: #fda4af;
+            font-size: 0.85rem;
+            font-weight: 800;
+            transition: all 0.16s ease;
+        }
+        .btn-stop:hover {
+            border-color: #fb7185;
+            background: rgba(225, 29, 72, 0.24);
+            color: #ffffff;
             transform: translateY(-1px);
         }
         .btn-ctrl {
@@ -1305,10 +1325,10 @@
                 </div>
 
                 <div class="transport-row">
-                    <button type="button" id="btnPlayPause" class="btn-play" onclick="togglePlayPause()" title="Reproducir / Pausar (Ctrl + Espacio)">
+                    <button type="button" id="btnPlayPause" class="btn-play" onclick="togglePlayPause()" title="Reproducir / Pausar (Ctrl + Espacio)" aria-label="Reproducir">
                         <span id="playPauseIcon">▶</span>
-                        <span id="playPauseText">Reproducir</span>
                     </button>
+                    <button type="button" id="btnStop" class="btn-stop" onclick="stopPlayback()" title="Detener y volver al inicio" aria-label="Detener">■</button>
                     <button type="button" class="btn-ctrl" onclick="skipSeconds(-5)" title="Retroceder 5 segundos">−5s</button>
                     <button type="button" class="btn-ctrl" onclick="skipSeconds(-2)" title="Retroceder 2 segundos (Ctrl + ←)">−2s</button>
                     <button type="button" class="btn-ctrl" onclick="skipSeconds(2)" title="Avanzar 2 segundos (Ctrl + →)">+2s</button>
@@ -2637,6 +2657,15 @@
             }
         }
 
+        function stopPlayback() {
+            if (!loadedAudio) { showToast('Primero carga un archivo de audio.'); return; }
+            audioEl.pause();
+            audioEl.currentTime = 0;
+            updatePlayButtonUI(false);
+            updateTimeUI();
+            drawVisualizations();
+        }
+
         function skipSeconds(delta) {
             if (!loadedAudio) return;
             const next = Math.max(0, Math.min(loadedAudio.duration || 0, (audioEl.currentTime || 0) + delta));
@@ -2679,8 +2708,10 @@
         }
 
         function updatePlayButtonUI(isPlaying) {
-            document.getElementById('playPauseIcon').textContent = isPlaying ? '❚❚' : '▶';
-            document.getElementById('playPauseText').textContent = isPlaying ? 'Pausar' : 'Reproducir';
+            const icon = document.getElementById('playPauseIcon');
+            const btn = document.getElementById('btnPlayPause');
+            if (icon) icon.textContent = isPlaying ? '❚❚' : '▶';
+            if (btn) btn.setAttribute('aria-label', isPlaying ? 'Pausar' : 'Reproducir');
         }
 
         function updateTimeUI() {
