@@ -1456,8 +1456,8 @@
                         <label for="whisperModelSelect">Precisión</label>
                         <select id="whisperModelSelect" class="field-dark">
                             <option value="onnx-community/whisper-small" selected>Alta Precisión · Small (~249 MB)</option>
+                            <option value="onnx-community/whisper-base">Rápido · Base (~77 MB · 3× más rápido)</option>
                             <option value="onnx-community/whisper-large-v3-turbo">Máxima Precisión · Large V3 Turbo (~850 MB)</option>
-                            <option value="onnx-community/whisper-base">Rápido · Base (~77 MB)</option>
                         </select>
                     </div>
                     <div class="ai-control-group">
@@ -1911,6 +1911,8 @@
         let transcribeRunId = 0;
         let whisperWorker = null;
         let mainThreadPipelines = {};
+        let forceWasmFallback = false;
+        let chunkWatchdogTimer = null;
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -3451,7 +3453,7 @@
             const dashCueCount = segments.filter(s => s.turnCue === 'dash').length;
 
             if (validIdx.length <= 1) {
-                if ((mode !== 'auto' && parseInt(mode, 10) >= 2) || dashCueCount >= 2) {
+                if ((mode !== 'auto' && parseInt(mode, 10) >= 2) || dashCueCount >= 1) {
                     const kFallback = mode === 'auto' ? 2 : Math.min(4, parseInt(mode, 10) || 2);
                     let curSp = 0;
                     return segments.map((seg, i) => {
@@ -3502,7 +3504,7 @@
                     const hasVoiceSplit =
                         (m2.sil >= 0.22 && m2.minInterDist >= 1.10) ||
                         (m2.minInterDist >= 1.50 && m2.sil >= 0.14) ||
-                        (dashCueCount >= 2 && m2.minInterDist >= 0.55);
+                        (dashCueCount >= 1 && m2.minInterDist >= 0.55);
 
                     if (hasVoiceSplit) {
                         kTarget = 2;
@@ -3525,7 +3527,7 @@
                                 bestSil = mK.sil;
                             }
                         }
-                    } else if (dashCueCount >= 2) {
+                    } else if (dashCueCount >= 1) {
                         // Diálogo confirmado por guiones de Whisper aunque ambas voces tengan timbre casi idéntico
                         kTarget = 2;
                         bestFit = fit2;
@@ -3613,10 +3615,12 @@
             });
         }
 
-        // Filtro anti-alucinaciones conocidas de Whisper en pausas de silencio/ruido (preserva 100% literal el habla real)
+        // Filtro anti-alucinaciones y colapso de bucles repetitivos de Whisper (preserva 100% literal el habla real)
         function sanitizeWhisperSegmentText(rawText) {
             let txt = String(rawText || '').replace(/\s+/g, ' ').trim();
             if (!txt) return '';
+            // Colapsar alucinaciones repetitivas (ej. misma frase repetida 4+ veces en silencio/ruido) sin tocar "No, no."
+            txt = txt.replace(/\b([^\s.,;!?]+(?:\s+[^\s.,;!?]+){0,4})(?:\s*[,;.]?\s+\1){3,}\b/gi, '$1');
             const hallucinationPatterns = [
                 /^subt[ií]tulos?\s+(realizados|hechos|por)\b.*$/i,
                 /^amara\.org\b.*$/i,
@@ -3631,7 +3635,76 @@
             return txt;
         }
 
-        // Constructor de Worker local (Blob Module Worker) para ejecutar Whisper con decodificación de máxima fidelidad
+        // Corta audios largos en bloques de ~24 s alineados a pausas reales (evita stride redundante y bloqueos en audios largos)
+        function sliceAudioIntoPauseAwareChunks(pcm, sampleRate = 16000) {
+            const totalSamples = pcm ? pcm.length : 0;
+            if (!totalSamples) return [];
+            const totalSec = totalSamples / sampleRate;
+            const targetSec = 24;
+            const minSec = 17;
+            const maxSec = 28;
+            const slices = [];
+
+            let curSec = 0;
+            while (curSec < totalSec - 0.15) {
+                let endSec = totalSec;
+                if (totalSec - curSec > maxSec) {
+                    const searchLo = curSec + minSec;
+                    const searchHi = Math.min(totalSec - 1.5, curSec + maxSec);
+                    let bestT = Math.min(totalSec, curSec + targetSec);
+                    let bestRms = Infinity;
+                    const winLen = Math.floor(sampleRate * 0.05);
+                    for (let t = searchLo; t <= searchHi; t += 0.08) {
+                        const p0 = Math.max(0, Math.floor(t * sampleRate));
+                        const p1 = Math.min(totalSamples, p0 + winLen);
+                        if (p1 <= p0) continue;
+                        let e = 0;
+                        for (let i = p0; i < p1; i++) {
+                            const v = pcm[i];
+                            e += v * v;
+                        }
+                        const rms = Math.sqrt(e / (p1 - p0));
+                        const centerBias = Math.abs(t - (curSec + targetSec)) * 0.0006;
+                        if (rms + centerBias < bestRms) {
+                            bestRms = rms + centerBias;
+                            bestT = t;
+                        }
+                    }
+                    endSec = bestT;
+                }
+
+                const s0 = Math.max(0, Math.floor(curSec * sampleRate));
+                const s1 = Math.min(totalSamples, Math.ceil(endSec * sampleRate));
+                // Saltar bloques de silencio absoluto digital en 0 ms
+                let peak = 0;
+                for (let i = s0; i < s1; i += 4) {
+                    const a = Math.abs(pcm[i]);
+                    if (a > peak) peak = a;
+                }
+                if (peak >= 0.0035 && (s1 - s0) >= Math.floor(sampleRate * 0.25)) {
+                    slices.push({ startSec: s0 / sampleRate, endSec: s1 / sampleRate, s0, s1 });
+                }
+                curSec = endSec;
+            }
+            return slices;
+        }
+
+        function clearChunkWatchdog() {
+            if (chunkWatchdogTimer) {
+                clearTimeout(chunkWatchdogTimer);
+                chunkWatchdogTimer = null;
+            }
+        }
+
+        function formatEtaSeconds(ms) {
+            const sec = Math.max(1, Math.round(ms / 1000));
+            if (sec < 60) return `~${sec} s restantes`;
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `~${m}m ${String(s).padStart(2, '0')}s restantes`;
+        }
+
+        // Constructor de Worker local (Blob Module Worker) con streaming bloque a bloque (sin bloqueos WebGPU)
         function createWhisperWorker() {
             const workerSrc = `
                 const CDN_URL = ${JSON.stringify(TRANSFORMERS_CDN_URL)};
@@ -3639,38 +3712,54 @@
                 const pipelines = {};
                 const devices = {};
 
-                async function loadPipeline(modelId, onProgress) {
-                    if (pipelines[modelId]) {
-                        return { transcriber: pipelines[modelId], device: devices[modelId] || 'wasm' };
+                async function loadPipeline(modelId, forceWasm, onProgress) {
+                    const cacheKey = modelId + '::' + (forceWasm ? 'wasm' : 'auto');
+                    if (pipelines[cacheKey]) {
+                        return { transcriber: pipelines[cacheKey], device: devices[cacheKey] || 'WASM' };
                     }
                     if (!transformersMod) {
                         transformersMod = await import(CDN_URL);
                         if (transformersMod.env) {
                             transformersMod.env.allowLocalModels = false;
                             transformersMod.env.useBrowserCache = true;
+                            if (transformersMod.env.backends && transformersMod.env.backends.onnx && transformersMod.env.backends.onnx.wasm) {
+                                transformersMod.env.backends.onnx.wasm.simd = true;
+                            }
                         }
                     }
                     const { pipeline } = transformersMod;
-                    let hasWebGPU = false;
-                    try {
-                        if (typeof navigator !== 'undefined' && navigator.gpu) {
-                            const adapter = await navigator.gpu.requestAdapter();
-                            hasWebGPU = Boolean(adapter);
-                        }
-                    } catch (_) { hasWebGPU = false; }
 
-                    if (hasWebGPU) {
+                    if (!forceWasm) {
+                        let adapter = null;
                         try {
-                            const pipe = await pipeline('automatic-speech-recognition', modelId, {
-                                device: 'webgpu',
-                                dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
-                                progress_callback: (p) => onProgress({ ...p, device: 'webgpu' })
-                            });
-                            pipelines[modelId] = pipe;
-                            devices[modelId] = 'WebGPU';
-                            return { transcriber: pipe, device: 'WebGPU' };
-                        } catch (_) {
-                            // Fallback limpio a WASM q8
+                            if (typeof navigator !== 'undefined' && navigator.gpu) {
+                                adapter = await navigator.gpu.requestAdapter();
+                            }
+                        } catch (_) { adapter = null; }
+
+                        if (adapter) {
+                            const hasF16 = Boolean(adapter.features && adapter.features.has && adapter.features.has('shader-f16'));
+                            const gpuDtypeCandidates = hasF16
+                                ? [
+                                    { encoder_model: 'fp16', decoder_model_merged: 'q4' },
+                                    { encoder_model: 'fp32', decoder_model_merged: 'q4' }
+                                  ]
+                                : [{ encoder_model: 'fp32', decoder_model_merged: 'q4' }];
+
+                            for (const dtypeCfg of gpuDtypeCandidates) {
+                                try {
+                                    const pipe = await pipeline('automatic-speech-recognition', modelId, {
+                                        device: 'webgpu',
+                                        dtype: dtypeCfg,
+                                        progress_callback: (p) => onProgress({ ...p, device: 'webgpu' })
+                                    });
+                                    pipelines[cacheKey] = pipe;
+                                    devices[cacheKey] = 'WebGPU';
+                                    return { transcriber: pipe, device: 'WebGPU' };
+                                } catch (_) {
+                                    // Intentar siguiente dtype o pasar a WASM
+                                }
+                            }
                         }
                     }
 
@@ -3679,32 +3768,74 @@
                         dtype: 'q8',
                         progress_callback: (p) => onProgress({ ...p, device: 'wasm' })
                     });
-                    pipelines[modelId] = pipe;
-                    devices[modelId] = 'WASM';
+                    pipelines[cacheKey] = pipe;
+                    devices[cacheKey] = 'WASM';
                     return { transcriber: pipe, device: 'WASM' };
                 }
 
                 self.addEventListener('message', async (ev) => {
-                    const { runId, modelId, language, audio } = ev.data || {};
+                    const { runId, modelId, language, audio, slices, startChunkIdx = 0, forceWasm = false } = ev.data || {};
                     try {
                         const t0 = performance.now();
-                        const { transcriber, device } = await loadPipeline(modelId, (info) => {
+                        const { transcriber, device } = await loadPipeline(modelId, forceWasm, (info) => {
                             self.postMessage({ type: 'progress', runId, info });
                         });
-                        self.postMessage({ type: 'transcribing', runId, device });
-                        const output = await transcriber(audio, {
-                            chunk_length_s: 30,
-                            stride_length_s: 5,
-                            return_timestamps: true,
-                            language: language || 'spanish',
-                            task: 'transcribe',
-                            temperature: 0,
-                            do_sample: false,
-                            no_repeat_ngram_size: 4,
-                            condition_on_previous_text: false
-                        });
+                        self.postMessage({ type: 'transcribing', runId, device, total: slices.length });
+
+                        for (let i = startChunkIdx; i < slices.length; i++) {
+                            const sl = slices[i];
+                            self.postMessage({
+                                type: 'chunk_start',
+                                runId,
+                                idx: i,
+                                total: slices.length,
+                                startSec: sl.startSec,
+                                endSec: sl.endSec,
+                                device
+                            });
+                            const c0 = performance.now();
+                            const subAudio = audio.subarray(sl.s0, sl.s1);
+                            // Bloques <= 28s: pasada directa sin chunk_length_s ni no_repeat_ngram_size (evita bloqueo GPU->CPU)
+                            const out = await transcriber(subAudio, {
+                                return_timestamps: true,
+                                language: language || 'spanish',
+                                task: 'transcribe',
+                                max_new_tokens: 224,
+                                temperature: 0,
+                                do_sample: false
+                            });
+                            const rawSubChunks = (out && Array.isArray(out.chunks) && out.chunks.length > 0)
+                                ? out.chunks
+                                : (out && out.text && out.text.trim()
+                                    ? [{ timestamp: [0, sl.endSec - sl.startSec], text: out.text.trim() }]
+                                    : []);
+                            const offsetChunks = rawSubChunks
+                                .map((c) => {
+                                    const ts = Array.isArray(c.timestamp) ? c.timestamp : [0, sl.endSec - sl.startSec];
+                                    const a = Math.max(sl.startSec, Math.min(sl.endSec, sl.startSec + (Number(ts[0]) || 0)));
+                                    const bRaw = (ts[1] !== null && ts[1] !== undefined && isFinite(Number(ts[1])))
+                                        ? (sl.startSec + Number(ts[1]))
+                                        : sl.endSec;
+                                    const b = Math.max(a + 0.15, Math.min(sl.endSec, bRaw));
+                                    return { timestamp: [a, b], text: c.text || '' };
+                                })
+                                .filter((c) => String(c.text || '').trim().length > 0);
+
+                            self.postMessage({
+                                type: 'chunk_done',
+                                runId,
+                                idx: i,
+                                total: slices.length,
+                                startSec: sl.startSec,
+                                endSec: sl.endSec,
+                                chunks: offsetChunks,
+                                chunkMs: Math.round(performance.now() - c0),
+                                device
+                            });
+                        }
+
                         const elapsedMs = Math.round(performance.now() - t0);
-                        self.postMessage({ type: 'complete', runId, output, device, elapsedMs });
+                        self.postMessage({ type: 'complete', runId, device, elapsedMs });
                     } catch (err) {
                         self.postMessage({ type: 'error', runId, message: err && err.message ? err.message : String(err) });
                     }
@@ -3731,12 +3862,12 @@
                 setAiStatusBadge('Cargando modelo...', 'badge-amber');
                 setAiProgressUI(true, `Inicializando modelo Whisper (${dev})...`, 8, `Preparando ${fileShort || 'pesos ONNX'} (se guarda en caché local)...`, true);
             } else if (info.status === 'ready') {
-                setAiStatusBadge('Transcribiendo...', 'badge-cyan');
-                setAiProgressUI(true, `Transcribiendo audio (${dev})...`, 100, 'Analizando voz con alta fidelidad literal...', true);
+                setAiStatusBadge(`Transcribiendo (${dev})...`, 'badge-cyan');
+                setAiProgressUI(true, `Iniciando transcripción por bloques (${dev})...`, 5, 'Preparando primer bloque de audio...', false);
             }
         }
 
-        async function runWhisperMainThreadFallback(runId, modelId, language, pcm) {
+        async function runWhisperMainThreadFallback(runId, modelId, language, pcm, slices, existingChunks = [], startIdx = 0, onChunkReady = null) {
             const t0 = performance.now();
             let pipe = mainThreadPipelines[modelId];
             if (!pipe) {
@@ -3755,20 +3886,48 @@
                 mainThreadPipelines[modelId] = pipe;
             }
             if (runId !== transcribeRunId) return null;
-            setAiStatusBadge('Transcribiendo...', 'badge-cyan');
-            setAiProgressUI(true, 'Transcribiendo audio (WASM)...', 100, 'Procesando habla localmente con alta precisión...', true);
-            const output = await pipe(pcm, {
-                chunk_length_s: 30,
-                stride_length_s: 5,
-                return_timestamps: true,
-                language: language || 'spanish',
-                task: 'transcribe',
-                temperature: 0,
-                do_sample: false,
-                no_repeat_ngram_size: 4,
-                condition_on_previous_text: false
-            });
-            return { output, device: 'WASM', elapsedMs: Math.round(performance.now() - t0) };
+
+            const allChunks = existingChunks.slice();
+            let sumMs = 0;
+            let doneCount = 0;
+            for (let i = startIdx; i < slices.length; i++) {
+                if (runId !== transcribeRunId) return null;
+                const sl = slices[i];
+                const pctBefore = Math.round((i / slices.length) * 100);
+                setAiStatusBadge(`Transcribiendo ${pctBefore}% (WASM)`, 'badge-cyan');
+                setAiProgressUI(
+                    true,
+                    `Bloque ${i + 1} de ${slices.length} · ${formatTime(sl.startSec, false)}–${formatTime(sl.endSec, false)} (WASM)`,
+                    Math.max(4, pctBefore),
+                    doneCount > 0 ? formatEtaSeconds((sumMs / doneCount) * (slices.length - i)) : 'Procesando voz localmente en CPU...',
+                    false
+                );
+                await new Promise(r => setTimeout(r, 0));
+                const c0 = performance.now();
+                const out = await pipe(pcm.subarray(sl.s0, sl.s1), {
+                    return_timestamps: true,
+                    language: language || 'spanish',
+                    task: 'transcribe',
+                    max_new_tokens: 224,
+                    temperature: 0,
+                    do_sample: false
+                });
+                const dt = Math.round(performance.now() - c0);
+                sumMs += dt;
+                doneCount++;
+                const rawSub = (out && Array.isArray(out.chunks) && out.chunks.length > 0)
+                    ? out.chunks
+                    : (out && out.text && out.text.trim() ? [{ timestamp: [0, sl.endSec - sl.startSec], text: out.text.trim() }] : []);
+                rawSub.forEach(c => {
+                    const ts = Array.isArray(c.timestamp) ? c.timestamp : [0, sl.endSec - sl.startSec];
+                    const a = Math.max(sl.startSec, Math.min(sl.endSec, sl.startSec + (Number(ts[0]) || 0)));
+                    const bRaw = (ts[1] !== null && ts[1] !== undefined && isFinite(Number(ts[1]))) ? (sl.startSec + Number(ts[1])) : sl.endSec;
+                    const b = Math.max(a + 0.15, Math.min(sl.endSec, bRaw));
+                    if (String(c.text || '').trim()) allChunks.push({ timestamp: [a, b], text: c.text });
+                });
+                if (onChunkReady) onChunkReady(allChunks, i, slices.length, 'WASM');
+            }
+            return { output: { chunks: allChunks }, device: 'WASM', elapsedMs: Math.round(performance.now() - t0) };
         }
 
         async function startAutomaticTranscription() {
@@ -3776,6 +3935,7 @@
                 showToast('Primero carga un archivo de audio decodificable para transcribir.');
                 return;
             }
+            clearChunkWatchdog();
             const runId = ++transcribeRunId;
             const modelId = document.getElementById('whisperModelSelect').value || 'onnx-community/whisper-small';
             const language = document.getElementById('whisperLangSelect').value || 'spanish';
@@ -3784,7 +3944,7 @@
             setAiNotice('');
             setTranscribingState(true);
             setAiStatusBadge('Preparando 16 kHz...', 'badge-amber');
-            setAiProgressUI(true, 'Preparando señal de audio a 16 kHz...', 10, useDsp && !dspBypass ? 'Aplicando filtros de limpieza forense y normalización vocal...' : 'Convirtiendo audio a 16 kHz mono...', true);
+            setAiProgressUI(true, 'Preparando señal de audio a 16 kHz...', 5, useDsp && !dspBypass ? 'Aplicando filtros de limpieza forense y normalización vocal...' : 'Convirtiendo audio a 16 kHz mono...', true);
 
             let pcm, appliedDsp;
             try {
@@ -3802,8 +3962,23 @@
 
             if (runId !== transcribeRunId) return;
 
+            const slices = sliceAudioIntoPauseAwareChunks(pcm, 16000);
+            if (!slices.length) {
+                setTranscribingState(false);
+                setAiProgressUI(false);
+                setAiStatusBadge('Sin voz detectada', 'badge-amber');
+                showToast('El audio no contiene energía vocal detectable (silencio).');
+                return;
+            }
+
+            const tRunStart = performance.now();
+            const accumulatedChunks = [];
+            let completedChunkTimes = [];
+            let currentSliceIdx = 0;
+
             const handleFailure = (msg) => {
                 if (runId !== transcribeRunId) return;
+                clearChunkWatchdog();
                 setTranscribingState(false);
                 setAiProgressUI(false);
                 setAiStatusBadge('Requiere caché / red', 'badge-amber');
@@ -3814,45 +3989,136 @@
                 );
             };
 
-            try {
+            const launchWorkerFromSlice = (startIdx, useWasmOnly) => {
+                if (runId !== transcribeRunId) return;
+                clearChunkWatchdog();
                 if (!whisperWorker) whisperWorker = createWhisperWorker();
+
                 whisperWorker.onmessage = (ev) => {
                     const data = ev.data || {};
                     if (data.runId !== transcribeRunId) return;
+
                     if (data.type === 'progress') {
+                        clearChunkWatchdog();
                         handleWhisperProgressInfo(data.info);
                     } else if (data.type === 'transcribing') {
-                        setAiStatusBadge(`Transcribiendo (${data.device})...`, 'badge-cyan');
-                        setAiProgressUI(true, `Transcribiendo audio (${data.device})...`, 100, 'Extrayendo diálogo literal y separando personas...', true);
+                        setAiStatusBadge(`Transcribiendo 0% (${data.device})`, 'badge-cyan');
+                        setAiProgressUI(true, `Procesando ${data.total} bloque${data.total === 1 ? '' : 's'} de audio (${data.device})...`, 4, 'El texto aparecerá en vivo conforme avance cada bloque...', false);
+                    } else if (data.type === 'chunk_start') {
+                        currentSliceIdx = data.idx;
+                        const pct = Math.round((data.idx / data.total) * 100);
+                        const avgMs = completedChunkTimes.length
+                            ? (completedChunkTimes.reduce((a, b) => a + b, 0) / completedChunkTimes.length)
+                            : 0;
+                        const etaTxt = avgMs > 0
+                            ? `${formatEtaSeconds(avgMs * (data.total - data.idx))} · Mostrando texto en vivo`
+                            : 'Transcribiendo primer bloque de ~24 s (el texto aparecerá enseguida)...';
+                        setAiStatusBadge(`Transcribiendo ${pct}% (${data.device})`, 'badge-cyan');
+                        setAiProgressUI(
+                            true,
+                            `Bloque ${data.idx + 1} de ${data.total} · ${formatTime(data.startSec, false)}–${formatTime(data.endSec, false)} (${data.device})`,
+                            Math.max(4, pct),
+                            etaTxt,
+                            false
+                        );
+
+                        // Watchdog anti-congelamiento: si WebGPU tarda > 25 s en UN solo bloque de 24 s, cambiar automáticamente a WASM CPU
+                        clearChunkWatchdog();
+                        const timeoutMs = (data.device === 'WebGPU') ? 25000 : 120000;
+                        chunkWatchdogTimer = setTimeout(() => {
+                            if (runId !== transcribeRunId) return;
+                            if (data.device === 'WebGPU' && !useWasmOnly) {
+                                forceWasmFallback = true;
+                                try { whisperWorker.terminate(); } catch (_) {}
+                                if (whisperWorker && whisperWorker._blobUrl) {
+                                    try { URL.revokeObjectURL(whisperWorker._blobUrl); } catch (_) {}
+                                }
+                                whisperWorker = null;
+                                showToast('WebGPU se bloqueó en este equipo; cambiando automáticamente a modo CPU rápido (WASM)...');
+                                setAiStatusBadge('Cambiando a CPU (WASM)...', 'badge-amber');
+                                setAiProgressUI(true, `Reiniciando bloque ${currentSliceIdx + 1}/${slices.length} en modo CPU (WASM)...`, Math.max(5, pct), 'Recuperación automática activa (se conservan bloques previos)...', true);
+                                launchWorkerFromSlice(currentSliceIdx, true);
+                            } else {
+                                // Si incluso WASM supera 2 minutos en un solo bloque, avisar sin congelar infinitamente
+                                handleFailure('Un bloque de audio excedió el tiempo máximo de procesamiento. Prueba seleccionar "Rápido · Base (~77 MB)" para audios extensos.');
+                            }
+                        }, timeoutMs);
+                    } else if (data.type === 'chunk_done') {
+                        clearChunkWatchdog();
+                        if (Array.isArray(data.chunks) && data.chunks.length) {
+                            accumulatedChunks.push(...data.chunks);
+                        }
+                        if (data.chunkMs > 0) {
+                            completedChunkTimes.push(data.chunkMs);
+                            if (completedChunkTimes.length > 6) completedChunkTimes.shift();
+                        }
+                        const pct = Math.round(((data.idx + 1) / data.total) * 100);
+                        const avgMs = completedChunkTimes.length
+                            ? (completedChunkTimes.reduce((a, b) => a + b, 0) / completedChunkTimes.length)
+                            : 0;
+                        const remaining = data.total - (data.idx + 1);
+                        setAiStatusBadge(`Transcribiendo ${pct}% (${data.device})`, 'badge-cyan');
+                        setAiProgressUI(
+                            true,
+                            `Bloque ${data.idx + 1} de ${data.total} completado · ${formatTime(data.endSec, false)} / ${formatTime(loadedAudio.duration, false)}`,
+                            pct,
+                            remaining > 0 ? formatEtaSeconds(avgMs * remaining) : 'Finalizando separación por hablante...',
+                            false
+                        );
+                        // Mostrar transcripción EN VIVO en la hoja blanca conforme termina cada bloque
+                        if (accumulatedChunks.length > 0) {
+                            applyWhisperTranscriptionResult({ chunks: accumulatedChunks }, {
+                                modelId,
+                                language,
+                                device: data.device,
+                                elapsedMs: Math.round(performance.now() - tRunStart),
+                                usedDsp: appliedDsp,
+                                isPartial: true
+                            });
+                        }
                     } else if (data.type === 'complete') {
+                        clearChunkWatchdog();
                         setTranscribingState(false);
                         setAiProgressUI(false);
-                        applyWhisperTranscriptionResult(data.output, {
+                        applyWhisperTranscriptionResult({ chunks: accumulatedChunks }, {
                             modelId,
                             language,
                             device: data.device,
-                            elapsedMs: data.elapsedMs,
-                            usedDsp: appliedDsp
+                            elapsedMs: Math.round(performance.now() - tRunStart),
+                            usedDsp: appliedDsp,
+                            isPartial: false
                         });
                     } else if (data.type === 'error') {
-                        handleFailure(data.message || 'Error desconocido en el worker de transcripción.');
+                        clearChunkWatchdog();
+                        if (!useWasmOnly) {
+                            forceWasmFallback = true;
+                            try { whisperWorker.terminate(); } catch (_) {}
+                            whisperWorker = null;
+                            launchWorkerFromSlice(currentSliceIdx, true);
+                        } else {
+                            handleFailure(data.message || 'Error desconocido en el worker de transcripción.');
+                        }
                     }
                 };
+
                 whisperWorker.onerror = async (ev) => {
                     if (runId !== transcribeRunId) return;
+                    clearChunkWatchdog();
                     try { whisperWorker.terminate(); } catch (_) {}
                     whisperWorker = null;
                     try {
-                        const res = await runWhisperMainThreadFallback(runId, modelId, language, pcm);
+                        const res = await runWhisperMainThreadFallback(runId, modelId, language, pcm, slices, accumulatedChunks, currentSliceIdx, (liveChunks, idx, total, dev) => {
+                            if (liveChunks.length > 0) {
+                                applyWhisperTranscriptionResult({ chunks: liveChunks }, {
+                                    modelId, language, device: dev, elapsedMs: Math.round(performance.now() - tRunStart), usedDsp: appliedDsp, isPartial: true
+                                });
+                            }
+                        });
                         if (res && runId === transcribeRunId) {
                             setTranscribingState(false);
                             setAiProgressUI(false);
                             applyWhisperTranscriptionResult(res.output, {
-                                modelId,
-                                language,
-                                device: res.device,
-                                elapsedMs: res.elapsedMs,
-                                usedDsp: appliedDsp
+                                modelId, language, device: res.device, elapsedMs: Math.round(performance.now() - tRunStart), usedDsp: appliedDsp, isPartial: false
                             });
                         }
                     } catch (err2) {
@@ -3861,19 +4127,33 @@
                 };
 
                 const transferableCopy = new Float32Array(pcm);
-                whisperWorker.postMessage({ runId, modelId, language, audio: transferableCopy }, [transferableCopy.buffer]);
+                whisperWorker.postMessage({
+                    runId,
+                    modelId,
+                    language,
+                    audio: transferableCopy,
+                    slices,
+                    startChunkIdx: startIdx,
+                    forceWasm: useWasmOnly
+                }, [transferableCopy.buffer]);
+            };
+
+            try {
+                launchWorkerFromSlice(0, forceWasmFallback);
             } catch (workerErr) {
                 try {
-                    const res = await runWhisperMainThreadFallback(runId, modelId, language, pcm);
+                    const res = await runWhisperMainThreadFallback(runId, modelId, language, pcm, slices, accumulatedChunks, 0, (liveChunks, idx, total, dev) => {
+                        if (liveChunks.length > 0) {
+                            applyWhisperTranscriptionResult({ chunks: liveChunks }, {
+                                modelId, language, device: dev, elapsedMs: Math.round(performance.now() - tRunStart), usedDsp: appliedDsp, isPartial: true
+                            });
+                        }
+                    });
                     if (res && runId === transcribeRunId) {
                         setTranscribingState(false);
                         setAiProgressUI(false);
                         applyWhisperTranscriptionResult(res.output, {
-                            modelId,
-                            language,
-                            device: res.device,
-                            elapsedMs: res.elapsedMs,
-                            usedDsp: appliedDsp
+                            modelId, language, device: res.device, elapsedMs: Math.round(performance.now() - tRunStart), usedDsp: appliedDsp, isPartial: false
                         });
                     }
                 } catch (err2) {
@@ -3883,6 +4163,7 @@
         }
 
         function cancelAutomaticTranscription(silent = false) {
+            clearChunkWatchdog();
             transcribeRunId++;
             if (whisperWorker && isTranscribing) {
                 try { whisperWorker.terminate(); } catch (_) {}
@@ -3900,6 +4181,7 @@
         }
 
         function applyWhisperTranscriptionResult(result, meta = {}) {
+            const isPartial = Boolean(meta.isPartial);
             const totalDur = (loadedAudio && loadedAudio.duration) ? loadedAudio.duration : 0;
             const rawChunks = (result && Array.isArray(result.chunks) && result.chunks.length > 0)
                 ? result.chunks
@@ -3922,8 +4204,12 @@
             }
 
             autoTranscript.segments = parsedSegments;
-            autoTranscript.speakerNames = {};
-            ensureSpeakerNamesForSegments();
+            if (!isPartial || Object.keys(autoTranscript.speakerNames).length === 0) {
+                if (!isPartial) autoTranscript.speakerNames = {};
+                ensureSpeakerNamesForSegments();
+            } else {
+                ensureSpeakerNamesForSegments();
+            }
             autoTranscript.docCustomHtml = '';
             autoTranscript.docCustomText = '';
             autoTranscript.modelUsed = meta.modelId || document.getElementById('whisperModelSelect').value || 'whisper-small';
@@ -3933,17 +4219,19 @@
             autoTranscript.usedDsp = Boolean(meta.usedDsp);
             activeSegmentIndex = -1;
 
-            setAiNotice('');
-            const spCount = new Set(parsedSegments.map(s => s.speakerId)).size;
-            const secStr = autoTranscript.elapsedMs > 0 ? ` · ${(autoTranscript.elapsedMs / 1000).toFixed(1)}s` : '';
-            setAiStatusBadge(parsedSegments.length > 0 ? `Listo (${spCount} pers.${secStr})` : 'Sin voz detectada', parsedSegments.length > 0 ? 'badge-emerald' : 'badge-amber');
-            document.getElementById('btnTranscribeLabel').textContent = 'Re-transcribir';
-
             renderTranscriptionUI();
             drawVisualizations();
-            showToast(parsedSegments.length > 0
-                ? `Transcripción completada: ${parsedSegments.length} segmento${parsedSegments.length === 1 ? '' : 's'} en ${spCount} persona${spCount === 1 ? '' : 's'}.`
-                : 'El modelo no detectó habla inteligible en este audio.');
+
+            if (!isPartial) {
+                setAiNotice('');
+                const spCount = new Set(parsedSegments.map(s => s.speakerId)).size;
+                const secStr = autoTranscript.elapsedMs > 0 ? ` · ${(autoTranscript.elapsedMs / 1000).toFixed(1)}s` : '';
+                setAiStatusBadge(parsedSegments.length > 0 ? `Listo (${spCount} pers.${secStr})` : 'Sin voz detectada', parsedSegments.length > 0 ? 'badge-emerald' : 'badge-amber');
+                document.getElementById('btnTranscribeLabel').textContent = 'Re-transcribir';
+                showToast(parsedSegments.length > 0
+                    ? `Transcripción completada: ${parsedSegments.length} segmento${parsedSegments.length === 1 ? '' : 's'} en ${spCount} persona${spCount === 1 ? '' : 's'}.`
+                    : 'El modelo no detectó habla inteligible en este audio.');
+            }
         }
 
         function resetAutoTranscriptState(showMsg = false) {
