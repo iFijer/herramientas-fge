@@ -1642,6 +1642,9 @@
             swPendingSeekTarget: null,
             swSeekToken: 0,
             swAutoChecked: false,
+            swBlackNudgeAttempted: false,
+            swBlackNudgeAtMs: 0,
+            swBlackCheckTimer: null,
             swLastKeyFedSampleIdx: -1,
             swLastKeyFedUs: -1,
             swLastPaintedTimestampUs: null,
@@ -2628,7 +2631,10 @@
                 let support = await VideoDecoder.isConfigSupported(buildCfg('prefer-software'));
                 if (!support || !support.supported) {
                     if (track.codec.startsWith('hvc1') || track.codec.startsWith('hev1')) {
-                        const fallbackHevc = ['hvc1.1.6.L93.B0', 'hvc1.1.6.L120.B0', 'hvc1.1.6.L150.B0', 'hev1.1.6.L120.B0'];
+                        const fallbackHevc = [
+                            'hvc1.1.6.L93.B0', 'hvc1.1.6.L120.B0', 'hvc1.1.6.L150.B0',
+                            'hvc1.1.6.L153.B0', 'hvc1.2.4.L120.B0', 'hev1.1.6.L120.B0'
+                        ];
                         for (const fb of fallbackHevc) {
                             const sFb = await VideoDecoder.isConfigSupported(buildCfg('prefer-software', fb));
                             if (sFb && sFb.supported) {
@@ -2643,6 +2649,12 @@
                     support = await VideoDecoder.isConfigSupported(buildCfg('no-preference'));
                     if (support && support.supported) {
                         selectedHwMode = 'no-preference';
+                    }
+                }
+                if (!support || !support.supported) {
+                    support = await VideoDecoder.isConfigSupported(buildCfg('prefer-hardware'));
+                    if (support && support.supported) {
+                        selectedHwMode = 'prefer-hardware';
                     }
                 }
                 if (!support || !support.supported) {
@@ -3020,14 +3032,14 @@
         }
 
         /**
-         * Detect Hardware Decoder Partial-Crop, Green Chroma Seam, or Bottom Vertical-Stripe Smear Artifact
-         * Returns 'unready' if video frame has not yet painted, 'glitch' if artifact detected, or 'ok'
+         * Detect Hardware Decoder All-Black Frame, Partial-Crop, Green Chroma Seam, or Bottom Vertical-Stripe Smear Artifact
+         * Returns 'unready' if video frame has not yet painted, 'all-black' if painted frame is solid black, 'glitch' if artifact detected, or 'ok'
          */
         function inspectHardwareFrameHealth() {
             try {
                 const vw = els.video.videoWidth;
                 const vh = els.video.videoHeight;
-                if (!vw || !vh || vw < 320 || vh < 240 || els.video.readyState < 2) return 'unready';
+                if (!vw || !vh || vw < 120 || vh < 90 || els.video.readyState < 2) return 'unready';
 
                 const testW = 160;
                 const testH = 90;
@@ -3073,7 +3085,7 @@
                     if (rowHasGreenSeam) verticalGreenSeamHits++;
                 }
 
-                if (totalNonBlack < 40) return 'unready';
+                if (totalNonBlack < 40) return 'all-black';
 
                 // Check for bottom vertical-stripe smearing (e.g. stretched vertical columns on bottom ~10-20% of frame)
                 const bottomStartY = Math.floor(testH * 0.88);
@@ -5240,9 +5252,9 @@
                         const readBits = (n) => { let v = 0; for (let i = 0; i < n; i++) v = (v * 2) + readBit(); return v; };
                         const readUE = () => { let z = 0; while (bitPos < totalBits && readBit() === 0) z++; return z === 0 ? 0 : ((1 << z) - 1) + readBits(z); };
 
-                        readBits(4);
-                        const maxSub = readBits(3);
-                        readBit();
+                        readBits(4); // sps_video_parameter_set_id
+                        const maxSub = readBits(3); // sps_max_sub_layers_minus1
+                        const temporalIdNested = readBit(); // sps_temporal_id_nesting_flag
                         const ptlBytes = new Uint8Array(12);
                         for (let b = 0; b < 12; b++) ptlBytes[b] = readBits(8) & 0xFF;
                         const sp = [], sl = [];
@@ -5252,20 +5264,24 @@
                             if (sp[i]) readBits(88);
                             if (sl[i]) readBits(8);
                         }
-                        readUE();
+                        readUE(); // sps_seq_parameter_set_id
                         const chromaFormatIdc = readUE();
+                        if (chromaFormatIdc > 3) return null;
                         if (chromaFormatIdc === 3) readBit();
                         const picW = readUE(), picH = readUE();
                         let cL = 0, cR = 0, cT = 0, cB = 0;
                         if (readBit()) { cL = readUE(); cR = readUE(); cT = readUE(); cB = readUE(); }
+                        const bitDepthLumaMinus8 = readUE();
+                        const bitDepthChromaMinus8 = readUE();
+                        if (bitDepthLumaMinus8 > 6 || bitDepthChromaMinus8 > 6) return null;
                         const subW = (chromaFormatIdc === 1 || chromaFormatIdc === 2) ? 2 : 1;
                         const subH = (chromaFormatIdc === 1) ? 2 : 1;
                         const width = picW - subW * (cL + cR);
                         const height = picH - subH * (cT + cB);
                         if (width >= 160 && width <= 8192 && height >= 120 && height <= 8192) {
-                            return { width, height, ptlBytes, chromaFormatIdc };
+                            return { width, height, ptlBytes, chromaFormatIdc, bitDepthLumaMinus8, bitDepthChromaMinus8, maxSubLayersMinus1: maxSub, temporalIdNested };
                         }
-                        return { width: 0, height: 0, ptlBytes, chromaFormatIdc };
+                        return null;
                     } catch (_) { return null; }
                 }
 
@@ -5320,35 +5336,47 @@
                     return { starts, ends, count };
                 }
 
-                // Instant codec probe on first 512 KB so we NEVER scan a large file twice!
-                function detectAnnexBCodec(bytes) {
-                    const probe = scanAnnexBOffsets(bytes, Math.min(bytes.length, 512 * 1024));
-                    let h264Sps = false, h264Pps = false, h264Vcl = 0;
-                    let hevcVps = false, hevcSps = false, hevcPps = false, hevcVcl = 0;
+                // Instant SPS-validated codec probe on first 1 MB so we never misclassify HEVC .DAV as H.264!
+                function detectAnnexBCodec(bytes, codecHint = null) {
+                    const probe = scanAnnexBOffsets(bytes, Math.min(bytes.length, 1024 * 1024));
+                    let h264ValidSps = false, h264Sps = false, h264Pps = false, h264Vcl = 0;
+                    let hevcValidSps = false, hevcVps = false, hevcSps = false, hevcPps = false, hevcVcl = 0;
                     for (let k = 0; k < probe.count; k++) {
                         const s = probe.starts[k], e = probe.ends[k];
-                        if (e - s < 3) continue;
+                        const nLen = e - s;
+                        if (nLen < 3) continue;
                         const b0 = bytes[s];
                         if ((b0 & 0x80) !== 0) continue;
                         const h264Type = b0 & 0x1F;
-                        if (h264Type === 7 && (e - s) >= 5) h264Sps = true;
-                        else if (h264Type === 8 && (e - s) >= 2) h264Pps = true;
-                        else if (h264Type === 5 || h264Type === 1) h264Vcl++;
+                        if (h264Type === 7 && nLen >= 5 && nLen <= 256) {
+                            h264Sps = true;
+                            if (!h264ValidSps && parseH264SpsInfo(bytes.subarray(s, e))) h264ValidSps = true;
+                        } else if (h264Type === 8 && nLen >= 2 && nLen <= 256) {
+                            h264Pps = true;
+                        } else if (h264Type === 5 || h264Type === 1) {
+                            h264Vcl++;
+                        }
 
                         const hevcType = (b0 >> 1) & 0x3F;
-                        const hevcLayerTidValid = ((bytes[s + 1] & 0x07) >= 1);
+                        const hevcLayerTidValid = ((bytes[s + 1] & 0x07) >= 1) && (((b0 & 0x01) === 0) && ((bytes[s + 1] >> 3) === 0));
                         if (hevcLayerTidValid) {
-                            if (hevcType === 32 && (e - s) >= 8) hevcVps = true;
-                            else if (hevcType === 33 && (e - s) >= 12) hevcSps = true;
-                            else if (hevcType === 34 && (e - s) >= 4) hevcPps = true;
+                            if (hevcType === 32 && nLen >= 8 && nLen <= 256) hevcVps = true;
+                            else if (hevcType === 33 && nLen >= 12 && nLen <= 256) {
+                                hevcSps = true;
+                                if (!hevcValidSps && parseHEVCSpsInfo(bytes.subarray(s, e))) hevcValidSps = true;
+                            } else if (hevcType === 34 && nLen >= 4 && nLen <= 256) hevcPps = true;
                             else if (hevcType <= 21) hevcVcl++;
                         }
                     }
+                    if (codecHint === 'hevc' && (hevcValidSps || (hevcVps && hevcSps))) return 'hevc';
+                    if (codecHint === 'h264' && h264ValidSps && h264Pps) return 'h264';
+                    if (hevcValidSps && hevcPps && (hevcVps || hevcVcl > 0)) return 'hevc';
+                    if (h264ValidSps && h264Pps && h264Vcl > 0) return 'h264';
+                    if (hevcValidSps && !h264ValidSps) return 'hevc';
+                    if (h264ValidSps && !hevcValidSps) return 'h264';
                     if (hevcVps && hevcSps && hevcPps && hevcVcl > 0) return 'hevc';
                     if (h264Sps && h264Pps && h264Vcl > 0) return 'h264';
-                    if (hevcSps && hevcPps) return 'hevc';
-                    if (h264Sps && h264Pps) return 'h264';
-                    return 'auto';
+                    return codecHint || 'auto';
                 }
 
                 // FFmpeg libavformat/dhav.c compliant extended header parser
@@ -5389,7 +5417,7 @@
                     return { width, height, fps, videoCodec, hasAudioTag };
                 }
 
-                // Detect standard FFmpeg DHAV (0xFD key / 0xFC inter / 0xF0 audio) vs legacy (0xF0 key / 0xF1 inter)
+                // Detect standard FFmpeg DHAV (0xFD key / 0xFC inter / 0xFE B-frame / 0xF0 audio) vs legacy (0xF0 key / 0xF1 inter)
                 function detectDHAVMode(bytes) {
                     const len = bytes.length;
                     let pos = 0;
@@ -5403,7 +5431,7 @@
                         if (bytes[pos] === 0x44 && bytes[pos + 1] === 0x48 && bytes[pos + 2] === 0x41 && bytes[pos + 3] === 0x56) {
                             const pktType = bytes[pos + 4];
                             const pktSize = (bytes[pos + 12] | (bytes[pos + 13] << 8) | (bytes[pos + 14] << 16) | ((bytes[pos + 15] << 24) >>> 0)) >>> 0;
-                            if (pktType === 0xFD || pktType === 0xFC) {
+                            if (pktType === 0xFD || pktType === 0xFC || pktType === 0xFE) {
                                 countStandardVideo++;
                             } else if (pktType === 0xF0) {
                                 const extLen = bytes[pos + 22] || 0;
@@ -5434,8 +5462,9 @@
                     const chunks = [];
                     const chunkIntervals = [];
                     let totalBytes = 0;
+                    let packetCount = 0;
                     let headerTagFps = null, detectedWidth = 0, detectedHeight = 0, dhavVideoCodec = 0;
-                    let primaryChannel = null, seenFirstKeyPacket = false;
+                    let primaryChannel = null;
                     let firstEpochSec = null, lastEpochSec = null;
                     let pos = 0;
 
@@ -5464,15 +5493,15 @@
                             }
 
                             const isVideoKey = (dhavMode === 'standard') ? (pktType === 0xFD) : (pktType === 0xF0);
-                            const isVideoInter = (dhavMode === 'standard') ? (pktType === 0xFC) : (pktType === 0xF1);
+                            const isVideoInter = (dhavMode === 'standard') ? (pktType === 0xFC || pktType === 0xFE) : (pktType === 0xF1);
 
                             if (isVideoKey || isVideoInter) {
-                                if (isVideoKey && primaryChannel === null) {
+                                packetCount++;
+                                if (primaryChannel === null) {
                                     primaryChannel = channel;
-                                    seenFirstKeyPacket = true;
                                 }
-                                const isSameStream = (primaryChannel === null) || (channel === primaryChannel);
-                                if (isSameStream && seenFirstKeyPacket) {
+                                const isSameStream = (channel === primaryChannel);
+                                if (isSameStream) {
                                     const payloadLimit = pktEnd - 8;
                                     const extLen = bytes[pos + 22] || 0;
 
@@ -5488,7 +5517,7 @@
                                         }
                                     }
 
-                                    if (isVideoKey && extLen > 0 && (detectedWidth === 0 || !headerTagFps || !dhavVideoCodec)) {
+                                    if (extLen > 0 && (detectedWidth === 0 || !headerTagFps || !dhavVideoCodec)) {
                                         const extInfo = parseDHAVExtHeader(bytes, pos + 24, extLen, payloadLimit);
                                         if (extInfo.width && !detectedWidth) { detectedWidth = extInfo.width; detectedHeight = extInfo.height; }
                                         if (extInfo.fps && !headerTagFps) headerTagFps = extInfo.fps;
@@ -5503,7 +5532,8 @@
                                     } else if (totalBytes > 0 && frameSubNum > 0 && searchStart < payloadLimit) {
                                         annexBStart = searchStart;
                                     } else {
-                                        const scanLimit = Math.min(payloadLimit - 3, searchStart + 64);
+                                        const scanWindow = (totalBytes === 0 || isVideoKey) ? 256 : 64;
+                                        const scanLimit = Math.min(payloadLimit - 3, searchStart + scanWindow);
                                         for (let s = searchStart; s < scanLimit; s++) {
                                             if (bytes[s] === 0x00 && bytes[s + 1] === 0x00 &&
                                                 (bytes[s + 2] === 0x01 || (bytes[s + 2] === 0x00 && s + 3 < payloadLimit && bytes[s + 3] === 0x01))) {
@@ -5534,12 +5564,12 @@
                     const wallClockSpanSec = (firstEpochSec !== null && lastEpochSec !== null && lastEpochSec > firstEpochSec) ? (lastEpochSec - firstEpochSec + 1) : 0;
                     const detectedFps = headerTagFps ? (snapToStandardCctvFps(headerTagFps) || headerTagFps) : null;
                     const codecHint = (dhavVideoCodec === 0x0c) ? 'hevc' : ((dhavVideoCodec === 0x02 || dhavVideoCodec === 0x04 || dhavVideoCodec === 0x08) ? 'h264' : null);
-                    if (totalBytes === 0) return { data: bytes, fps: detectedFps, width: 0, height: 0, durationSpanSec: filenameSpanSec, chunkIntervals: [], dhavMode, codecHint };
+                    if (totalBytes === 0) return { data: bytes, fps: detectedFps, width: 0, height: 0, durationSpanSec: filenameSpanSec, chunkIntervals: [], dhavMode, codecHint, packetCount };
 
                     const combined = new Uint8Array(totalBytes);
                     let off = 0;
                     for (let i = 0; i < chunks.length; i++) { combined.set(chunks[i], off); off += chunks[i].length; }
-                    return { data: combined, fps: detectedFps, width: detectedWidth, height: detectedHeight, durationSpanSec: wallClockSpanSec || filenameSpanSec || 0, chunkIntervals, dhavMode, codecHint };
+                    return { data: combined, fps: detectedFps, width: detectedWidth, height: detectedHeight, durationSpanSec: wallClockSpanSec || filenameSpanSec || 0, chunkIntervals, dhavMode, codecHint, packetCount };
                 }
 
                 function extractAnnexBFromMPEGPS(bytes) {
@@ -6579,7 +6609,21 @@
                     const OUT_CHUNK_CAP = 8 * 1024 * 1024;
                     const MAX_NAL_TAIL = 8 * 1024 * 1024;
 
-                    let vps = null, sps = null, pps = null;
+                    const vpsList = [], spsList = [], ppsList = [];
+                    const pushUniqueParam = (arr, buf, s, e, maxCount = 8) => {
+                        const nLen = e - s;
+                        if (nLen <= 0 || nLen > 512 || arr.length >= maxCount) return;
+                        for (let k = 0; k < arr.length; k++) {
+                            const existing = arr[k];
+                            if (existing.length !== nLen) continue;
+                            let same = true;
+                            for (let j = 0; j < nLen; j++) {
+                                if (existing[j] !== buf[s + j]) { same = false; break; }
+                            }
+                            if (same) return;
+                        }
+                        arr.push(buf.slice(s, e));
+                    };
                     let fCap = 2048;
                     let sampleSizes = new Uint32Array(fCap);
                     let sampleKey = new Uint8Array(fCap);
@@ -6684,11 +6728,11 @@
                         if (!isHevc) {
                             const nalType = b0 & 0x1F;
                             if (nalType === 7) {
-                                if (!sps && (e - s) >= 4) sps = buf.slice(s, e);
+                                if ((e - s) >= 4) pushUniqueParam(spsList, buf, s, e);
                                 if (hasVcl) flushFrame();
                                 pendingKey = true;
                             } else if (nalType === 8) {
-                                if (!pps && (e - s) >= 2) pps = buf.slice(s, e);
+                                if ((e - s) >= 2) pushUniqueParam(ppsList, buf, s, e);
                                 if (hasVcl) flushFrame();
                             } else if (nalType === 6 || nalType === 9) {
                                 if (hasVcl) flushFrame();
@@ -6704,15 +6748,15 @@
                             if (e - s < 3) return;
                             const nalType = (b0 >> 1) & 0x3F;
                             if (nalType === 32) {
-                                if (!vps && (e - s) >= 6) vps = buf.slice(s, e);
+                                if ((e - s) >= 6) pushUniqueParam(vpsList, buf, s, e);
                                 if (hasVcl) flushFrame();
                                 pendingKey = true;
                             } else if (nalType === 33) {
-                                if (!sps && (e - s) >= 8) sps = buf.slice(s, e);
+                                if ((e - s) >= 8) pushUniqueParam(spsList, buf, s, e);
                                 if (hasVcl) flushFrame();
                                 pendingKey = true;
                             } else if (nalType === 34) {
-                                if (!pps && (e - s) >= 4) pps = buf.slice(s, e);
+                                if ((e - s) >= 4) pushUniqueParam(ppsList, buf, s, e);
                                 if (hasVcl) flushFrame();
                             } else if (nalType === 35 || nalType === 39 || nalType === 40) {
                                 if (hasVcl) flushFrame();
@@ -6797,25 +6841,29 @@
                         flushFrame();
                         flushOutBuf();
 
-                        if (isHevc) {
-                            if (!vps || !sps || !pps || frameCount === 0) return null;
-                        } else {
-                            if (!sps || !pps || frameCount === 0) return null;
-                        }
-
-                        postProgress('Finalizando índice MP4...', \`Empaquetando \${frameCount.toLocaleString('es-MX')} fotogramas (\${isHevc ? 'H.265/HEVC' : 'H.264/AVC'})\`, 95);
+                        if (spsList.length === 0 || ppsList.length === 0 || frameCount === 0) return null;
 
                         let width = extraMeta.width || opts.width || 0;
                         let height = extraMeta.height || opts.height || 0;
                         let h264SpsInfo = null, hevcSpsInfo = null;
+                        let primarySps = spsList[0];
                         if (!isHevc) {
-                            h264SpsInfo = parseH264SpsInfo(sps);
-                            if (h264SpsInfo) { width = h264SpsInfo.width; height = h264SpsInfo.height; }
+                            for (let k = 0; k < spsList.length; k++) {
+                                const info = parseH264SpsInfo(spsList[k]);
+                                if (info) { h264SpsInfo = info; primarySps = spsList[k]; width = info.width; height = info.height; break; }
+                            }
+                            // Rechazar falsos positivos aleatorios (ej. archivos no-video o códec equivocado que solo capturan 1-2 tramas sin SPS válido)
+                            if (!h264SpsInfo && frameCount < 3) return null;
                         } else {
-                            hevcSpsInfo = parseHEVCSpsInfo(sps);
-                            if (hevcSpsInfo && hevcSpsInfo.width && hevcSpsInfo.height) { width = hevcSpsInfo.width; height = hevcSpsInfo.height; }
+                            for (let k = 0; k < spsList.length; k++) {
+                                const info = parseHEVCSpsInfo(spsList[k]);
+                                if (info && info.width && info.height) { hevcSpsInfo = info; primarySps = spsList[k]; width = info.width; height = info.height; break; }
+                            }
+                            if (!hevcSpsInfo && frameCount < 3) return null;
                         }
                         if (!width || !height) { width = 1920; height = 1080; }
+
+                        postProgress('Finalizando índice MP4...', \`Empaquetando \${frameCount.toLocaleString('es-MX')} fotogramas (\${isHevc ? 'H.265/HEVC' : 'H.264/AVC'})\`, 95);
 
                         let detectedFps = extraMeta.detectedFps || opts.detectedFps || null;
                         const durationSpanSec = extraMeta.durationSpanSec || opts.durationSpanSec || 0;
@@ -6882,10 +6930,15 @@
 
                         let sampleEntry;
                         if (!isHevc) {
-                            const profIdc = sps[1] || 0x42;
-                            const avcCHead = new Uint8Array([1, profIdc, sps[2] || 0x00, sps[3] || 0x1E, 0xFF, 0xE1]);
+                            const profIdc = primarySps[1] || 0x42;
+                            const numSps = Math.min(31, spsList.length);
+                            const numPps = Math.min(255, ppsList.length);
+                            const avcCHead = new Uint8Array([1, profIdc, primarySps[2] || 0x00, primarySps[3] || 0x1E, 0xFF, 0xE0 | numSps]);
                             const highProfiles = [100, 110, 122, 244];
-                            const avcParts = [avcCHead, u16(sps.byteLength), sps, new Uint8Array([1]), u16(pps.byteLength), pps];
+                            const avcParts = [avcCHead];
+                            for (let k = 0; k < numSps; k++) avcParts.push(u16(spsList[k].byteLength), spsList[k]);
+                            avcParts.push(new Uint8Array([numPps]));
+                            for (let k = 0; k < numPps; k++) avcParts.push(u16(ppsList[k].byteLength), ppsList[k]);
                             if (highProfiles.includes(profIdc)) {
                                 const cf = h264SpsInfo ? (h264SpsInfo.chromaFormatIdc & 3) : 1;
                                 const bl = h264SpsInfo ? (h264SpsInfo.bitDepthLumaMinus8 & 7) : 0;
@@ -6907,14 +6960,27 @@
                             } else {
                                 hvcCHead[1] = 0x01; hvcCHead[2] = 0x60; hvcCHead[6] = 0xB0; hvcCHead[12] = 0x78;
                             }
+                            const bdL = (hevcSpsInfo && typeof hevcSpsInfo.bitDepthLumaMinus8 === 'number') ? (hevcSpsInfo.bitDepthLumaMinus8 & 7) : 0;
+                            const bdC = (hevcSpsInfo && typeof hevcSpsInfo.bitDepthChromaMinus8 === 'number') ? (hevcSpsInfo.bitDepthChromaMinus8 & 7) : 0;
+                            const numTemp = (hevcSpsInfo && typeof hevcSpsInfo.maxSubLayersMinus1 === 'number') ? ((hevcSpsInfo.maxSubLayersMinus1 + 1) & 7) : 1;
+                            const nested = (hevcSpsInfo && typeof hevcSpsInfo.temporalIdNested === 'number') ? (hevcSpsInfo.temporalIdNested & 1) : 1;
                             hvcCHead[13] = 0xF0; hvcCHead[15] = 0xFC;
                             hvcCHead[16] = 0xFC | ((hevcSpsInfo && typeof hevcSpsInfo.chromaFormatIdc === 'number') ? (hevcSpsInfo.chromaFormatIdc & 3) : 1);
-                            hvcCHead[17] = 0xF8; hvcCHead[18] = 0xF8; hvcCHead[21] = 0x03; hvcCHead[22] = 0x03;
-                            const hvcC = makeBox('hvcC', hvcCHead,
-                                new Uint8Array([0xA0, 0x00, 0x01]), u16(vps.byteLength), vps,
-                                new Uint8Array([0xA1, 0x00, 0x01]), u16(sps.byteLength), sps,
-                                new Uint8Array([0xA2, 0x00, 0x01]), u16(pps.byteLength), pps
-                            );
+                            hvcCHead[17] = 0xF8 | bdL;
+                            hvcCHead[18] = 0xF8 | bdC;
+                            hvcCHead[21] = (numTemp << 3) | (nested << 2) | 0x03;
+                            const hasVpsArr = vpsList.length > 0;
+                            hvcCHead[22] = hasVpsArr ? 0x03 : 0x02;
+                            const hvcParts = [hvcCHead];
+                            if (hasVpsArr) {
+                                hvcParts.push(new Uint8Array([0xA0]), u16(vpsList.length));
+                                for (let k = 0; k < vpsList.length; k++) hvcParts.push(u16(vpsList[k].byteLength), vpsList[k]);
+                            }
+                            hvcParts.push(new Uint8Array([0xA1]), u16(spsList.length));
+                            for (let k = 0; k < spsList.length; k++) hvcParts.push(u16(spsList[k].byteLength), spsList[k]);
+                            hvcParts.push(new Uint8Array([0xA2]), u16(ppsList.length));
+                            for (let k = 0; k < ppsList.length; k++) hvcParts.push(u16(ppsList[k].byteLength), ppsList[k]);
+                            const hvcC = makeBox('hvcC', ...hvcParts);
                             const h78 = new Uint8Array(78);
                             const hv = new DataView(h78.buffer);
                             hv.setUint16(6, 1, false); hv.setUint16(24, width, false); hv.setUint16(26, height, false);
@@ -7034,7 +7100,7 @@
                     let buf = new Uint8Array(0);
                     let pos = 0;
                     let headerTagFps = null, detectedWidth = 0, detectedHeight = 0;
-                    let primaryChannel = null, seenFirstKeyPacket = false;
+                    let primaryChannel = null;
                     let firstEpochSec = null, lastEpochSec = null;
                     let lastDateSec = null, lastRawTs16 = null, lastFrameNum = null, curPtsMs = 0;
                     let totalExtracted = 0;
@@ -7092,19 +7158,18 @@
                             }
 
                             const isVideoKey = (dhavMode === 'standard') ? (pktType === 0xFD) : (pktType === 0xF0);
-                            const isVideoInter = (dhavMode === 'standard') ? (pktType === 0xFC) : (pktType === 0xF1);
+                            const isVideoInter = (dhavMode === 'standard') ? (pktType === 0xFC || pktType === 0xFE) : (pktType === 0xF1);
 
                             if (isVideoKey || isVideoInter) {
-                                if (isVideoKey && primaryChannel === null) {
+                                if (primaryChannel === null) {
                                     primaryChannel = channel;
-                                    seenFirstKeyPacket = true;
                                 }
-                                const isSameStream = (primaryChannel === null) || (channel === primaryChannel);
-                                if (isSameStream && seenFirstKeyPacket) {
+                                const isSameStream = (channel === primaryChannel);
+                                if (isSameStream) {
                                     const payloadLimit = pktEnd - 8;
                                     const extLen = buf[pos + 22] || 0;
 
-                                    if (isVideoKey && extLen > 0 && (detectedWidth === 0 || !headerTagFps)) {
+                                    if (extLen > 0 && (detectedWidth === 0 || !headerTagFps)) {
                                         const extInfo = parseDHAVExtHeader(buf, pos + 24, extLen, payloadLimit);
                                         if (extInfo.width && !detectedWidth) { detectedWidth = extInfo.width; detectedHeight = extInfo.height; }
                                         if (extInfo.fps && !headerTagFps) headerTagFps = extInfo.fps;
@@ -7174,7 +7239,8 @@
                                         // Fragmented multi-packet continuation chunk: never scan inside CABAC bytes
                                         annexBStart = searchStart;
                                     } else {
-                                        const scanLimit = Math.min(payloadLimit - 3, searchStart + 64);
+                                        const scanWindow = (totalExtracted === 0 || isVideoKey) ? 256 : 64;
+                                        const scanLimit = Math.min(payloadLimit - 3, searchStart + scanWindow);
                                         for (let s = searchStart; s < scanLimit; s++) {
                                             if (buf[s] === 0x00 && buf[s + 1] === 0x00 &&
                                                 (buf[s + 2] === 0x01 || (buf[s + 2] === 0x00 && s + 3 < payloadLimit && buf[s + 3] === 0x01))) {
@@ -7548,34 +7614,38 @@
                             return;
                         }
 
-                        // Step 2: Identify container & codec from the 2 MB probe
+                        // Step 2: Identify real container & codec from the 2 MB probe (never assume .dav always uses DHAV magic!)
                         let containerType = 'raw';
                         let probeAnnexB = probeBytes;
                         let probeFps = null, probeW = 0, probeH = 0;
                         let dhavMode = 'standard', dhavCodecHint = null;
 
-                        let hasDHAV = (ext === 'dav');
-                        if (!hasDHAV && probeBytes.length > 16) {
+                        let hasDHAVMagic = false;
+                        if (probeBytes.length > 16) {
                             if (probeBytes[0] === 0x44 && probeBytes[1] === 0x41 && probeBytes[2] === 0x48 && probeBytes[3] === 0x55 && probeBytes[4] === 0x41) {
-                                hasDHAV = true;
+                                hasDHAVMagic = true;
                             } else {
-                                const dhScanEnd = Math.min(probeBytes.length - 4, 2048);
+                                const dhScanEnd = Math.min(probeBytes.length - 4, 65536);
                                 for (let k = 0; k < dhScanEnd; k++) {
-                                    if (probeBytes[k] === 0x44 && probeBytes[k + 1] === 0x48 && probeBytes[k + 2] === 0x41 && probeBytes[k + 3] === 0x56) { hasDHAV = true; break; }
+                                    if (probeBytes[k] === 0x44 && probeBytes[k + 1] === 0x48 && probeBytes[k + 2] === 0x41 && probeBytes[k + 3] === 0x56) { hasDHAVMagic = true; break; }
                                 }
                             }
                         }
 
-                        if (hasDHAV) {
-                            containerType = 'dhav';
+                        if (hasDHAVMagic) {
                             const dProbe = extractAnnexBFromDHAV(probeBytes, fileName);
-                            probeAnnexB = dProbe.data;
-                            if (dProbe.fps) probeFps = dProbe.fps;
-                            if (dProbe.width) probeW = dProbe.width;
-                            if (dProbe.height) probeH = dProbe.height;
-                            if (dProbe.dhavMode) dhavMode = dProbe.dhavMode;
-                            if (dProbe.codecHint) dhavCodecHint = dProbe.codecHint;
-                        } else {
+                            if (dProbe && dProbe.packetCount > 0 && dProbe.data && dProbe.data.length > 0) {
+                                containerType = 'dhav';
+                                probeAnnexB = dProbe.data;
+                                if (dProbe.fps) probeFps = dProbe.fps;
+                                if (dProbe.width) probeW = dProbe.width;
+                                if (dProbe.height) probeH = dProbe.height;
+                                if (dProbe.dhavMode) dhavMode = dProbe.dhavMode;
+                                if (dProbe.codecHint) dhavCodecHint = dProbe.codecHint;
+                            }
+                        }
+
+                        if (containerType === 'raw') {
                             const psProbe = extractAnnexBFromMPEGPS(probeBytes);
                             if (psProbe && psProbe.data && psProbe.data.length > 0) {
                                 containerType = 'mpegps';
@@ -7596,30 +7666,31 @@
                             }
                         }
 
-                        let detectedCodec = detectAnnexBCodec(probeAnnexB);
+                        let detectedCodec = detectAnnexBCodec(probeAnnexB, dhavCodecHint);
                         if (detectedCodec === 'auto') {
                             detectedCodec = dhavCodecHint || ((ext === '265' || ext === 'hevc') ? 'hevc' : 'h264');
                         }
 
-                        const runStreamingPass = async (codecToUse) => {
+                        const runStreamingPass = async (codecToUse, overrideContainer = null) => {
+                            const cType = overrideContainer || containerType;
                             const buildOpts = {
                                 detectedFps: probeFps,
                                 width: probeW,
                                 height: probeH,
                                 durationSpanSec: parseDurationFromDvrFilename(fileName) || 0,
-                                hasDHAV: containerType === 'dhav',
+                                hasDHAV: cType === 'dhav',
                                 fallbackFps,
                                 forceUniformFps
                             };
                             const builder = createStreamingAnnexBBuilder(codecToUse, buildOpts);
                             let streamMeta = {};
-                            if (containerType === 'dhav') {
+                            if (cType === 'dhav') {
                                 streamMeta = await streamDHAVToBuilder(file, fileName, builder, dhavMode);
-                            } else if (containerType === 'mpegps') {
+                            } else if (cType === 'mpegps') {
                                 streamMeta = await streamMPEGPSToBuilder(file, builder);
-                            } else if (containerType === 'mpegts') {
+                            } else if (cType === 'mpegts') {
                                 streamMeta = await streamMPEGTSToBuilder(file, builder);
-                            } else if (containerType === 'avi') {
+                            } else if (cType === 'avi') {
                                 streamMeta = await streamAVIToBuilder(file, builder);
                             } else {
                                 streamMeta = await streamRawAnnexBToBuilder(file, builder);
@@ -7628,9 +7699,17 @@
                         };
 
                         let result = await runStreamingPass(detectedCodec);
-                        if (!result && totalSize <= 250 * 1024 * 1024) {
+                        if (!result) {
                             const altCodec = detectedCodec === 'hevc' ? 'h264' : 'hevc';
                             result = await runStreamingPass(altCodec);
+                        }
+                        if (!result && containerType === 'dhav') {
+                            // Último recurso para variantes DHAV no estándar: escanear NALs Annex-B en crudo
+                            result = await runStreamingPass(detectedCodec, 'raw');
+                            if (!result) {
+                                const altCodec = detectedCodec === 'hevc' ? 'h264' : 'hevc';
+                                result = await runStreamingPass(altCodec, 'raw');
+                            }
                         }
 
                         if (result && result.blob) {
@@ -7828,13 +7907,40 @@
         }
 
         function addFilesToVideoPlaylist(fileList) {
+            const nonVideoExts = new Set([
+                'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'ico', 'tif', 'tiff',
+                'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'pdf',
+                'txt', 'rtf', 'csv', 'json', 'xml', 'html', 'htm', 'md', 'log', 'ini', 'cfg',
+                'zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'iso',
+                'exe', 'dll', 'msi', 'bat', 'cmd', 'ps1', 'sh', 'lnk', 'db', 'sqlite',
+                'mp3', 'wav', 'ogg', 'opus', 'flac', 'aac', 'm4a', 'wma'
+            ]);
+            const rejectedNonVideo = [];
             const incomingFiles = Array.from(fileList).filter((file) => {
                 const ext = (file.name.split('.').pop() || '').toLowerCase();
-                if (file.type && file.type.startsWith('image/')) return false;
-                if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext)) return false;
+                const mime = (file.type || '').toLowerCase();
+                const isRejectedMime = mime.startsWith('image/')
+                    || mime.startsWith('text/')
+                    || mime.startsWith('audio/')
+                    || mime.includes('wordprocessingml')
+                    || mime.includes('spreadsheetml')
+                    || mime.includes('presentationml')
+                    || mime === 'application/pdf'
+                    || mime === 'application/msword'
+                    || mime === 'application/zip';
+                if (isRejectedMime || nonVideoExts.has(ext)) {
+                    rejectedNonVideo.push(file.name);
+                    return false;
+                }
                 return true;
             });
-            if (incomingFiles.length === 0) return;
+            if (incomingFiles.length === 0) {
+                if (rejectedNonVideo.length > 0) {
+                    const preview = rejectedNonVideo.slice(0, 2).join(', ') + (rejectedNonVideo.length > 2 ? ` (+${rejectedNonVideo.length - 2})` : '');
+                    showToast(`Se omitieron ${rejectedNonVideo.length} archivo(s) que no son de video: ${preview}`, 'warning');
+                }
+                return;
+            }
 
             let firstAddedItem = null;
             let addedCount = 0;
@@ -7877,6 +7983,11 @@
                 } else if (duplicateNames.length === 0) {
                     showToast(`${addedCount} video(s) agregado(s) a la lista. Haz doble clic en cualquiera para reproducirlo.`, 'info');
                 }
+            }
+
+            if (rejectedNonVideo.length > 0) {
+                const preview = rejectedNonVideo.slice(0, 2).join(', ') + (rejectedNonVideo.length > 2 ? ` (+${rejectedNonVideo.length - 2})` : '');
+                showToast(`Se omitieron ${rejectedNonVideo.length} archivo(s) que no son de video: ${preview}`, 'warning');
             }
 
             if (duplicateNames.length > 0) {
@@ -7965,11 +8076,19 @@
             });
         }
 
+        function clearSwBlackCheckTimer() {
+            if (state.swBlackCheckTimer) {
+                clearTimeout(state.swBlackCheckTimer);
+                state.swBlackCheckTimer = null;
+            }
+        }
+
         function clearAllAttachedVideos(notify = true) {
             state.loadSessionId++;
             state.pendingJumpTime = null;
             state.pendingAutoPlay = false;
             state.userWantsPlay = false;
+            clearSwBlackCheckTimer();
             cancelActiveHashWorker();
             cancelActiveRemuxWorker();
             setRemuxOverlay(false);
@@ -7987,6 +8106,9 @@
             state.rawFile = null;
             state.remuxAttempted = false;
             state.swFallbackAttempted = false;
+            state.swAutoChecked = false;
+            state.swBlackNudgeAttempted = false;
+            state.swBlackNudgeAtMs = 0;
             state.isRemuxedStream = false;
             state.loadedFromRemuxCache = false;
             state.remuxedBlob = null;
@@ -8069,6 +8191,7 @@
             state.pendingJumpTime = (typeof jumpToSec === 'number' && isFinite(jumpToSec)) ? jumpToSec : null;
             state.pendingAutoPlay = false;
             state.userWantsPlay = false;
+            clearSwBlackCheckTimer();
             cancelActiveHashWorker();
             cancelActiveRemuxWorker();
             setRemuxOverlay(false);
@@ -8089,6 +8212,8 @@
             state.remuxedStreamInfo = null;
             state.detectedStreamFps = null;
             state.swAutoChecked = false;
+            state.swBlackNudgeAttempted = false;
+            state.swBlackNudgeAtMs = 0;
             state.annotations = [];
             state.currentRect = null;
             drawAnnotationsOverlay();
@@ -8321,17 +8446,83 @@
                 state.pendingAutoPlay = false;
                 togglePlayPause();
             }
-            requestAnimationFrame(runAutoSoftwareDecoderCheck);
+            requestAnimationFrame(() => runAutoSoftwareDecoderCheck(false));
+            // Watchdog: si el navegador se queda atascado en HAVE_METADATA sin pintar ningún fotograma tras 1.5s, recuperar en Modo Software
+            clearSwBlackCheckTimer();
+            state.swBlackCheckTimer = setTimeout(async () => {
+                state.swBlackCheckTimer = null;
+                if (sessionId !== state.loadSessionId || !state.videoLoaded || state.softwareDecodeActive || state.swAutoChecked) return;
+                if (els.video.readyState < 2) {
+                    state.swAutoChecked = true;
+                    const switched = await activateSoftwareDecoderMode(true);
+                    if (sessionId === state.loadSessionId && switched) {
+                        showToast('Video CCTV recuperado automáticamente en Modo Software', 'success');
+                    }
+                } else {
+                    runAutoSoftwareDecoderCheck(true);
+                }
+            }, 1500);
         });
 
-        // Auto-detect D3D11VA hardware-decoder green/black crop glitch once a real frame is painted and switch to Software WebCodecs
-        async function runAutoSoftwareDecoderCheck() {
+        // Auto-detect D3D11VA hardware-decoder all-black / green / crop glitch once a real frame is painted and switch to Software WebCodecs
+        async function runAutoSoftwareDecoderCheck(fromTimer = false) {
             if (!state.videoLoaded || state.softwareDecodeActive || state.swAutoChecked) return;
+            const sessionId = state.loadSessionId;
             const health = inspectHardwareFrameHealth();
             if (health === 'unready') return;
-            state.swAutoChecked = true;
-            if (health === 'glitch') {
+
+            if (health === 'ok') {
+                clearSwBlackCheckTimer();
+                state.swAutoChecked = true;
+                return;
+            }
+
+            if (health === 'all-black') {
+                if (els.video.readyState < 2) return;
+                const nowMs = performance.now();
+
+                // 1er paso: pequeño avance temporal para forzar al decodificador nativo a pintar el primer fotograma decodificable
+                if (!state.swBlackNudgeAttempted) {
+                    state.swBlackNudgeAttempted = true;
+                    state.swBlackNudgeAtMs = nowMs;
+                    if (els.video.paused && state.duration > 0.12) {
+                        try {
+                            const nudgeSec = Math.min(0.12, Math.max(0.04, state.duration * 0.05));
+                            if (Math.abs((els.video.currentTime || 0) - nudgeSec) > 0.005) {
+                                els.video.currentTime = nudgeSec;
+                            }
+                        } catch (_) {}
+                    }
+                    clearSwBlackCheckTimer();
+                    state.swBlackCheckTimer = setTimeout(() => {
+                        state.swBlackCheckTimer = null;
+                        if (sessionId === state.loadSessionId && !state.swAutoChecked && state.videoLoaded && !state.softwareDecodeActive) {
+                            runAutoSoftwareDecoderCheck(true);
+                        }
+                    }, 400);
+                    return;
+                }
+
+                // Esperar a que se asiente el reintento antes de conmutar (evita disparos inmediatos de loadeddata/canplay)
+                if (!fromTimer && (nowMs - state.swBlackNudgeAtMs) < 350) {
+                    return;
+                }
+
+                clearSwBlackCheckTimer();
+                state.swAutoChecked = true;
                 const switched = await activateSoftwareDecoderMode(true);
+                if (sessionId !== state.loadSessionId) return;
+                if (switched) {
+                    showToast('Video en negro recuperado automáticamente en Modo Software', 'success');
+                }
+                return;
+            }
+
+            if (health === 'glitch') {
+                clearSwBlackCheckTimer();
+                state.swAutoChecked = true;
+                const switched = await activateSoftwareDecoderMode(true);
+                if (sessionId !== state.loadSessionId) return;
                 if (switched) {
                     showToast('Corrección automática aplicada: video CCTV decodificado en Modo Software', 'success');
                 }
@@ -8341,7 +8532,7 @@
         ['loadeddata', 'canplay', 'canplaythrough', 'seeked', 'timeupdate'].forEach((evtName) => {
             els.video.addEventListener(evtName, () => {
                 if (!state.swAutoChecked && state.videoLoaded && !state.softwareDecodeActive) {
-                    requestAnimationFrame(runAutoSoftwareDecoderCheck);
+                    requestAnimationFrame(() => runAutoSoftwareDecoderCheck(false));
                 }
             });
         });
@@ -8371,6 +8562,10 @@
                         if (state.softwareDecodeActive) {
                             destroySoftwareDecoder(true);
                         }
+                        clearSwBlackCheckTimer();
+                        state.swAutoChecked = false;
+                        state.swBlackNudgeAttempted = false;
+                        state.swBlackNudgeAtMs = 0;
                         els.video.src = state.videoUrl;
                         els.video.load();
                         showToast(`Velocidad base del video recalibrada a ${newFps} FPS`, 'info');
