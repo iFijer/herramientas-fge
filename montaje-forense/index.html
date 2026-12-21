@@ -579,51 +579,165 @@
             margin: 0 0.15rem;
         }
 
+        .btn-mini.is-crop-active {
+            background: rgba(245, 158, 11, 0.25);
+            border-color: #fbbf24;
+            color: #fef3c7;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.28);
+        }
+        .dim-input-mini {
+            width: 56px;
+            background: rgba(2, 6, 23, 0.78);
+            border: 1px solid rgba(71, 85, 105, 0.7);
+            border-radius: 0.42rem;
+            padding: 0.24rem 0.35rem;
+            color: #f8fafc;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+        }
+        .dim-input-mini:focus { border-color: #38bdf8; }
+
         .canvas-shell {
             padding: 1.15rem;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 0.55rem;
+            gap: 0.6rem;
             overflow-x: auto;
         }
-        .sheet-frame {
-            display: flex;
-            flex-direction: column;
-            align-items: stretch;
-            width: 100%;
-            max-width: 820px;
+        .sheet-grid {
+            display: grid;
+            grid-template-columns: 28px auto;
+            grid-template-rows: 26px auto;
+            width: fit-content;
+            max-width: 100%;
+            position: relative;
         }
-        .ruler-bar {
-            width: 100%;
+        .ruler-corner {
+            grid-column: 1;
+            grid-row: 1;
+            width: 28px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9.5px;
+            font-weight: 800;
+            color: #5eead4;
+            background: #060b16;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-right: none;
+            border-bottom: none;
+            border-radius: 0.45rem 0 0 0;
+            user-select: none;
+        }
+        .ruler-h {
+            grid-column: 2;
+            grid-row: 1;
             height: 26px;
             display: block;
-            border-radius: 0.45rem 0.45rem 0 0;
-            background: rgba(2, 6, 23, 0.88);
+            border-radius: 0 0.45rem 0 0;
+            background: rgba(2, 6, 23, 0.92);
             border: 1px solid rgba(56, 189, 248, 0.35);
             border-bottom: none;
         }
+        .ruler-v {
+            grid-column: 1;
+            grid-row: 2;
+            width: 28px;
+            display: block;
+            border-radius: 0 0 0 0.45rem;
+            background: rgba(2, 6, 23, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-right: none;
+        }
         .stage-canvas-wrap {
+            grid-column: 2;
+            grid-row: 2;
             position: relative;
-            width: 100%;
             background: #ffffff;
             border: 1px solid #cbd5e1;
-            border-radius: 0 0 0.45rem 0.45rem;
+            border-radius: 0 0 0.45rem 0;
             box-shadow: 0 24px 55px -12px rgba(0, 0, 0, 0.78);
-            overflow: hidden;
             line-height: 0;
         }
         #stageCanvas {
-            width: 100%;
-            height: auto;
             display: block;
             touch-action: none;
             user-select: none;
             cursor: default;
         }
+        /* Tiradores interactivos para ajustar ancho y alto del lienzo arrastrando */
+        .canvas-resize-handle {
+            position: absolute;
+            z-index: 15;
+            touch-action: none;
+            transition: background 0.16s ease, opacity 0.16s ease;
+        }
+        .canvas-resize-handle.resize-right {
+            top: 0;
+            right: -9px;
+            width: 14px;
+            height: 100%;
+            cursor: ew-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .canvas-resize-handle.resize-right::after {
+            content: '';
+            width: 4px;
+            height: 44px;
+            border-radius: 9999px;
+            background: rgba(56, 189, 248, 0.75);
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+        }
+        .canvas-resize-handle.resize-right:hover::after {
+            background: #2dd4bf;
+            height: 60px;
+        }
+        .canvas-resize-handle.resize-bottom {
+            left: 0;
+            bottom: -9px;
+            width: 100%;
+            height: 14px;
+            cursor: ns-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .canvas-resize-handle.resize-bottom::after {
+            content: '';
+            height: 4px;
+            width: 44px;
+            border-radius: 9999px;
+            background: rgba(56, 189, 248, 0.75);
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+        }
+        .canvas-resize-handle.resize-bottom:hover::after {
+            background: #2dd4bf;
+            width: 60px;
+        }
+        .canvas-resize-handle.resize-corner {
+            right: -10px;
+            bottom: -10px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0ea5e9;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            cursor: nwse-resize;
+        }
+        .canvas-resize-handle.resize-corner:hover {
+            background: #2dd4bf;
+            transform: scale(1.14);
+        }
         .stage-hint-bar {
             width: 100%;
-            max-width: 820px;
+            max-width: 920px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -631,6 +745,7 @@
             gap: 0.45rem;
             font-size: 11px;
             color: #94a3b8;
+            margin-top: 0.35rem;
         }
 
         /* Toast */
@@ -848,14 +963,8 @@
                     <input type="file" id="photoFileInput" accept="image/*" multiple class="hidden">
                 </div>
 
-                <div class="field-group">
-                    <label class="field-label" for="bgEngineSelect">
-                        <span>Eliminación automática de fondo</span>
-                    </label>
-                    <select id="bgEngineSelect" class="field-select">
-                        <option value="ai" selected>IA Precisión · RMBG-1.4 (Cualquier fondo)</option>
-                        <option value="offline">Rápido Offline (Hoja blanca / Mesa uniforme)</option>
-                    </select>
+                <div style="font-size:11px;color:#94a3b8;line-height:1.4;background:rgba(2,6,23,0.48);border:1px solid rgba(71,85,105,0.4);border-radius:0.55rem;padding:0.45rem 0.6rem;">
+                    ⚡ Las fotos se cargan <b>al instante tal cual</b>. Usa el botón <b style="color:#fbbf24;">Recortar</b> para cortar bordes o <b style="color:#5eead4;">Recortar IA</b> si deseas quitar el fondo.
                 </div>
 
                 <div id="aiProgressBox" class="ai-progress-box hidden">
@@ -870,9 +979,12 @@
                 </div>
 
                 <div id="photoListWrap" class="hidden">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.35rem;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.35rem;margin-bottom:0.35rem;">
                         <span style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:0.05em;">Dispositivos en lienzo</span>
-                        <button type="button" class="btn-mini is-danger" onclick="clearAllPhotos()">Vaciar todo</button>
+                        <div style="display:inline-flex;gap:0.28rem;">
+                            <button type="button" class="btn-mini" onclick="removeBgAllWithAI()" title="Quitar el fondo con IA a todas las fotos cargadas">IA a todas</button>
+                            <button type="button" class="btn-mini is-danger" onclick="clearAllPhotos()">Vaciar</button>
+                        </div>
                     </div>
                     <div id="photoList" class="photo-list"></div>
                 </div>
@@ -936,7 +1048,8 @@
                     <div class="field-group">
                         <label class="field-label" for="legendFontSelect">Tipografía</label>
                         <select id="legendFontSelect" class="field-select" onchange="updateLegendFromInputs()">
-                            <option value="clean" selected>Limpia (Sans Negrita)</option>
+                            <option value="aptos" selected>Aptos (Word)</option>
+                            <option value="clean">Arial / Sans Negrita</option>
                             <option value="marker">Tipo Plumón / Pericial</option>
                             <option value="mono">Monoespaciada</option>
                         </select>
@@ -950,10 +1063,10 @@
                 </div>
             </section>
 
-            <!-- 3. ACOMODO Y LIENZO 20 CM -->
+            <!-- 3. ACOMODO Y DIMENSIONES DEL LIENZO (ANCHO Y ALTO AJUSTABLES) -->
             <section class="glass-panel card-pad">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
-                    <h2 class="section-title">3. Lienzo (20 cm fijo)</h2>
+                    <h2 class="section-title">3. Tamaño del Lienzo</h2>
                     <span class="badge-pill badge-emerald">300 DPI</span>
                 </div>
 
@@ -964,23 +1077,34 @@
                     <button type="button" class="btn-mini" onclick="equalizeDeviceHeights()" title="Igualar el alto de todos los equipos (ej. frente y reverso)">Igualar alturas</button>
                 </div>
 
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
+                    <span style="font-size:11px;color:#94a3b8;font-weight:700;">Ancho (cm):</span>
+                    <div style="display:inline-flex;align-items:center;gap:0.28rem;">
+                        <button type="button" class="btn-mini" onclick="nudgeCanvasWidth(-1)" title="Reducir ancho 1 cm">−1</button>
+                        <input type="number" id="inputCanvasWidthCm" class="dim-input-mini font-mono" min="8" max="32" step="0.5" value="20.0" onchange="setCanvasWidthCm(this.value)">
+                        <button type="button" class="btn-mini" onclick="nudgeCanvasWidth(1)" title="Aumentar ancho 1 cm">+1</button>
+                        <button type="button" class="btn-mini" onclick="setCanvasWidthCm(20)" title="Restablecer a 20.0 cm estándar">20 cm</button>
+                    </div>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
+                    <span style="font-size:11px;color:#94a3b8;font-weight:700;">Alto (cm):</span>
+                    <div style="display:inline-flex;align-items:center;gap:0.28rem;">
+                        <button type="button" class="btn-mini" onclick="nudgeCanvasHeight(-1)" title="Reducir alto 1 cm">−1</button>
+                        <input type="number" id="inputCanvasHeightCm" class="dim-input-mini font-mono" min="6" max="60" step="0.5" value="12.0" onchange="setCanvasHeightCm(this.value)">
+                        <button type="button" class="btn-mini" onclick="nudgeCanvasHeight(1)" title="Aumentar alto 1 cm">+1</button>
+                        <button type="button" class="btn-mini" onclick="fitCanvasHeightToContent(true)" title="Ajustar alto exactamente al contenido">Ajustar</button>
+                    </div>
+                </div>
+
                 <label class="check-row">
                     <input type="checkbox" id="chkAutoHeight" checked onchange="onAutoHeightToggle()">
                     <span>Alto automático según el espacio de las fotos</span>
                 </label>
-
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.45rem;">
-                    <span style="font-size:11px;color:#94a3b8;">Alto actual: <strong id="sidebarHeightCm" class="font-mono" style="color:#f8fafc;">12.0 cm</strong></span>
-                    <div style="display:inline-flex;gap:0.3rem;">
-                        <button type="button" class="btn-mini" onclick="nudgeCanvasHeight(-1)" title="Reducir alto 1 cm">−1 cm</button>
-                        <button type="button" class="btn-mini" onclick="nudgeCanvasHeight(1)" title="Aumentar alto 1 cm">+1 cm</button>
-                        <button type="button" class="btn-mini" onclick="fitCanvasHeightToContent(true)" title="Ajustar alto exactamente al contenido">Ajustar</button>
-                    </div>
-                </div>
             </section>
         </aside>
 
-        <!-- COLUMNA DERECHA: LIENZO INTERACTIVO DE 20 CM DE ANCHO -->
+        <!-- COLUMNA DERECHA: LIENZO INTERACTIVO CON REGLAS HORIZONTAL Y VERTICAL -->
         <section class="stage-col">
             <!-- Barra superior de medidas y exportación -->
             <div class="glass-panel stage-topbar">
@@ -996,24 +1120,33 @@
                         </svg>
                         <span>Copiar para Word</span>
                     </button>
-                    <button type="button" id="btnExportPng" class="btn-primary" onclick="exportCompositionPng()" title="Descargar imagen PNG en 300 DPI con ancho exacto de 20 cm">
+                    <button type="button" id="btnExportPng" class="btn-primary" onclick="exportCompositionPng()" title="Descargar imagen PNG en 300 DPI con medidas exactas en cm">
                         <svg style="width:0.98rem;height:0.98rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="7 10 12 15 17 10"/>
                             <line x1="12" y1="15" x2="12" y2="3"/>
                         </svg>
-                        <span>Exportar Captura PNG (20 cm)</span>
+                        <span id="btnExportLabel">Exportar Captura PNG (20 cm)</span>
                     </button>
                 </div>
             </div>
 
             <!-- Barra contextual del elemento seleccionado -->
             <div id="selectedToolbar" class="selected-toolbar hidden">
-                <span id="selectedNameLabel" style="font-size:11.5px;font-weight:800;color:#5eead4;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Dispositivo</span>
+                <span id="selectedNameLabel" style="font-size:11.5px;font-weight:800;color:#5eead4;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Dispositivo</span>
+                <span class="toolbar-sep"></span>
+                <button type="button" id="btnCropMode" class="btn-mini" onclick="toggleCropMode()" title="Activar/desactivar recorte manual de bordes en esta imagen">
+                    <svg style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 2v14a2 2 0 0 0 2 2h14"/>
+                        <path d="M18 22V8a2 2 0 0 0-2-2H2"/>
+                    </svg>
+                    <span id="btnCropLabel">Recortar</span>
+                </button>
+                <button type="button" id="btnResetCrop" class="btn-mini hidden" onclick="resetSelectedCrop()" title="Restablecer el recorte manual a la imagen completa">Sin recorte</button>
                 <span class="toolbar-sep"></span>
                 <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:11px;color:#cbd5e1;">
                     <span>Tamaño:</span>
-                    <input type="range" id="selectedScaleSlider" min="15" max="180" step="1" value="100" style="width:92px;accent-color:#2dd4bf;" oninput="scaleSelectedItem(this.value)">
+                    <input type="range" id="selectedScaleSlider" min="15" max="180" step="1" value="100" style="width:86px;accent-color:#2dd4bf;" oninput="scaleSelectedItem(this.value)">
                     <span id="selectedScaleVal" class="font-mono" style="color:#7dd3fc;min-width:34px;">100%</span>
                 </label>
                 <span class="toolbar-sep"></span>
@@ -1021,28 +1154,33 @@
                 <button type="button" class="btn-mini" onclick="rotateSelected(90)" title="Girar 90° a la derecha">↻ 90°</button>
                 <button type="button" class="btn-mini" onclick="resetSelectedRotation()" title="Enderezar a 0°">0°</button>
                 <span class="toolbar-sep"></span>
-                <button type="button" id="btnToggleOriginal" class="btn-mini" onclick="toggleSelectedOriginal()" title="Alternar entre recorte sin fondo y foto original">Sin fondo</button>
-                <label id="tolWrap" style="display:inline-flex;align-items:center;gap:0.3rem;font-size:11px;color:#cbd5e1;" title="Ajusta la sensibilidad del recorte en el dispositivo seleccionado">
-                    <span>Recorte:</span>
-                    <input type="range" id="selectedTolSlider" min="12" max="95" step="1" value="44" style="width:76px;accent-color:#38bdf8;" oninput="updateSelectedCutoutSensitivity(this.value)">
+                <button type="button" class="btn-mini" style="border-color:rgba(45,212,191,0.55);color:#5eead4;" onclick="reprocessSelectedWithAI()" title="Eliminar el fondo automáticamente usando IA RMBG-1.4">Recortar IA</button>
+                <button type="button" id="btnToggleOriginal" class="btn-mini hidden" onclick="toggleSelectedOriginal()" title="Alternar entre recorte sin fondo y foto original">Ver original</button>
+                <label id="tolWrap" style="display:inline-flex;align-items:center;gap:0.3rem;font-size:11px;color:#cbd5e1;" title="Quitar fondo uniforme al instante ajustando la sensibilidad">
+                    <span>Fondo rápido:</span>
+                    <input type="range" id="selectedTolSlider" min="12" max="95" step="1" value="44" style="width:68px;accent-color:#38bdf8;" oninput="updateSelectedCutoutSensitivity(this.value)">
                 </label>
-                <button type="button" class="btn-mini" onclick="reprocessSelectedWithAI()" title="Volver a recortar esta foto usando IA RMBG-1.4">Recortar IA</button>
                 <span class="toolbar-sep"></span>
                 <button type="button" class="btn-mini" onclick="bringSelectedToFront()" title="Traer al frente">Al frente</button>
                 <button type="button" class="btn-mini" onclick="duplicateSelected()" title="Duplicar dispositivo">Duplicar</button>
                 <button type="button" class="btn-mini is-danger" onclick="deleteSelected()" title="Eliminar (Supr)">Eliminar</button>
             </div>
 
-            <!-- Lienzo blanco interactivo de 20 cm de ancho -->
+            <!-- Lienzo blanco interactivo con reglas horizontal y vertical -->
             <div class="glass-panel canvas-shell">
-                <div class="sheet-frame">
-                    <canvas id="rulerCanvas" class="ruler-bar" width="800" height="26"></canvas>
-                    <div class="stage-canvas-wrap">
+                <div id="sheetGrid" class="sheet-grid">
+                    <div class="ruler-corner font-mono" title="Medidas en centímetros">cm</div>
+                    <canvas id="rulerCanvas" class="ruler-h" width="800" height="26"></canvas>
+                    <canvas id="rulerVCanvas" class="ruler-v" width="28" height="480"></canvas>
+                    <div id="stageCanvasWrap" class="stage-canvas-wrap">
                         <canvas id="stageCanvas" width="800" height="480"></canvas>
+                        <div id="resizeRightHandle" class="canvas-resize-handle resize-right" title="Arrastra horizontalmente para cambiar el ancho del lienzo (cm)"></div>
+                        <div id="resizeBottomHandle" class="canvas-resize-handle resize-bottom" title="Arrastra verticalmente para cambiar el alto del lienzo (cm)"></div>
+                        <div id="resizeCornerHandle" class="canvas-resize-handle resize-corner" title="Arrastra para cambiar ancho y alto del lienzo (cm)"></div>
                     </div>
                 </div>
                 <div class="stage-hint-bar">
-                    <span>💡 Haz clic en cualquier equipo para moverlo libremente, usa las esquinas para cambiar su tamaño o el punto superior para rotarlo.</span>
+                    <span>💡 Haz clic en una foto para moverla, redimensionarla, girarla (<b style="color:#38bdf8;">↻</b>) o activa <b style="color:#fbbf24;">Recortar</b> para cortar bordes. Arrastra los bordes azules del lienzo para ajustar ancho/alto.</span>
                     <span>Flechas <b class="font-mono">← ↑ → ↓</b> ajustan posición · <b class="font-mono">Supr</b> elimina</span>
                 </div>
             </div>
@@ -1175,16 +1313,16 @@
         // 2. ESTADO DEL LIENZO DE 20 CM Y MODELO DE DATOS
         // =========================================================
         const TRANSFORMERS_CDN_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-        const CANVAS_WIDTH_CM = 20.0;
         const PX_PER_CM = 40; // Espacio lógico: 20.0 cm = 800 px
         const EXPORT_DPI = 300;
         const EXPORT_PX_PER_CM = EXPORT_DPI / 2.54; // ~118.1102 px/cm -> 20 cm = 2362 px
-        const STAGE_W = Math.round(CANVAS_WIDTH_CM * PX_PER_CM); // 800
 
         const state = {
-            items: [], // [{ id, name, origCanvas, cutoutCanvas, activeCanvas, thumbUrl, useOriginal, cutoutMode, tolerance, cx, cy, w, h, baseW, baseH, angleRad }]
+            items: [], // [{ id, name, origCanvas, cutoutCanvas, activeCanvas, thumbUrl, useOriginal, cutoutMode, tolerance, crop:{left,top,right,bottom}, cx, cy, w, h, baseW, baseH, angleRad }]
             selectedId: null,
             selectedLegend: false,
+            cropMode: false,
+            canvasWidthCm: 20.0,
             canvasHeightCm: 12.0,
             autoHeight: true,
             legend: {
@@ -1194,8 +1332,8 @@
                 sizePt: 32,
                 orient: 'v90', // 'v90' | 'v270' | 'h0'
                 position: 'right', // 'right' | 'left' | 'per_item' | 'free'
-                fontStyle: 'clean', // 'clean' | 'marker' | 'mono'
-                freeX: STAGE_W - 65,
+                fontStyle: 'aptos', // 'aptos' | 'clean' | 'marker' | 'mono'
+                freeX: 735,
                 freeY: 240
             },
             snapGuides: [] // [{ type: 'v'|'h', pos }]
@@ -1210,6 +1348,7 @@
         const stageCanvas = document.getElementById('stageCanvas');
         const stageCtx = stageCanvas.getContext('2d');
         const rulerCanvas = document.getElementById('rulerCanvas');
+        const rulerVCanvas = document.getElementById('rulerVCanvas');
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -1225,8 +1364,29 @@
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
+        function getStageWidthPx() {
+            return Math.max(Math.round(8 * PX_PER_CM), Math.round(state.canvasWidthCm * PX_PER_CM));
+        }
+
         function getStageHeightPx() {
-            return Math.max(Math.round(8 * PX_PER_CM), Math.round(state.canvasHeightCm * PX_PER_CM));
+            return Math.max(Math.round(6 * PX_PER_CM), Math.round(state.canvasHeightCm * PX_PER_CM));
+        }
+
+        function getItemCrop(item) {
+            if (!item.crop) item.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+            return item.crop;
+        }
+
+        function isItemCropped(item) {
+            if (!item || !item.crop) return false;
+            return item.crop.left > 0.004 || item.crop.top > 0.004 || item.crop.right < 0.996 || item.crop.bottom < 0.996;
+        }
+
+        function getItemVisibleAspect(item) {
+            const c = getItemCrop(item);
+            const sw = Math.max(0.05, c.right - c.left) * item.activeCanvas.width;
+            const sh = Math.max(0.05, c.bottom - c.top) * item.activeCanvas.height;
+            return sw / Math.max(1, sh);
         }
 
         function setAiProgressUI(visible, label = '', pct = 0, sub = '') {
@@ -1672,22 +1832,17 @@
         }
 
         async function handlePhotoFiles(fileList) {
-            const files = Array.from(fileList || []).filter(f => f && /^image\//i.test(f.type || '') || /\.(png|jpe?g|webp|bmp|gif|heic)$/i.test(f.name || ''));
+            const files = Array.from(fileList || []).filter(f => f && (/^image\//i.test(f.type || '') || /\.(png|jpe?g|webp|bmp|gif|heic)$/i.test(f.name || '')));
             if (!files.length) {
                 showToast('Selecciona uno o más archivos de imagen (JPG, PNG, WEBP).');
                 return;
             }
 
-            const engine = document.getElementById('bgEngineSelect').value || 'ai';
             const prevCount = state.items.length;
-            activeProcessingCount += files.length;
-
-            let processed = 0;
-            let fellBackToOffline = false;
+            const stageW = getStageWidthPx();
+            let added = 0;
 
             for (const file of files) {
-                processed++;
-                setAiProgressUI(true, `Procesando foto ${processed} de ${files.length}...`, Math.round(((processed - 0.5) / files.length) * 100), file.name);
                 let origCanvas;
                 try {
                     origCanvas = await loadImageFileToCanvas(file);
@@ -1696,70 +1851,48 @@
                     continue;
                 }
 
-                let cutoutCanvas = null;
-                let cutoutMode = engine;
-                const defaultTol = 44;
-
-                if (engine === 'ai' && !aiBackendFailed) {
-                    try {
-                        const res = await runAiBackgroundRemoval(origCanvas, `${processed}/${files.length}`);
-                        cutoutCanvas = buildTrimmedCutoutCanvas(res.sourceCanvas, res.alpha, res.width, res.height);
-                        cutoutMode = 'ai';
-                    } catch (err) {
-                        // Fallback automático 100% offline si no hay red/caché
-                        aiBackendFailed = true;
-                        fellBackToOffline = true;
-                        const off = removeBackgroundOfflineSmart(origCanvas, defaultTol);
-                        cutoutCanvas = buildTrimmedCutoutCanvas(off.sourceCanvas, off.alpha, off.width, off.height);
-                        cutoutMode = 'offline';
-                    }
-                } else {
-                    const off = removeBackgroundOfflineSmart(origCanvas, defaultTol);
-                    cutoutCanvas = buildTrimmedCutoutCanvas(off.sourceCanvas, off.alpha, off.width, off.height);
-                    cutoutMode = 'offline';
+                const aspect = origCanvas.width / Math.max(1, origCanvas.height);
+                const baseH = Math.round(9.2 * PX_PER_CM);
+                let initW = Math.round(baseH * aspect);
+                let initH = baseH;
+                const maxInitW = Math.round(Math.min(8.5 * PX_PER_CM, stageW * 0.45));
+                if (initW > maxInitW) {
+                    initW = maxInitW;
+                    initH = Math.round(initW / aspect);
                 }
 
-                const aspect = cutoutCanvas.width / Math.max(1, cutoutCanvas.height);
-                // Tamaño inicial natural (~8.5 cm de alto o ancho proporcional)
-                const baseH = Math.round(9.2 * PX_PER_CM);
-                const baseW = Math.round(baseH * aspect);
                 const item = {
                     id: `dev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                     name: file.name || `Foto ${state.items.length + 1}`,
                     origCanvas,
-                    cutoutCanvas,
-                    activeCanvas: cutoutCanvas,
-                    thumbUrl: makeThumbDataUrl(cutoutCanvas),
-                    useOriginal: false,
-                    cutoutMode,
-                    tolerance: defaultTol,
-                    cx: STAGE_W * 0.42,
+                    cutoutCanvas: null,
+                    activeCanvas: origCanvas,
+                    thumbUrl: makeThumbDataUrl(origCanvas),
+                    useOriginal: true,
+                    cutoutMode: 'original',
+                    tolerance: 44,
+                    crop: { left: 0, top: 0, right: 1, bottom: 1 },
+                    cx: stageW * 0.42,
                     cy: 220,
-                    w: Math.min(Math.round(8.2 * PX_PER_CM), baseW),
-                    h: baseH,
-                    baseW: Math.min(Math.round(8.2 * PX_PER_CM), baseW),
-                    baseH: baseH,
+                    w: initW,
+                    h: initH,
+                    baseW: initW,
+                    baseH: initH,
                     angleRad: 0
                 };
-                // Ajustar proporción exacta
-                if (item.w / item.h !== aspect) {
-                    item.h = Math.round(item.w / aspect);
-                    item.baseH = item.h;
-                }
                 state.items.push(item);
                 state.selectedId = item.id;
                 state.selectedLegend = false;
+                state.cropMode = false;
+                added++;
             }
 
-            activeProcessingCount = Math.max(0, activeProcessingCount - files.length);
-            if (activeProcessingCount === 0) setAiProgressUI(false);
+            if (!added) return;
 
-            // Auto-acomodar ordenadamente cuando se agregan fotos
             const preferredCols = state.items.length <= 2 ? 2 : (state.items.length <= 4 ? 2 : 3);
-            if (prevCount === 0 || files.length >= 2) {
+            if (prevCount === 0 || added >= 2) {
                 autoArrangePhotos(preferredCols, false);
             } else {
-                // Si se agregó 1 foto adicional sobre un acomodo existente, colocarla en el espacio inferior disponible
                 const last = state.items[state.items.length - 1];
                 const area = getAvailableDeviceArea();
                 let maxBottom = area.top;
@@ -1775,12 +1908,43 @@
             renderPhotoList();
             syncSelectedToolbar();
             renderStage();
+            showToast(`${added} foto${added === 1 ? '' : 's'} cargada${added === 1 ? '' : 's'} al instante. Usa "Recortar" o "Recortar IA" cuando lo necesites.`);
+        }
 
-            if (fellBackToOffline) {
-                showToast(`Se cargaron ${files.length} foto(s) con recorte rápido offline (sin conexión al modelo IA). Puedes ajustar "Recorte" en cada foto.`);
-            } else {
-                showToast(`${files.length} foto${files.length === 1 ? '' : 's'} recortada${files.length === 1 ? '' : 's'} automáticamente y lista${files.length === 1 ? '' : 's'} en el lienzo.`);
+        async function removeBgAllWithAI() {
+            if (!state.items.length) return;
+            aiBackendFailed = false;
+            let done = 0;
+            let fallbackUsed = false;
+            for (const item of state.items) {
+                done++;
+                setAiProgressUI(true, `Quitando fondo IA (${done}/${state.items.length})...`, Math.round(((done - 0.5) / state.items.length) * 100), item.name);
+                try {
+                    if (aiBackendFailed) throw new Error('offline');
+                    const res = await runAiBackgroundRemoval(item.origCanvas, `${done}/${state.items.length}`);
+                    item.cutoutCanvas = buildTrimmedCutoutCanvas(res.sourceCanvas, res.alpha, res.width, res.height);
+                    item.cutoutMode = 'ai';
+                } catch (_) {
+                    aiBackendFailed = true;
+                    fallbackUsed = true;
+                    const off = removeBackgroundOfflineSmart(item.origCanvas, item.tolerance || 44);
+                    item.cutoutCanvas = buildTrimmedCutoutCanvas(off.sourceCanvas, off.alpha, off.width, off.height);
+                    item.cutoutMode = 'offline';
+                }
+                item.useOriginal = false;
+                item.activeCanvas = item.cutoutCanvas;
+                item.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+                const aspect = getItemVisibleAspect(item);
+                item.w = Math.round(item.h * aspect);
+                item.baseW = item.w;
+                item.baseH = item.h;
+                item.thumbUrl = makeThumbDataUrl(item.activeCanvas);
             }
+            setAiProgressUI(false);
+            renderPhotoList();
+            syncSelectedToolbar();
+            renderStage();
+            showToast(fallbackUsed ? 'Fondo eliminado con modo rápido offline.' : 'Fondo eliminado con IA RMBG-1.4 en todas las fotos.');
         }
 
         // Calcula el área útil para dispositivos dejando margen limpio para la leyenda vertical (si está fija a derecha/izquierda)
@@ -1794,14 +1958,15 @@
         }
 
         function getAvailableDeviceArea() {
-            const pad = Math.round(0.85 * PX_PER_CM); // 0.85 cm de margen perimetral
+            const stageW = getStageWidthPx();
+            const pad = Math.round(1.0 * PX_PER_CM);
             const res = getLegendStripReservePx();
             const left = pad + res.left;
-            const right = STAGE_W - pad - res.right;
+            const right = stageW - pad - res.right;
             return {
                 left,
                 top: pad,
-                width: Math.max(200, right - left)
+                width: Math.max(160, right - left)
             };
         }
 
@@ -1813,7 +1978,7 @@
             const perItemLegendExtra = (state.legend.position === 'per_item' && hasLegendText()) ? (measureLegendBlock(0.78).boxW + 14) : 0;
             const gapX = Math.round(0.65 * PX_PER_CM) + perItemLegendExtra;
             const gapY = Math.round(0.75 * PX_PER_CM);
-            const cellW = Math.max(90, (area.width - gapX * (actualCols - 1) - (perItemLegendExtra > 0 ? perItemLegendExtra : 0)) / actualCols);
+            const cellW = Math.max(80, (area.width - gapX * (actualCols - 1) - (perItemLegendExtra > 0 ? perItemLegendExtra : 0)) / actualCols);
             const targetRowH = actualCols === 1 ? Math.round(11.5 * PX_PER_CM) : (actualCols === 2 ? Math.round(10.2 * PX_PER_CM) : Math.round(7.6 * PX_PER_CM));
 
             const rows = [];
@@ -1825,7 +1990,7 @@
             rows.forEach((rowItems) => {
                 let rowMaxH = 0;
                 const placed = rowItems.map((item) => {
-                    const aspect = item.activeCanvas.width / Math.max(1, item.activeCanvas.height);
+                    const aspect = getItemVisibleAspect(item);
                     let h = targetRowH;
                     let w = h * aspect;
                     if (w > cellW) {
@@ -1865,7 +2030,7 @@
             const ref = state.items.find(i => i.id === state.selectedId) || state.items[0];
             const targetH = ref.h;
             state.items.forEach((item) => {
-                const aspect = item.activeCanvas.width / Math.max(1, item.activeCanvas.height);
+                const aspect = getItemVisibleAspect(item);
                 item.h = Math.round(targetH);
                 item.w = Math.round(targetH * aspect);
             });
@@ -1891,7 +2056,7 @@
         }
 
         function fitCanvasHeightToContent(announce = false) {
-            const padBottom = Math.round(0.8 * PX_PER_CM);
+            const padBottom = Math.round(0.85 * PX_PER_CM);
             let maxBottom = Math.round(8.5 * PX_PER_CM);
 
             state.items.forEach((item) => {
@@ -1899,7 +2064,6 @@
                 if (b.bottom + padBottom > maxBottom) maxBottom = b.bottom + padBottom;
             });
 
-            // También asegurar que quepa el alto de la leyenda vertical completa
             if (hasLegendText() && (state.legend.position === 'right' || state.legend.position === 'left')) {
                 const lm = measureLegendBlock(1);
                 const needed = lm.boxH + padBottom * 2;
@@ -1910,7 +2074,7 @@
                 if (bottom > maxBottom) maxBottom = bottom;
             }
 
-            const cm = Math.max(8.0, Math.min(60.0, Math.ceil((maxBottom / PX_PER_CM) * 10) / 10));
+            const cm = Math.max(6.0, Math.min(60.0, Math.ceil((maxBottom / PX_PER_CM) * 10) / 10));
             state.canvasHeightCm = cm;
             updateCanvasDimensionsUI();
             renderStage();
@@ -1922,21 +2086,45 @@
             if (state.autoHeight) fitCanvasHeightToContent(false);
         }
 
-        function nudgeCanvasHeight(deltaCm) {
-            document.getElementById('chkAutoHeight').checked = false;
-            state.autoHeight = false;
-            state.canvasHeightCm = Math.max(6.0, Math.min(60.0, Math.round((state.canvasHeightCm + deltaCm) * 10) / 10));
+        function setCanvasWidthCm(val) {
+            const num = parseFloat(val);
+            if (!isFinite(num)) return;
+            state.canvasWidthCm = Math.max(8.0, Math.min(32.0, Math.round(num * 10) / 10));
             updateCanvasDimensionsUI();
             renderStage();
         }
 
+        function nudgeCanvasWidth(deltaCm) {
+            setCanvasWidthCm(state.canvasWidthCm + deltaCm);
+        }
+
+        function setCanvasHeightCm(val) {
+            const num = parseFloat(val);
+            if (!isFinite(num)) return;
+            document.getElementById('chkAutoHeight').checked = false;
+            state.autoHeight = false;
+            state.canvasHeightCm = Math.max(6.0, Math.min(60.0, Math.round(num * 10) / 10));
+            updateCanvasDimensionsUI();
+            renderStage();
+        }
+
+        function nudgeCanvasHeight(deltaCm) {
+            setCanvasHeightCm(state.canvasHeightCm + deltaCm);
+        }
+
         function updateCanvasDimensionsUI() {
+            const wCm = state.canvasWidthCm;
             const hCm = state.canvasHeightCm;
-            const expW = Math.round(CANVAS_WIDTH_CM * EXPORT_PX_PER_CM);
+            const expW = Math.round(wCm * EXPORT_PX_PER_CM);
             const expH = Math.round(hCm * EXPORT_PX_PER_CM);
-            document.getElementById('canvasDimBadge').textContent = `${CANVAS_WIDTH_CM.toFixed(1)} cm × ${hCm.toFixed(1)} cm`;
+            document.getElementById('canvasDimBadge').textContent = `${wCm.toFixed(1)} cm × ${hCm.toFixed(1)} cm`;
             document.getElementById('exportResBadge').textContent = `${expW} × ${expH} px · ${EXPORT_DPI} DPI`;
-            document.getElementById('sidebarHeightCm').textContent = `${hCm.toFixed(1)} cm`;
+            const wInp = document.getElementById('inputCanvasWidthCm');
+            const hInp = document.getElementById('inputCanvasHeightCm');
+            if (wInp && document.activeElement !== wInp) wInp.value = wCm.toFixed(1);
+            if (hInp && document.activeElement !== hInp) hInp.value = hCm.toFixed(1);
+            const expLbl = document.getElementById('btnExportLabel');
+            if (expLbl) expLbl.textContent = `Exportar Captura PNG (${wCm.toFixed(wCm % 1 === 0 ? 0 : 1)} cm)`;
         }
 
         // =========================================================
@@ -1958,6 +2146,9 @@
         }
 
         function getLegendFontFamily() {
+            if (state.legend.fontStyle === 'aptos') {
+                return "'Aptos', 'Aptos Display', 'Calibri', 'Segoe UI', system-ui, sans-serif";
+            }
             if (state.legend.fontStyle === 'marker') {
                 return "'Comic Sans MS', 'Segoe Print', 'Bradley Hand', cursive, sans-serif";
             }
@@ -1967,7 +2158,6 @@
             return "'Arial', 'Helvetica Neue', system-ui, sans-serif";
         }
 
-        // Mide el bloque de texto en coordenadas lógicas del lienzo (multiplicado por scaleFactor)
         function measureLegendBlock(scaleFactor = 1) {
             const lines = getLegendLines();
             if (!lines.length) return { boxW: 0, boxH: 0, lineMetrics: [], textW: 0, textH: 0 };
@@ -2024,10 +2214,11 @@
         }
 
         function getFixedLegendCenter(stageH) {
+            const stageW = getStageWidthPx();
             const m = measureLegendBlock(1);
             const margin = Math.round(0.55 * PX_PER_CM);
             if (state.legend.position === 'right') {
-                return { cx: STAGE_W - margin - m.boxW / 2, cy: stageH / 2, m };
+                return { cx: stageW - margin - m.boxW / 2, cy: stageH / 2, m };
             }
             if (state.legend.position === 'left') {
                 return { cx: margin + m.boxW / 2, cy: stageH / 2, m };
@@ -2066,60 +2257,134 @@
             const prev = state.legend.position;
             state.legend.position = pos;
             if (pos === 'free' && prev !== 'free') {
+                const stageW = getStageWidthPx();
                 const stageH = getStageHeightPx();
                 const m = measureLegendBlock(1);
-                state.legend.freeX = STAGE_W - Math.round(0.6 * PX_PER_CM) - m.boxW / 2;
+                state.legend.freeX = stageW - Math.round(0.6 * PX_PER_CM) - m.boxW / 2;
                 state.legend.freeY = stageH / 2;
             }
             if (state.items.length > 0 && (pos === 'per_item' || prev === 'per_item' || pos === 'left' || pos === 'right')) {
-                // Ajustar alto automáticamente sin destruir el acomodo manual salvo en cambio a/desde per_item
                 if (state.autoHeight) fitCanvasHeightToContent(false);
             }
             renderStage();
         }
 
         // =========================================================
-        // 6. RENDERIZADO DE REGLA (20 CM) Y LIENZO INTERACTIVO + EXPORTACIÓN 300 DPI
+        // 6. RENDERIZADO DE REGLAS (HORIZONTAL + VERTICAL) Y LIENZO INTERACTIVO + EXPORTACIÓN 300 DPI
         // =========================================================
-        function drawRuler() {
+        function drawRulers() {
             const dpr = Math.min(2, window.devicePixelRatio || 1);
-            const cssW = STAGE_W;
-            const cssH = 26;
-            rulerCanvas.width = cssW * dpr;
-            rulerCanvas.height = cssH * dpr;
-            const ctx = rulerCanvas.getContext('2d');
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, cssW, cssH);
+            const stageW = getStageWidthPx();
+            const stageH = getStageHeightPx();
 
-            ctx.fillStyle = '#091020';
-            ctx.fillRect(0, 0, cssW, cssH);
+            // Regla Horizontal (arriba)
+            const hCssH = 26;
+            rulerCanvas.style.width = `${stageW}px`;
+            rulerCanvas.style.height = `${hCssH}px`;
+            rulerCanvas.width = Math.round(stageW * dpr);
+            rulerCanvas.height = Math.round(hCssH * dpr);
+            const hCtx = rulerCanvas.getContext('2d');
+            hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            hCtx.fillStyle = '#091020';
+            hCtx.fillRect(0, 0, stageW, hCssH);
+            hCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            hCtx.fillStyle = '#94a3b8';
+            hCtx.font = '700 10px ui-monospace, Consolas, monospace';
+            hCtx.textAlign = 'center';
+            hCtx.textBaseline = 'top';
 
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '700 10px ui-monospace, Consolas, monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-
-            for (let mm = 0; mm <= 200; mm += 5) {
+            const maxMmX = Math.round(state.canvasWidthCm * 10);
+            for (let mm = 0; mm <= maxMmX; mm += 5) {
                 const x = (mm / 10) * PX_PER_CM;
                 const isCm = mm % 10 === 0;
                 const tickH = isCm ? 11 : 6;
-                ctx.beginPath();
-                ctx.moveTo(x + 0.5, cssH);
-                ctx.lineTo(x + 0.5, cssH - tickH);
-                ctx.stroke();
-                if (isCm && (mm % 20 === 0 || mm === 200)) {
-                    const label = mm === 0 ? '0' : (mm === 200 ? '20 cm' : String(mm / 10));
-                    const lx = mm === 0 ? 10 : (mm === 200 ? cssW - 22 : x);
-                    ctx.fillText(label, lx, 3);
+                hCtx.beginPath();
+                hCtx.moveTo(x + 0.5, hCssH);
+                hCtx.lineTo(x + 0.5, hCssH - tickH);
+                hCtx.stroke();
+                if (isCm && (mm % 20 === 0 || mm === maxMmX)) {
+                    const cmNum = mm / 10;
+                    const label = mm === 0 ? '0' : (mm === maxMmX ? `${cmNum}` : String(cmNum));
+                    const lx = mm === 0 ? 8 : (mm === maxMmX ? stageW - 10 : x);
+                    hCtx.fillText(label, lx, 3);
+                }
+            }
+
+            // Regla Vertical (izquierda)
+            const vCssW = 28;
+            rulerVCanvas.style.width = `${vCssW}px`;
+            rulerVCanvas.style.height = `${stageH}px`;
+            rulerVCanvas.width = Math.round(vCssW * dpr);
+            rulerVCanvas.height = Math.round(stageH * dpr);
+            const vCtx = rulerVCanvas.getContext('2d');
+            vCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            vCtx.fillStyle = '#091020';
+            vCtx.fillRect(0, 0, vCssW, stageH);
+            vCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            vCtx.fillStyle = '#94a3b8';
+            vCtx.font = '700 9.5px ui-monospace, Consolas, monospace';
+            vCtx.textAlign = 'right';
+            vCtx.textBaseline = 'middle';
+
+            const maxMmY = Math.round(state.canvasHeightCm * 10);
+            for (let mm = 0; mm <= maxMmY; mm += 5) {
+                const y = (mm / 10) * PX_PER_CM;
+                const isCm = mm % 10 === 0;
+                const tickW = isCm ? 9 : 5;
+                vCtx.beginPath();
+                vCtx.moveTo(vCssW, y + 0.5);
+                vCtx.lineTo(vCssW - tickW, y + 0.5);
+                vCtx.stroke();
+                if (isCm && (mm % 20 === 0 || mm === maxMmY)) {
+                    const cmNum = mm / 10;
+                    const ly = mm === 0 ? 8 : (mm === maxMmY ? stageH - 8 : y);
+                    vCtx.fillText(String(cmNum), vCssW - 11, ly);
                 }
             }
         }
 
-        function drawCompositionOnto(ctx, scaleFactor, stageH, includeChrome) {
+        function drawRotateIconHandle(ctx, x, y, radius = 12) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.shadowColor = 'rgba(2, 6, 23, 0.35)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 2;
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowColor = 'transparent';
+
+            // Flecha circular de giro (↻) muy clara
+            const ar = radius * 0.52;
+            ctx.strokeStyle = '#0284c7';
+            ctx.fillStyle = '#0284c7';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 0, ar, -Math.PI * 0.72, Math.PI * 0.82, false);
+            ctx.stroke();
+
+            // Punta de flecha en el extremo del arco
+            const endAng = -Math.PI * 0.72;
+            const tipX = Math.cos(endAng) * ar;
+            const tipY = Math.sin(endAng) * ar;
+            ctx.beginPath();
+            ctx.moveTo(tipX - 3.6, tipY - 1.2);
+            ctx.lineTo(tipX + 2.8, tipY - 3.2);
+            ctx.lineTo(tipX + 1.8, tipY + 3.4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawCompositionOnto(ctx, scaleFactor, stageW, stageH, includeChrome) {
             ctx.save();
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, STAGE_W * scaleFactor, stageH * scaleFactor);
+            ctx.fillRect(0, 0, stageW * scaleFactor, stageH * scaleFactor);
 
             const useShadow = document.getElementById('chkDeviceShadow').checked;
 
@@ -2130,41 +2395,62 @@
                 ctx.strokeStyle = '#e2e8f0';
                 ctx.setLineDash([8, 6]);
                 ctx.lineWidth = 2;
-                ctx.strokeRect(28, 28, STAGE_W - 56, stageH - 56);
+                ctx.strokeRect(26, 26, stageW - 52, stageH - 52);
                 ctx.setLineDash([]);
                 ctx.fillStyle = '#64748b';
                 ctx.font = '700 18px system-ui, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('Lienzo Forense de 20.0 cm de ancho', STAGE_W / 2, stageH / 2 - 18);
+                ctx.fillText(`Lienzo Forense (${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm)`, stageW / 2, stageH / 2 - 18);
                 ctx.fillStyle = '#94a3b8';
-                ctx.font = '500 13.5px system-ui, sans-serif';
-                ctx.fillText('Sube una o más fotos de dispositivos y escribe la Carpeta / Llamado a la izquierda.', STAGE_W / 2, stageH / 2 + 12);
-                ctx.fillText('El fondo se eliminará automáticamente y podrás mover y redimensionar cada equipo.', STAGE_W / 2, stageH / 2 + 34);
+                ctx.font = '500 13px system-ui, sans-serif';
+                ctx.fillText('Sube N fotos de dispositivos y escribe la Carpeta / Llamado a la izquierda.', stageW / 2, stageH / 2 + 12);
+                ctx.fillText('Se cargan al instante; recorta manualmente o usa "Recortar IA" cuando lo necesites.', stageW / 2, stageH / 2 + 34);
                 ctx.restore();
                 ctx.restore();
                 return;
             }
 
-            // Dibujar cada dispositivo
+            // Dibujar cada dispositivo (respetando su recorte manual crop)
             state.items.forEach((item) => {
+                const src = item.activeCanvas;
+                const c = getItemCrop(item);
+                const sx = c.left * src.width;
+                const sy = c.top * src.height;
+                const sw = Math.max(2, (c.right - c.left) * src.width);
+                const sh = Math.max(2, (c.bottom - c.top) * src.height);
+                const dw = item.w * scaleFactor;
+                const dh = item.h * scaleFactor;
+
                 ctx.save();
                 ctx.translate(item.cx * scaleFactor, item.cy * scaleFactor);
                 if (item.angleRad) ctx.rotate(item.angleRad);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+
+                // Si estamos en Modo Recorte sobre esta imagen, mostrar el área recortada atenuada como referencia visual
+                if (includeChrome && state.cropMode && item.id === state.selectedId) {
+                    const fracW = Math.max(0.05, c.right - c.left);
+                    const fracH = Math.max(0.05, c.bottom - c.top);
+                    const fullW = dw / fracW;
+                    const fullH = dh / fracH;
+                    const fullX = -dw / 2 - c.left * fullW;
+                    const fullY = -dh / 2 - c.top * fullH;
+                    ctx.save();
+                    ctx.globalAlpha = 0.28;
+                    ctx.drawImage(src, 0, 0, src.width, src.height, fullX, fullY, fullW, fullH);
+                    ctx.restore();
+                }
+
                 if (useShadow && !item.useOriginal) {
                     ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
                     ctx.shadowBlur = 12 * scaleFactor;
                     ctx.shadowOffsetX = 3 * scaleFactor;
                     ctx.shadowOffsetY = 5 * scaleFactor;
                 }
-                const dw = item.w * scaleFactor;
-                const dh = item.h * scaleFactor;
-                ctx.imageSmoothingEnabled = true;
-                ctx.imageSmoothingQuality = 'high';
-                ctx.drawImage(item.activeCanvas, -dw / 2, -dh / 2, dw, dh);
+                ctx.drawImage(src, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
                 ctx.restore();
 
-                // Si modo leyenda = junto a cada foto, dibujarla a la derecha de cada equipo
                 if (state.legend.position === 'per_item' && hasLegendText()) {
                     const aabb = getItemAABB(item);
                     const perScale = 0.78;
@@ -2183,12 +2469,11 @@
                 }
             }
 
-            // Controles interactivos (guías de alineación, marcos y tiradores) — solo en vista previa
+            // Controles interactivos — solo en vista previa
             if (includeChrome) {
                 ctx.save();
                 ctx.scale(scaleFactor, scaleFactor);
 
-                // Guías magnéticas
                 if (state.snapGuides.length) {
                     ctx.strokeStyle = 'rgba(14, 165, 233, 0.85)';
                     ctx.lineWidth = 1.25;
@@ -2200,14 +2485,13 @@
                             ctx.lineTo(g.pos, stageH);
                         } else {
                             ctx.moveTo(0, g.pos);
-                            ctx.lineTo(STAGE_W, g.pos);
+                            ctx.lineTo(stageW, g.pos);
                         }
                         ctx.stroke();
                     });
                     ctx.setLineDash([]);
                 }
 
-                // Selección de dispositivo
                 const sel = state.items.find(i => i.id === state.selectedId);
                 if (sel) {
                     ctx.save();
@@ -2215,61 +2499,137 @@
                     if (sel.angleRad) ctx.rotate(sel.angleRad);
                     const hw = sel.w / 2, hh = sel.h / 2;
 
-                    ctx.strokeStyle = '#0ea5e9';
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(-hw, -hh, sel.w, sel.h);
+                    if (state.cropMode) {
+                        // MODO RECORTE MANUAL: marco ámbar + escuadras gruesas en esquinas y barras en los 4 lados
+                        ctx.strokeStyle = '#f59e0b';
+                        ctx.lineWidth = 2.2;
+                        ctx.setLineDash([6, 4]);
+                        ctx.strokeRect(-hw, -hh, sel.w, sel.h);
+                        ctx.setLineDash([]);
 
-                    // Línea y tirador de rotación superior
-                    const rotY = -hh - 26;
-                    ctx.beginPath();
-                    ctx.moveTo(0, -hh);
-                    ctx.lineTo(0, rotY);
-                    ctx.stroke();
-                    ctx.fillStyle = '#0ea5e9';
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.arc(0, rotY, 7, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+                        // Escuadras en las 4 esquinas
+                        const L = 16;
+                        ctx.strokeStyle = '#d97706';
+                        ctx.lineWidth = 4;
+                        ctx.lineCap = 'square';
+                        const corners = [
+                            [-hw, -hh, 1, 1],
+                            [hw, -hh, -1, 1],
+                            [hw, hh, -1, -1],
+                            [-hw, hh, 1, -1]
+                        ];
+                        corners.forEach(([cx, cy, dx, dy]) => {
+                            ctx.beginPath();
+                            ctx.moveTo(cx, cy + dy * L);
+                            ctx.lineTo(cx, cy);
+                            ctx.lineTo(cx + dx * L, cy);
+                            ctx.stroke();
+                        });
 
-                    // 4 esquinas + 4 bordes
-                    const handles = [
-                        [-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh],
-                        [0, -hh], [hw, 0], [0, hh], [-hw, 0]
-                    ];
-                    handles.forEach(([hx, hy], idx) => {
-                        const r = idx < 4 ? 6 : 4.5;
-                        ctx.fillStyle = '#ffffff';
-                        ctx.strokeStyle = '#0284c7';
-                        ctx.lineWidth = 2;
+                        // Barras de recorte en los 4 bordes
+                        ctx.fillStyle = '#f59e0b';
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.5;
+                        const barLen = 22, barThick = 6;
+                        const edgeBars = [
+                            [-barLen / 2, -hh - barThick / 2, barLen, barThick],
+                            [-barLen / 2, hh - barThick / 2, barLen, barThick],
+                            [-hw - barThick / 2, -barLen / 2, barThick, barLen],
+                            [hw - barThick / 2, -barLen / 2, barThick, barLen]
+                        ];
+                        edgeBars.forEach(([bx, by, bw, bh]) => {
+                            ctx.beginPath();
+                            ctx.roundRect(bx, by, bw, bh, 3);
+                            ctx.fill();
+                            ctx.stroke();
+                        });
+
+                        // Aviso claro de modo recorte
+                        ctx.rotate(-(sel.angleRad || 0));
+                        const cropTxt = `✂ Recorte: ${(sel.w / PX_PER_CM).toFixed(1)} × ${(sel.h / PX_PER_CM).toFixed(1)} cm (Enter para terminar)`;
+                        ctx.font = '700 10.5px ui-monospace, Consolas, monospace';
+                        const tw = ctx.measureText(cropTxt).width + 16;
+                        const aabb = getItemAABB(sel);
+                        const tagY = (aabb.bottom - sel.cy) + 16;
+                        ctx.fillStyle = 'rgba(180, 83, 9, 0.94)';
                         ctx.beginPath();
-                        ctx.rect(hx - r, hy - r, r * 2, r * 2);
+                        ctx.roundRect(-tw / 2, tagY - 10, tw, 20, 5);
                         ctx.fill();
-                        ctx.stroke();
-                    });
+                        ctx.fillStyle = '#fef3c7';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(cropTxt, 0, tagY);
+                    } else {
+                        // MODO NORMAL: mover, redimensionar y rotar con ícono claro ↻
+                        ctx.strokeStyle = '#0ea5e9';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(-hw, -hh, sel.w, sel.h);
 
-                    // Etiqueta de medidas reales en cm debajo del dispositivo seleccionado
-                    const wCm = (sel.w / PX_PER_CM).toFixed(1);
-                    const hCm = (sel.h / PX_PER_CM).toFixed(1);
-                    const dimTxt = `${wCm} × ${hCm} cm`;
-                    ctx.rotate(-(sel.angleRad || 0));
-                    ctx.font = '700 11px ui-monospace, Consolas, monospace';
-                    const tw = ctx.measureText(dimTxt).width + 14;
-                    const aabb = getItemAABB(sel);
-                    const tagY = (aabb.bottom - sel.cy) + 14;
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-                    ctx.beginPath();
-                    ctx.roundRect(-tw / 2, tagY - 9, tw, 18, 5);
-                    ctx.fill();
-                    ctx.fillStyle = '#7dd3fc';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(dimTxt, 0, tagY);
+                        // Línea y botón circular con ícono de giro ↻
+                        const rotY = -hh - 23;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -hh);
+                        ctx.lineTo(0, rotY + 11);
+                        ctx.stroke();
+                        drawRotateIconHandle(ctx, 0, rotY, 11);
+
+                        // Si se está girando en este instante, mostrar grados
+                        if (dragState && dragState.kind === 'rotate') {
+                            const deg = Math.round((((sel.angleRad || 0) * 180) / Math.PI) % 360);
+                            const degTxt = `${deg}°`;
+                            ctx.save();
+                            ctx.translate(22, rotY);
+                            ctx.rotate(-(sel.angleRad || 0));
+                            ctx.font = '700 11px ui-monospace, Consolas, monospace';
+                            const dwBadge = ctx.measureText(degTxt).width + 12;
+                            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                            ctx.beginPath();
+                            ctx.roundRect(0, -10, dwBadge, 20, 5);
+                            ctx.fill();
+                            ctx.fillStyle = '#7dd3fc';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(degTxt, dwBadge / 2, 0);
+                            ctx.restore();
+                        }
+
+                        // 4 esquinas + 4 bordes
+                        const handles = [
+                            [-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh],
+                            [0, -hh], [hw, 0], [0, hh], [-hw, 0]
+                        ];
+                        handles.forEach(([hx, hy], idx) => {
+                            const r = idx < 4 ? 6 : 4.5;
+                            ctx.fillStyle = '#ffffff';
+                            ctx.strokeStyle = '#0284c7';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.rect(hx - r, hy - r, r * 2, r * 2);
+                            ctx.fill();
+                            ctx.stroke();
+                        });
+
+                        // Etiqueta de medidas reales en cm debajo del dispositivo
+                        const wCm = (sel.w / PX_PER_CM).toFixed(1);
+                        const hCm = (sel.h / PX_PER_CM).toFixed(1);
+                        const dimTxt = `${wCm} × ${hCm} cm`;
+                        ctx.rotate(-(sel.angleRad || 0));
+                        ctx.font = '700 11px ui-monospace, Consolas, monospace';
+                        const tw = ctx.measureText(dimTxt).width + 14;
+                        const aabb = getItemAABB(sel);
+                        const tagY = (aabb.bottom - sel.cy) + 15;
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                        ctx.beginPath();
+                        ctx.roundRect(-tw / 2, tagY - 9, tw, 18, 5);
+                        ctx.fill();
+                        ctx.fillStyle = '#7dd3fc';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(dimTxt, 0, tagY);
+                    }
                     ctx.restore();
                 }
 
-                // Marco de leyenda seleccionada (en modo libre)
                 if (state.selectedLegend && hasLegendText() && state.legend.position === 'free') {
                     const pos = getFixedLegendCenter(stageH);
                     if (pos) {
@@ -2287,28 +2647,32 @@
         }
 
         function renderStage() {
+            const stageW = getStageWidthPx();
             const stageH = getStageHeightPx();
             const dpr = Math.min(2, window.devicePixelRatio || 1);
-            const targetW = Math.round(STAGE_W * dpr);
+            const targetW = Math.round(stageW * dpr);
             const targetH = Math.round(stageH * dpr);
+
+            stageCanvas.style.width = `${stageW}px`;
+            stageCanvas.style.height = `${stageH}px`;
             if (stageCanvas.width !== targetW || stageCanvas.height !== targetH) {
                 stageCanvas.width = targetW;
                 stageCanvas.height = targetH;
             }
             stageCtx.setTransform(1, 0, 0, 1, 0, 0);
-            drawCompositionOnto(stageCtx, dpr, stageH, true);
+            drawCompositionOnto(stageCtx, dpr, stageW, stageH, true);
             updateCanvasDimensionsUI();
-            drawRuler();
+            drawRulers();
         }
 
         // =========================================================
-        // 7. INTERACCIÓN CON PUNTERO (MOVER, REDIMENSIONAR Y ROTAR LIBREMENTE)
+        // 7. INTERACCIÓN CON PUNTERO (MOVER, REDIMENSIONAR, RECORTAR Y GIRAR) + REDIMENSIONAR LIENZO
         // =========================================================
         let dragState = null;
 
         function getStagePoint(ev) {
             const rect = stageCanvas.getBoundingClientRect();
-            const scaleX = STAGE_W / rect.width;
+            const scaleX = getStageWidthPx() / rect.width;
             const scaleY = getStageHeightPx() / rect.height;
             return {
                 x: (ev.clientX - rect.left) * scaleX,
@@ -2330,8 +2694,8 @@
         function hitTestHandles(pt, item) {
             const lp = toLocalPoint(pt.x, pt.y, item);
             const hw = item.w / 2, hh = item.h / 2;
-            const hitR = 13;
-            if (Math.hypot(lp.x, lp.y - (-hh - 26)) <= hitR) return 'rotate';
+            const hitR = state.cropMode ? 15 : 13;
+            if (!state.cropMode && Math.hypot(lp.x, lp.y - (-hh - 23)) <= 16) return 'rotate';
             const handles = [
                 { id: 'nw', x: -hw, y: -hh },
                 { id: 'ne', x: hw, y: -hh },
@@ -2372,8 +2736,9 @@
             if (sel) {
                 const handle = hitTestHandles(pt, sel);
                 if (handle) {
+                    const c = getItemCrop(sel);
                     dragState = {
-                        kind: handle === 'rotate' ? 'rotate' : 'resize',
+                        kind: handle === 'rotate' ? 'rotate' : (state.cropMode ? 'crop' : 'resize'),
                         handle,
                         item: sel,
                         startPt: pt,
@@ -2381,7 +2746,8 @@
                         origCy: sel.cy,
                         origW: sel.w,
                         origH: sel.h,
-                        aspect: sel.activeCanvas.width / Math.max(1, sel.activeCanvas.height),
+                        origCrop: { left: c.left, top: c.top, right: c.right, bottom: c.bottom },
+                        aspect: getItemVisibleAspect(sel),
                         startAngle: Math.atan2(pt.y - sel.cy, pt.x - sel.cx),
                         origAngle: sel.angleRad || 0
                     };
@@ -2389,7 +2755,13 @@
                 }
             }
 
-            // 2) Probar leyenda (si hacen clic sobre ella y está libre, o cambiar a libre si la arrastran)
+            // Si estaba en modo recorte y hace clic fuera de los tiradores del elemento, salir de modo recorte
+            if (state.cropMode) {
+                state.cropMode = false;
+                syncSelectedToolbar();
+            }
+
+            // 2) Probar leyenda
             if (hitTestLegend(pt)) {
                 if (state.legend.position !== 'free') {
                     const pos = getFixedLegendCenter(getStageHeightPx());
@@ -2412,7 +2784,7 @@
                 return;
             }
 
-            // 3) Probar dispositivos de arriba hacia abajo (último dibujado primero)
+            // 3) Probar dispositivos de arriba hacia abajo
             for (let i = state.items.length - 1; i >= 0; i--) {
                 const it = state.items[i];
                 if (hitTestItem(pt, it)) {
@@ -2442,9 +2814,9 @@
 
         stageCanvas.addEventListener('pointermove', (ev) => {
             const pt = getStagePoint(ev);
+            const stageW = getStageWidthPx();
 
             if (!dragState) {
-                // Actualizar cursor
                 const sel = state.items.find(i => i.id === state.selectedId);
                 if (sel) {
                     const h = hitTestHandles(pt, sel);
@@ -2465,7 +2837,7 @@
             state.snapGuides = [];
 
             if (dragState.kind === 'move_legend') {
-                state.legend.freeX = Math.max(24, Math.min(STAGE_W - 24, dragState.origX + (pt.x - dragState.startPt.x)));
+                state.legend.freeX = Math.max(24, Math.min(stageW - 24, dragState.origX + (pt.x - dragState.startPt.x)));
                 state.legend.freeY = Math.max(24, dragState.origY + (pt.y - dragState.startPt.y));
                 renderStage();
                 return;
@@ -2476,7 +2848,6 @@
                 let nx = dragState.origCx + (pt.x - dragState.startPt.x);
                 let ny = dragState.origCy + (pt.y - dragState.startPt.y);
 
-                // Guías magnéticas suaves (±6 px) con otros dispositivos y centro del área
                 const snapTol = 6;
                 const area = getAvailableDeviceArea();
                 const areaCx = area.left + area.width / 2;
@@ -2495,21 +2866,58 @@
                         state.snapGuides.push({ type: 'v', pos: other.cx });
                     }
                 }
-                it.cx = Math.max(20, Math.min(STAGE_W - 20, Math.round(nx)));
+                it.cx = Math.max(20, Math.min(stageW - 20, Math.round(nx)));
                 it.cy = Math.max(20, Math.round(ny));
+                renderStage();
+            } else if (dragState.kind === 'crop') {
+                // Recorte manual no destructivo manteniendo el borde opuesto fijo en pantalla
+                const dxWorld = pt.x - dragState.startPt.x;
+                const dyWorld = pt.y - dragState.startPt.y;
+                const cos = Math.cos(-(it.angleRad || 0));
+                const sin = Math.sin(-(it.angleRad || 0));
+                const dlx = dxWorld * cos - dyWorld * sin;
+                const dly = dxWorld * sin + dyWorld * cos;
+
+                const oc = dragState.origCrop;
+                const fracW = Math.max(0.05, oc.right - oc.left);
+                const fracH = Math.max(0.05, oc.bottom - oc.top);
+                const fullW = dragState.origW / fracW;
+                const fullH = dragState.origH / fracH;
+                const minFracX = Math.max(0.08, 32 / fullW);
+                const minFracY = Math.max(0.08, 32 / fullH);
+
+                let nLeft = oc.left, nRight = oc.right, nTop = oc.top, nBottom = oc.bottom;
+                const h = dragState.handle;
+                if (h.includes('w')) nLeft = Math.max(0, Math.min(nRight - minFracX, oc.left + dlx / fullW));
+                if (h.includes('e')) nRight = Math.min(1, Math.max(nLeft + minFracX, oc.right + dlx / fullW));
+                if (h.includes('n')) nTop = Math.max(0, Math.min(nBottom - minFracY, oc.top + dly / fullH));
+                if (h.includes('s')) nBottom = Math.min(1, Math.max(nTop + minFracY, oc.bottom + dly / fullH));
+
+                const newW = Math.max(32, Math.round((nRight - nLeft) * fullW));
+                const newH = Math.max(32, Math.round((nBottom - nTop) * fullH));
+                const shiftLocalX = (((nLeft + nRight) / 2) - ((oc.left + oc.right) / 2)) * fullW;
+                const shiftLocalY = (((nTop + nBottom) / 2) - ((oc.top + oc.bottom) / 2)) * fullH;
+                const rCos = Math.cos(it.angleRad || 0);
+                const rSin = Math.sin(it.angleRad || 0);
+
+                it.crop = { left: nLeft, top: nTop, right: nRight, bottom: nBottom };
+                it.w = newW;
+                it.h = newH;
+                it.cx = Math.round(dragState.origCx + (shiftLocalX * rCos - shiftLocalY * rSin));
+                it.cy = Math.round(dragState.origCy + (shiftLocalX * rSin + shiftLocalY * rCos));
+                syncSelectedToolbar();
                 renderStage();
             } else if (dragState.kind === 'resize') {
                 const lp = toLocalPoint(pt.x, pt.y, it);
                 const h = dragState.handle;
                 const minSz = 42;
-                const maxW = STAGE_W - 16;
+                const maxW = stageW - 16;
                 let newW = dragState.origW;
                 let newH = dragState.origH;
 
                 if (h === 'nw' || h === 'ne' || h === 'se' || h === 'sw') {
                     const distX = Math.max(minSz / 2, Math.abs(lp.x));
                     const distY = Math.max(minSz / 2, Math.abs(lp.y));
-                    // Mantener proporción original del dispositivo (salvo que mantenga Shift)
                     if (ev.shiftKey) {
                         newW = distX * 2;
                         newH = distY * 2;
@@ -2537,9 +2945,9 @@
                 syncSelectedToolbar();
                 renderStage();
             } else if (dragState.kind === 'rotate') {
+                stageCanvas.style.cursor = 'grabbing';
                 const curAngle = Math.atan2(pt.y - it.cy, pt.x - it.cx);
                 let nextAngle = dragState.origAngle + (curAngle - dragState.startAngle);
-                // Imán suave cada 90° (±4°)
                 const snapDeg = 90;
                 const deg = (nextAngle * 180) / Math.PI;
                 const nearest = Math.round(deg / snapDeg) * snapDeg;
@@ -2551,22 +2959,90 @@
 
         stageCanvas.addEventListener('pointerup', (ev) => {
             if (!dragState) return;
+            const endedKind = dragState.kind;
+            const endedItem = dragState.item;
             try { stageCanvas.releasePointerCapture(ev.pointerId); } catch (_) {}
             dragState = null;
             state.snapGuides = [];
+            if (endedKind === 'crop' && endedItem) {
+                endedItem.baseW = endedItem.w;
+                endedItem.baseH = endedItem.h;
+                renderPhotoList();
+                syncSelectedToolbar();
+            }
             if (state.autoHeight) fitCanvasHeightToContent(false);
             else renderStage();
         });
 
-        // Atajos de teclado: flechas para mover con precisión, Supr para eliminar
+        // Tiradores interactivos del LIENZO (arrastrar borde derecho = ancho, borde inferior = alto, esquina = ambos)
+        (function bindCanvasResizeHandles() {
+            const hRight = document.getElementById('resizeRightHandle');
+            const hBottom = document.getElementById('resizeBottomHandle');
+            const hCorner = document.getElementById('resizeCornerHandle');
+            let canvasDrag = null;
+
+            function startCanvasResize(mode, ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                ev.currentTarget.setPointerCapture(ev.pointerId);
+                canvasDrag = {
+                    mode,
+                    startX: ev.clientX,
+                    startY: ev.clientY,
+                    origWcm: state.canvasWidthCm,
+                    origHcm: state.canvasHeightCm
+                };
+            }
+            function moveCanvasResize(ev) {
+                if (!canvasDrag) return;
+                const dxCm = (ev.clientX - canvasDrag.startX) / PX_PER_CM;
+                const dyCm = (ev.clientY - canvasDrag.startY) / PX_PER_CM;
+                if (canvasDrag.mode === 'right' || canvasDrag.mode === 'corner') {
+                    state.canvasWidthCm = Math.max(8.0, Math.min(32.0, Math.round((canvasDrag.origWcm + dxCm) * 10) / 10));
+                }
+                if (canvasDrag.mode === 'bottom' || canvasDrag.mode === 'corner') {
+                    document.getElementById('chkAutoHeight').checked = false;
+                    state.autoHeight = false;
+                    state.canvasHeightCm = Math.max(6.0, Math.min(60.0, Math.round((canvasDrag.origHcm + dyCm) * 10) / 10));
+                }
+                renderStage();
+            }
+            function endCanvasResize(ev) {
+                if (!canvasDrag) return;
+                try { ev.currentTarget.releasePointerCapture(ev.pointerId); } catch (_) {}
+                canvasDrag = null;
+            }
+
+            [
+                [hRight, 'right'],
+                [hBottom, 'bottom'],
+                [hCorner, 'corner']
+            ].forEach(([el, mode]) => {
+                if (!el) return;
+                el.addEventListener('pointerdown', (e) => startCanvasResize(mode, e));
+                el.addEventListener('pointermove', moveCanvasResize);
+                el.addEventListener('pointerup', endCanvasResize);
+                el.addEventListener('pointercancel', endCanvasResize);
+            });
+        })();
+
+        // Atajos de teclado: flechas para mover, Enter/Escape para salir de recorte, Supr para eliminar
         window.addEventListener('keydown', (ev) => {
             const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
             if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            if (state.cropMode && (ev.key === 'Enter' || ev.key === 'Escape')) {
+                ev.preventDefault();
+                state.cropMode = false;
+                syncSelectedToolbar();
+                renderStage();
+                return;
+            }
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
+            const stageW = getStageWidthPx();
             const step = ev.shiftKey ? 2 : 8;
             if (ev.key === 'ArrowLeft') { ev.preventDefault(); sel.cx = Math.max(20, sel.cx - step); renderStage(); }
-            else if (ev.key === 'ArrowRight') { ev.preventDefault(); sel.cx = Math.min(STAGE_W - 20, sel.cx + step); renderStage(); }
+            else if (ev.key === 'ArrowRight') { ev.preventDefault(); sel.cx = Math.min(stageW - 20, sel.cx + step); renderStage(); }
             else if (ev.key === 'ArrowUp') { ev.preventDefault(); sel.cy = Math.max(20, sel.cy - step); renderStage(); }
             else if (ev.key === 'ArrowDown') { ev.preventDefault(); sel.cy += step; if (state.autoHeight) fitCanvasHeightToContent(false); else renderStage(); }
             else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); deleteSelected(); }
@@ -2588,13 +3064,14 @@
             wrap.classList.remove('hidden');
             list.innerHTML = state.items.map((item, idx) => {
                 const isSel = item.id === state.selectedId;
-                const modeLabel = item.useOriginal ? 'Original' : (item.cutoutMode === 'ai' ? 'Sin fondo (IA)' : 'Sin fondo (Offline)');
+                const modeLabel = item.useOriginal ? 'Original' : (item.cutoutMode === 'ai' ? 'Sin fondo (IA)' : 'Sin fondo (Rápido)');
+                const cropTag = isItemCropped(item) ? ' · Recortada' : '';
                 return `
                     <div class="photo-item ${isSel ? 'is-selected' : ''}" onclick="selectItemById('${item.id}')">
                         <img class="photo-thumb" src="${item.thumbUrl}" alt="">
                         <div class="photo-meta">
                             <div class="photo-name">${idx + 1}. ${escapeHTML(item.name)}</div>
-                            <div class="photo-sub">${modeLabel} · ${(item.w / PX_PER_CM).toFixed(1)}×${(item.h / PX_PER_CM).toFixed(1)} cm</div>
+                            <div class="photo-sub">${modeLabel}${cropTag} · ${(item.w / PX_PER_CM).toFixed(1)}×${(item.h / PX_PER_CM).toFixed(1)} cm</div>
                         </div>
                         <button type="button" class="btn-mini is-danger" style="padding:0.2rem 0.42rem;" onclick="event.stopPropagation(); deleteItemById('${item.id}')" title="Quitar foto">✕</button>
                     </div>
@@ -2603,6 +3080,7 @@
         }
 
         function selectItemById(id) {
+            if (state.selectedId !== id) state.cropMode = false;
             state.selectedId = id;
             state.selectedLegend = false;
             renderPhotoList();
@@ -2610,21 +3088,65 @@
             renderStage();
         }
 
+        function toggleCropMode() {
+            const sel = state.items.find(i => i.id === state.selectedId);
+            if (!sel) return;
+            state.cropMode = !state.cropMode;
+            syncSelectedToolbar();
+            renderStage();
+            if (state.cropMode) {
+                showToast('Modo Recorte activado: arrastra los bordes o esquinas ámbar para recortar. Pulsa "Recortar" o Enter al terminar.');
+            }
+        }
+
+        function resetSelectedCrop() {
+            const sel = state.items.find(i => i.id === state.selectedId);
+            if (!sel) return;
+            const c = getItemCrop(sel);
+            const fracW = Math.max(0.05, c.right - c.left);
+            const fracH = Math.max(0.05, c.bottom - c.top);
+            sel.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+            const aspect = getItemVisibleAspect(sel);
+            sel.w = Math.min(getStageWidthPx() - 24, Math.round(sel.w / fracW));
+            sel.h = Math.round(sel.w / aspect);
+            sel.baseW = sel.w;
+            sel.baseH = sel.h;
+            renderPhotoList();
+            syncSelectedToolbar();
+            if (state.autoHeight) fitCanvasHeightToContent(false);
+            else renderStage();
+            showToast('Recorte restablecido a la imagen completa.');
+        }
+
         function syncSelectedToolbar() {
             const bar = document.getElementById('selectedToolbar');
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) {
                 bar.classList.add('hidden');
+                state.cropMode = false;
                 return;
             }
             bar.classList.remove('hidden');
             document.getElementById('selectedNameLabel').textContent = sel.name;
+
+            const btnCrop = document.getElementById('btnCropMode');
+            const lblCrop = document.getElementById('btnCropLabel');
+            btnCrop.classList.toggle('is-crop-active', state.cropMode);
+            lblCrop.textContent = state.cropMode ? 'Terminar recorte' : 'Recortar';
+            document.getElementById('btnResetCrop').classList.toggle('hidden', !isItemCropped(sel));
+
             const pct = Math.max(15, Math.min(180, Math.round((sel.w / Math.max(1, sel.baseW)) * 100)));
             document.getElementById('selectedScaleSlider').value = pct;
             document.getElementById('selectedScaleVal').textContent = `${pct}%`;
+
             const btnOrig = document.getElementById('btnToggleOriginal');
-            btnOrig.textContent = sel.useOriginal ? 'Ver sin fondo' : 'Ver original';
-            btnOrig.classList.toggle('is-active', !sel.useOriginal);
+            if (sel.cutoutCanvas) {
+                btnOrig.classList.remove('hidden');
+                btnOrig.textContent = sel.useOriginal ? 'Ver sin fondo' : 'Ver original';
+                btnOrig.classList.toggle('is-active', !sel.useOriginal);
+            } else {
+                btnOrig.classList.add('hidden');
+            }
             document.getElementById('selectedTolSlider').value = sel.tolerance || 44;
         }
 
@@ -2632,8 +3154,8 @@
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
             const pct = Math.max(15, Math.min(180, parseInt(pctVal, 10) || 100));
-            const aspect = sel.activeCanvas.width / Math.max(1, sel.activeCanvas.height);
-            sel.w = Math.max(40, Math.min(STAGE_W - 16, Math.round(sel.baseW * (pct / 100))));
+            const aspect = getItemVisibleAspect(sel);
+            sel.w = Math.max(40, Math.min(getStageWidthPx() - 16, Math.round(sel.baseW * (pct / 100))));
             sel.h = Math.max(40, Math.round(sel.w / aspect));
             document.getElementById('selectedScaleVal').textContent = `${pct}%`;
             renderPhotoList();
@@ -2659,11 +3181,14 @@
 
         function toggleSelectedOriginal() {
             const sel = state.items.find(i => i.id === state.selectedId);
-            if (!sel) return;
+            if (!sel || !sel.cutoutCanvas) return;
             sel.useOriginal = !sel.useOriginal;
             sel.activeCanvas = sel.useOriginal ? sel.origCanvas : sel.cutoutCanvas;
-            const aspect = sel.activeCanvas.width / Math.max(1, sel.activeCanvas.height);
+            sel.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+            const aspect = getItemVisibleAspect(sel);
             sel.w = Math.round(sel.h * aspect);
+            sel.baseW = sel.w;
+            sel.baseH = sel.h;
             sel.thumbUrl = makeThumbDataUrl(sel.activeCanvas);
             renderPhotoList();
             syncSelectedToolbar();
@@ -2679,8 +3204,11 @@
             sel.cutoutMode = 'offline';
             sel.useOriginal = false;
             sel.activeCanvas = sel.cutoutCanvas;
-            const aspect = sel.activeCanvas.width / Math.max(1, sel.activeCanvas.height);
+            sel.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+            const aspect = getItemVisibleAspect(sel);
             sel.w = Math.round(sel.h * aspect);
+            sel.baseW = sel.w;
+            sel.baseH = sel.h;
             sel.thumbUrl = makeThumbDataUrl(sel.activeCanvas);
             renderPhotoList();
             syncSelectedToolbar();
@@ -2690,23 +3218,27 @@
         async function reprocessSelectedWithAI() {
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
+            state.cropMode = false;
             aiBackendFailed = false;
-            setAiProgressUI(true, 'Recortando con IA RMBG-1.4...', 20, sel.name);
+            setAiProgressUI(true, 'Recortando fondo con IA RMBG-1.4...', 20, sel.name);
             try {
                 const res = await runAiBackgroundRemoval(sel.origCanvas, sel.name);
                 sel.cutoutCanvas = buildTrimmedCutoutCanvas(res.sourceCanvas, res.alpha, res.width, res.height);
                 sel.cutoutMode = 'ai';
                 sel.useOriginal = false;
                 sel.activeCanvas = sel.cutoutCanvas;
-                const aspect = sel.activeCanvas.width / Math.max(1, sel.activeCanvas.height);
+                sel.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+                const aspect = getItemVisibleAspect(sel);
                 sel.w = Math.round(sel.h * aspect);
+                sel.baseW = sel.w;
+                sel.baseH = sel.h;
                 sel.thumbUrl = makeThumbDataUrl(sel.activeCanvas);
                 renderPhotoList();
                 syncSelectedToolbar();
                 renderStage();
-                showToast('Recorte con IA actualizado correctamente.');
+                showToast('Fondo eliminado con IA correctamente.');
             } catch (err) {
-                showToast('No se pudo conectar al modelo IA RMBG-1.4; puedes ajustar la barra "Recorte" en modo offline.');
+                showToast('No se pudo conectar al modelo IA RMBG-1.4; puedes usar el deslizador "Fondo rápido" sin conexión.');
             } finally {
                 setAiProgressUI(false);
             }
@@ -2726,13 +3258,15 @@
             if (!sel) return;
             const clone = {
                 ...sel,
+                crop: { ...getItemCrop(sel) },
                 id: `dev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                 name: `${sel.name} (copia)`,
-                cx: Math.min(STAGE_W - 40, sel.cx + 30),
+                cx: Math.min(getStageWidthPx() - 40, sel.cx + 30),
                 cy: sel.cy + 30
             };
             state.items.push(clone);
             state.selectedId = clone.id;
+            state.cropMode = false;
             if (state.autoHeight) fitCanvasHeightToContent(false);
             renderPhotoList();
             syncSelectedToolbar();
@@ -2743,6 +3277,7 @@
             state.items = state.items.filter(i => i.id !== id);
             if (state.selectedId === id) {
                 state.selectedId = state.items.length ? state.items[state.items.length - 1].id : null;
+                state.cropMode = false;
             }
             if (state.autoHeight) fitCanvasHeightToContent(false);
             renderPhotoList();
@@ -2759,6 +3294,7 @@
             state.items = [];
             state.selectedId = null;
             state.selectedLegend = false;
+            state.cropMode = false;
             if (state.autoHeight) state.canvasHeightCm = 12.0;
             renderPhotoList();
             syncSelectedToolbar();
@@ -2767,7 +3303,7 @@
         }
 
         // =========================================================
-        // 9. EXPORTACIÓN PNG DE 20 CM EXACTOS A 300 DPI (CON CHUNK pHYs PARA WORD)
+        // 9. EXPORTACIÓN PNG A 300 DPI CON MEDIDAS EXACTAS EN CM (CHUNK pHYs PARA WORD)
         // =========================================================
         const CRC32_TABLE = (() => {
             const t = new Uint32Array(256);
@@ -2785,23 +3321,20 @@
             return (c ^ 0xffffffff) >>> 0;
         }
 
-        // Inserta el chunk pHYs de 300 DPI (11811 px/metro) para que Word respete exactamente 20.0 cm de ancho
         async function injectPngDpiChunk(pngBlob, dpi = 300) {
             const buf = new Uint8Array(await pngBlob.arrayBuffer());
-            // Verificar firma PNG
             if (buf.length < 33 || buf[0] !== 0x89 || buf[1] !== 0x50) return pngBlob;
             const ppm = Math.round(dpi / 0.0254); // 11811 px/m para 300 DPI
             const chunk = new Uint8Array(21);
             const dv = new DataView(chunk.buffer);
-            dv.setUint32(0, 9, false); // longitud de datos pHYs = 9 bytes
+            dv.setUint32(0, 9, false);
             chunk[4] = 0x70; chunk[5] = 0x48; chunk[6] = 0x59; chunk[7] = 0x73; // 'pHYs'
-            dv.setUint32(8, ppm, false);  // X pixels per unit
-            dv.setUint32(12, ppm, false); // Y pixels per unit
-            chunk[16] = 1; // unidad: metros
+            dv.setUint32(8, ppm, false);
+            dv.setUint32(12, ppm, false);
+            chunk[16] = 1; // metros
             const crc = crc32Bytes(chunk.subarray(4, 17));
             dv.setUint32(17, crc, false);
 
-            // Insertar justo después de IHDR (8 bytes firma + 25 bytes IHDR = offset 33)
             const out = new Uint8Array(buf.length + chunk.length);
             out.set(buf.subarray(0, 33), 0);
             out.set(chunk, 33);
@@ -2810,16 +3343,17 @@
         }
 
         async function renderHighResExportBlob() {
+            const stageW = getStageWidthPx();
             const stageH = getStageHeightPx();
-            const scaleFactor = EXPORT_PX_PER_CM / PX_PER_CM; // 2362 / 800 ≈ 2.95275
-            const outW = Math.round(CANVAS_WIDTH_CM * EXPORT_PX_PER_CM); // 2362 px exactos
+            const scaleFactor = EXPORT_PX_PER_CM / PX_PER_CM;
+            const outW = Math.round(state.canvasWidthCm * EXPORT_PX_PER_CM);
             const outH = Math.round(state.canvasHeightCm * EXPORT_PX_PER_CM);
 
             const off = document.createElement('canvas');
             off.width = outW;
             off.height = outH;
             const ctx = off.getContext('2d');
-            drawCompositionOnto(ctx, scaleFactor, stageH, false);
+            drawCompositionOnto(ctx, scaleFactor, stageW, stageH, false);
 
             const rawBlob = await new Promise((resolve) => off.toBlob(resolve, 'image/png'));
             return await injectPngDpiChunk(rawBlob, EXPORT_DPI);
@@ -2832,7 +3366,7 @@
             }
             const blob = await renderHighResExportBlob();
             const carpetaClean = (state.legend.carpeta || 'Montaje_Forense').trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
-            const fname = `${carpetaClean}_20cm_${state.canvasHeightCm.toFixed(1)}cm.png`;
+            const fname = `${carpetaClean}_${state.canvasWidthCm.toFixed(1)}x${state.canvasHeightCm.toFixed(1)}cm.png`;
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -2841,7 +3375,7 @@
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1500);
-            showToast(`Captura exportada: 20.0 × ${state.canvasHeightCm.toFixed(1)} cm (300 DPI listos para Word).`);
+            showToast(`Captura exportada: ${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm (300 DPI listos para Word).`);
         }
 
         async function copyCompositionToClipboard() {
@@ -2853,7 +3387,7 @@
                 const blob = await renderHighResExportBlob();
                 if (navigator.clipboard && window.ClipboardItem) {
                     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                    showToast('Captura copiada al portapapeles (20 cm · 300 DPI). Pega en Word con Ctrl+V.');
+                    showToast(`Captura copiada (${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm · 300 DPI). Pega en Word con Ctrl+V.`);
                 } else {
                     throw new Error('Portapapeles de imagen no disponible');
                 }
