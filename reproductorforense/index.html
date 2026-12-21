@@ -1175,14 +1175,14 @@
                     <div class="flex items-center justify-between gap-1.5 flex-wrap">
                         <span class="text-xs font-semibold text-white flex items-center gap-1.5">
                             <i class="fa-solid fa-camera text-emerald-400"></i>
-                            Capturas en Bruto + Excel Hash
+                            Capturas en Bruto + Excel + Word
                         </span>
                         <div class="flex items-center gap-1.5">
                             <button id="clearAllCapturesBtn" disabled class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold text-[11px] px-2 py-1 rounded-lg transition flex items-center gap-1 disabled:opacity-40" title="Borrar todas las capturas de la lista">
                                 <i class="fa-solid fa-trash-can"></i>
                                 <span>Borrar Todas</span>
                             </button>
-                            <button id="downloadAllCapturesBtn" disabled class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-lg transition flex items-center gap-1.5 disabled:opacity-40 shadow" title="Guardar todas las capturas en bruto y el Excel con los hashes de cada captura y su video origen">
+                            <button id="downloadAllCapturesBtn" disabled class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-lg transition flex items-center gap-1.5 disabled:opacity-40 shadow" title="Guardar todas las capturas en bruto, el Excel de hashes y el Word con las capturas agrupadas por video">
                                 <i class="fa-solid fa-download"></i>
                                 <span>Descargar Todas</span>
                             </button>
@@ -10697,6 +10697,181 @@
             ]);
         }
 
+        function parsePngPixelDimensions(pngBytes, fallbackResolution = '') {
+            try {
+                if (pngBytes && pngBytes.length >= 24 && pngBytes[0] === 0x89 && pngBytes[1] === 0x50 && pngBytes[2] === 0x4E && pngBytes[3] === 0x47) {
+                    const dv = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
+                    const w = dv.getUint32(16, false);
+                    const h = dv.getUint32(20, false);
+                    if (w > 0 && h > 0) return { width: w, height: h };
+                }
+            } catch (_) {}
+            const m = /^(\d+)\s*x\s*(\d+)$/i.exec(String(fallbackResolution || '').trim());
+            if (m) {
+                const w = Number(m[1]);
+                const h = Number(m[2]);
+                if (w > 0 && h > 0) return { width: w, height: h };
+            }
+            return { width: 1920, height: 1080 };
+        }
+
+        /**
+         * NATIVE WORD (.DOCX) GENERATOR — Clean Forensic Capture Sheet
+         * Only includes bold "Nombre del archivo: " + video filename, followed by its capture(s) at 17 cm width (preserving exact aspect ratio, e.g. 17 x 9.56 cm for 16:9).
+         */
+        async function buildCapturesWordDocxBlob(orderedCaptures) {
+            const EMU_PER_CM = 360000;
+            const TARGET_WIDTH_CM = 17.0;
+            const MAX_HEIGHT_CM = 21.0;
+
+            // Group captures by source video in chronological order (matching Excel hash report)
+            const videoGroups = [];
+            const groupMap = new Map();
+            orderedCaptures.forEach((cap) => {
+                const vKey = cap.videoKey || `${cap.videoFileName || state.fileName}__${cap.videoSizeBytes || state.fileSize}`;
+                if (!groupMap.has(vKey)) {
+                    const grp = {
+                        videoFileName: cap.videoFileName || state.fileName || 'video',
+                        captures: []
+                    };
+                    groupMap.set(vKey, grp);
+                    videoGroups.push(grp);
+                }
+                groupMap.get(vKey).captures.push(cap);
+            });
+
+            const bodyParts = [];
+            const relParts = [];
+            const mediaFiles = [];
+            let imgIndex = 0;
+
+            for (let gIdx = 0; gIdx < videoGroups.length; gIdx++) {
+                const grp = videoGroups[gIdx];
+                const beforeTwips = gIdx === 0 ? 0 : 140;
+                const safeVideoName = escapeXml(grp.videoFileName);
+
+                // Label paragraph: "Nombre del archivo: " (bold) + video filename (normal), kept with its first image
+                bodyParts.push(
+                    `<w:p>` +
+                        `<w:pPr><w:keepNext/><w:spacing w:before="${beforeTwips}" w:after="60"/></w:pPr>` +
+                        `<w:r>` +
+                            `<w:rPr><w:rFonts w:ascii="Aptos" w:hAnsi="Aptos" w:cs="Aptos"/><w:b/><w:color w:val="000000"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>` +
+                            `<w:t xml:space="preserve">Nombre del archivo: </w:t>` +
+                        `</w:r>` +
+                        `<w:r>` +
+                            `<w:rPr><w:rFonts w:ascii="Aptos" w:hAnsi="Aptos" w:cs="Aptos"/><w:color w:val="000000"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>` +
+                            `<w:t xml:space="preserve">${safeVideoName}</w:t>` +
+                        `</w:r>` +
+                    `</w:p>`
+                );
+
+                for (let cIdx = 0; cIdx < grp.captures.length; cIdx++) {
+                    const cap = grp.captures[cIdx];
+                    let pngBytes = null;
+                    try {
+                        pngBytes = await getCapturePngBytes(cap);
+                    } catch (_) {
+                        continue;
+                    }
+                    if (!pngBytes || pngBytes.length === 0) continue;
+
+                    imgIndex++;
+                    const rId = `rId${imgIndex}`;
+                    const mediaRelTarget = `media/image${imgIndex}.png`;
+                    mediaFiles.push({ path: `word/${mediaRelTarget}`, content: pngBytes });
+                    relParts.push(
+                        `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${mediaRelTarget}"/>`
+                    );
+
+                    const { width: pxW, height: pxH } = parsePngPixelDimensions(pngBytes, cap.resolution);
+                    let widthCm = TARGET_WIDTH_CM;
+                    let heightCm = widthCm * (pxH / pxW);
+                    if (heightCm > MAX_HEIGHT_CM) {
+                        heightCm = MAX_HEIGHT_CM;
+                        widthCm = heightCm * (pxW / pxH);
+                    }
+                    const cxEmu = Math.round(widthCm * EMU_PER_CM);
+                    const cyEmu = Math.round(heightCm * EMU_PER_CM);
+
+                    bodyParts.push(
+                        `<w:p>` +
+                            `<w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="140"/></w:pPr>` +
+                            `<w:r>` +
+                                `<w:drawing>` +
+                                    `<wp:inline distT="0" distB="0" distL="0" distR="0">` +
+                                        `<wp:extent cx="${cxEmu}" cy="${cyEmu}"/>` +
+                                        `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
+                                        `<wp:docPr id="${imgIndex}" name="Imagen ${imgIndex}"/>` +
+                                        `<wp:cNvGraphicFramePr>` +
+                                            `<a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>` +
+                                        `</wp:cNvGraphicFramePr>` +
+                                        `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+                                            `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+                                                `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+                                                    `<pic:nvPicPr>` +
+                                                        `<pic:cNvPr id="${imgIndex}" name="image${imgIndex}.png"/>` +
+                                                        `<pic:cNvPicPr/>` +
+                                                    `</pic:nvPicPr>` +
+                                                    `<pic:blipFill>` +
+                                                        `<a:blip r:embed="${rId}"/>` +
+                                                        `<a:stretch><a:fillRect/></a:stretch>` +
+                                                    `</pic:blipFill>` +
+                                                    `<pic:spPr>` +
+                                                        `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>` +
+                                                        `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
+                                                    `</pic:spPr>` +
+                                                `</pic:pic>` +
+                                            `</a:graphicData>` +
+                                        `</a:graphic>` +
+                                    `</wp:inline>` +
+                                `</w:drawing>` +
+                            `</w:r>` +
+                        `</w:p>`
+                    );
+                }
+            }
+
+            const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+    <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+    <Default Extension="xml" ContentType="application/xml"/>
+    <Default Extension="png" ContentType="image/png"/>
+    <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+            const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+    <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+            const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+    ${relParts.join('\n    ')}
+</Relationships>`;
+
+            const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <w:body>
+        ${bodyParts.join('\n        ')}
+        <w:sectPr>
+            <w:pgSz w:w="12240" w:h="15840"/>
+            <w:pgMar w:top="850" w:right="1020" w:bottom="850" w:left="1020" w:header="720" w:footer="720" w:gutter="0"/>
+        </w:sectPr>
+    </w:body>
+</w:document>`;
+
+            return createZipBlobFromFiles(
+                [
+                    { path: '[Content_Types].xml', content: contentTypesXml },
+                    { path: '_rels/.rels', content: rootRelsXml },
+                    { path: 'word/_rels/document.xml.rels', content: docRelsXml },
+                    { path: 'word/document.xml', content: documentXml },
+                    ...mediaFiles
+                ],
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            );
+        }
+
         let isExportingAll = false;
 
         function sanitizeExportFileName(name, fallback = 'archivo.png') {
@@ -10767,19 +10942,24 @@
             await ensureAllCapturesReady(true);
             const excelFileName = `FIRMAS_HASH_${safePrefix}.xlsx`;
             const excelBlob = buildCapturesHashExcelBlob(ordered);
-            const entries = [{ fileName: excelFileName, blob: excelBlob }];
+            const wordFileName = `CAPTURAS_${safePrefix}.docx`;
+            const wordBlob = await buildCapturesWordDocxBlob(ordered);
+            const entries = [
+                { fileName: excelFileName, blob: excelBlob },
+                { fileName: wordFileName, blob: wordBlob }
+            ];
             for (const cap of ordered) {
                 const exactBlob = await getResolvedCaptureBlob(cap);
                 if (!exactBlob) continue;
                 const finalName = cap.exportName || cap.fileName;
                 entries.push({ fileName: finalName, blob: exactBlob });
             }
-            return { excelFileName, excelBlob, entries };
+            return { excelFileName, excelBlob, wordFileName, wordBlob, entries };
         }
 
         async function downloadLooseUncompressedFiles(ordered, safePrefix, customNotice = null, toastType = 'info') {
-            const { excelFileName, entries } = await buildUncompressedExportEntries(ordered, safePrefix);
-            const msg = customNotice || `Descargando sin comprimir: ${excelFileName} y ${ordered.length} capturas PNG. Si el navegador solicita "Permitir descargas múltiples", acéptalo.`;
+            const { excelFileName, wordFileName, entries } = await buildUncompressedExportEntries(ordered, safePrefix);
+            const msg = customNotice || `Descargando sin comprimir: ${excelFileName}, ${wordFileName} y ${ordered.length} capturas PNG. Si el navegador solicita "Permitir descargas múltiples", acéptalo.`;
             downloadFileEntriesUncompressed(entries, msg, toastType);
         }
 
@@ -10824,20 +11004,23 @@
                         await downloadLooseUncompressedFiles(
                             ordered,
                             safePrefix,
-                            `El navegador no otorgó permiso de escritura en "${dirHandle.name || 'la carpeta'}". Se descargaron automáticamente el Excel y ${ordered.length} PNG sin comprimir en Descargas.`,
+                            `El navegador no otorgó permiso de escritura en "${dirHandle.name || 'la carpeta'}". Se descargaron automáticamente el Excel, el Word y ${ordered.length} PNG sin comprimir en Descargas.`,
                             'warning'
                         );
                         return;
                     }
                 }
 
-                showToast(`Guardando ${state.captures.length} capturas PNG y Excel en "${dirHandle.name}"...`, 'info');
+                showToast(`Guardando ${state.captures.length} capturas PNG, Excel y Word en "${dirHandle.name}"...`, 'info');
                 await ensureAllCapturesReady(true);
 
                 const ordered = prepareOrderedCapturesForExport();
                 const excelFileName = `FIRMAS_HASH_${safePrefix}.xlsx`;
                 const excelBlob = buildCapturesHashExcelBlob(ordered);
                 const excelBytes = new Uint8Array(await excelBlob.arrayBuffer());
+                const wordFileName = `CAPTURAS_${safePrefix}.docx`;
+                const wordBlob = await buildCapturesWordDocxBlob(ordered);
+                const wordBytes = new Uint8Array(await wordBlob.arrayBuffer());
 
                 let savedCount = 0;
                 const failedEntries = [];
@@ -10871,16 +11054,29 @@
                     failedEntries.unshift({ fileName: excelFileName, blob: excelBlob });
                 }
 
+                try {
+                    const wordHandle = await dirHandle.getFileHandle(wordFileName, { create: true });
+                    await writeBytesToFileHandle(
+                        wordHandle,
+                        wordBytes,
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    );
+                    savedCount++;
+                } catch (wordWriteErr) {
+                    console.error(`Error al escribir ${wordFileName} en la carpeta:`, wordWriteErr);
+                    failedEntries.unshift({ fileName: wordFileName, blob: wordBlob });
+                }
+
                 if (failedEntries.length === 0) {
                     showToast(
-                        `Guardado completo en "${dirHandle.name}": ${ordered.length} PNG + ${excelFileName}`,
+                        `Guardado completo en "${dirHandle.name}": ${ordered.length} PNG + ${excelFileName} + ${wordFileName}`,
                         'success',
                         { duration: 5500 }
                     );
                 } else {
                     const msg = savedCount > 0
                         ? `Se guardaron ${savedCount} archivos en "${dirHandle.name}", pero ${failedEntries.length} fueron bloqueados (OneDrive/permisos) y se descargaron automáticamente en Descargas.`
-                        : `No se pudo escribir directamente en "${dirHandle.name}" (posible bloqueo de OneDrive/permisos). Se descargaron automáticamente ${ordered.length} PNG + ${excelFileName} en Descargas.`;
+                        : `No se pudo escribir directamente en "${dirHandle.name}" (posible bloqueo de OneDrive/permisos). Se descargaron automáticamente ${ordered.length} PNG + ${excelFileName} + ${wordFileName} en Descargas.`;
                     downloadFileEntriesUncompressed(failedEntries, msg, 'warning');
                 }
             } catch (err) {
@@ -10890,13 +11086,13 @@
 
                 // Known Opera / Opera GX & restricted-context issue:
                 // Selecting a folder in the native dialog closes it and rejects with AbortError without showing a permission prompt.
-                // Automatically save all PNGs + Excel uncompressed via native browser downloads so nothing is lost.
+                // Automatically save all PNGs + Excel + Word uncompressed via native browser downloads so nothing is lost.
                 if (!pickedDir && (isOpera || errName !== 'AbortError' || elapsed <= 250)) {
                     await ensureAllCapturesReady(true);
                     const ordered = prepareOrderedCapturesForExport();
                     const reason = isOpera
-                        ? `Opera bloqueó la escritura directa en la carpeta seleccionada. Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx y ${ordered.length} PNG en Descargas.`
-                        : `El navegador bloqueó el acceso directo a la carpeta (${errName || 'restricción'}). Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx y ${ordered.length} PNG en Descargas.`;
+                        ? `Opera bloqueó la escritura directa en la carpeta seleccionada. Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx, CAPTURAS_${safePrefix}.docx y ${ordered.length} PNG en Descargas.`
+                        : `El navegador bloqueó el acceso directo a la carpeta (${errName || 'restricción'}). Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx, CAPTURAS_${safePrefix}.docx y ${ordered.length} PNG en Descargas.`;
                     await downloadLooseUncompressedFiles(ordered, safePrefix, reason, 'warning');
                     return;
                 }
@@ -10905,11 +11101,11 @@
                 // Offer an immediate 1-click uncompressed download inside the toast (no modal) without forcing unwanted downloads on Cancel.
                 if (!pickedDir && errName === 'AbortError') {
                     showToast(
-                        'La ventana de carpeta se cerró sin permiso de escritura. Si seleccionaste una carpeta y no guardó, pulsa "Guardar ahora" para descargar PNG + Excel sin comprimir.',
+                        'La ventana de carpeta se cerró sin permiso de escritura. Si seleccionaste una carpeta y no guardó, pulsa "Guardar ahora" para descargar PNG + Excel + Word sin comprimir.',
                         'warning',
                         {
                             duration: 10000,
-                            actionLabel: 'Guardar ahora (PNG + Excel)',
+                            actionLabel: 'Guardar ahora (PNG + Excel + Word)',
                             onAction: async () => {
                                 await ensureAllCapturesReady(true);
                                 const ordered = prepareOrderedCapturesForExport();
@@ -10926,7 +11122,7 @@
                 await downloadLooseUncompressedFiles(
                     ordered,
                     safePrefix,
-                    `No se pudo escribir en la carpeta seleccionada. Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx y ${ordered.length} PNG en Descargas.`,
+                    `No se pudo escribir en la carpeta seleccionada. Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx, CAPTURAS_${safePrefix}.docx y ${ordered.length} PNG en Descargas.`,
                     'warning'
                 );
             } finally {
