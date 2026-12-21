@@ -205,11 +205,28 @@
             align-items: start;
         }
         .sidebar-col {
+            position: sticky;
+            top: 0.9rem;
+            max-height: calc(100vh - 1.8rem);
+            overflow-y: auto;
+            overflow-x: hidden;
             display: flex;
             flex-direction: column;
-            gap: 1rem;
+            gap: 0.9rem;
             min-width: 0;
+            padding: 0.72rem;
+            border-radius: 1.05rem;
+            background: rgba(15, 23, 42, 0.56);
+            border: 1px solid rgba(56, 189, 248, 0.34);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 22px 48px -16px rgba(0, 0, 0, 0.75);
+            scrollbar-width: thin;
+            scrollbar-color: rgba(56, 189, 248, 0.55) rgba(2, 6, 23, 0.45);
         }
+        .sidebar-col::-webkit-scrollbar { width: 6px; }
+        .sidebar-col::-webkit-scrollbar-track { background: rgba(2, 6, 23, 0.4); border-radius: 9999px; }
+        .sidebar-col::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.5); border-radius: 9999px; }
         .stage-col {
             display: flex;
             flex-direction: column;
@@ -657,7 +674,14 @@
             grid-column: 2;
             grid-row: 2;
             position: relative;
-            background: #ffffff;
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(45deg, #e8eef5 25%, transparent 25%),
+                linear-gradient(-45deg, #e8eef5 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #e8eef5 75%),
+                linear-gradient(-45deg, transparent 75%, #e8eef5 75%);
+            background-size: 18px 18px;
+            background-position: 0 0, 0 9px, 9px -9px, -9px 0;
             border: 1px solid #cbd5e1;
             border-radius: 0 0 0.45rem 0;
             box-shadow: 0 24px 55px -12px rgba(0, 0, 0, 0.78);
@@ -668,6 +692,11 @@
             touch-action: none;
             user-select: none;
             cursor: default;
+            background: transparent;
+        }
+        .btn-mini:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
         }
         /* Tiradores interactivos para ajustar ancho y alto del lienzo arrastrando */
         .canvas-resize-handle {
@@ -861,6 +890,11 @@
         @media (max-width: 1080px) {
             .workspace {
                 grid-template-columns: 1fr;
+            }
+            .sidebar-col {
+                position: static;
+                max-height: none;
+                overflow: visible;
             }
         }
         @media (max-width: 639px) {
@@ -1106,27 +1140,29 @@
 
         <!-- COLUMNA DERECHA: LIENZO INTERACTIVO CON REGLAS HORIZONTAL Y VERTICAL -->
         <section class="stage-col">
-            <!-- Barra superior de medidas y exportación -->
+            <!-- Barra superior de medidas, deshacer y exportación PNG transparente -->
             <div class="glass-panel stage-topbar">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.42rem;">
                     <span id="canvasDimBadge" class="badge-pill badge-teal font-mono">20.0 cm × 12.0 cm</span>
-                    <span id="exportResBadge" class="badge-pill badge-cyan font-mono">2362 × 1417 px · 300 DPI</span>
+                    <span id="exportResBadge" class="badge-pill badge-cyan font-mono">2362 × 1417 px · PNG Transparente</span>
+                    <button type="button" id="btnUndo" class="btn-mini" onclick="undoLastAction()" disabled title="Deshacer último cambio (Ctrl + Z)">↶ Deshacer</button>
+                    <button type="button" id="btnRedo" class="btn-mini" onclick="redoLastAction()" disabled title="Rehacer cambio (Ctrl + Y)">↷ Rehacer</button>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;">
-                    <button type="button" id="btnCopyPng" class="btn-copy" onclick="copyCompositionToClipboard()" title="Copiar captura al portapapeles para pegar directamente en Word (Ctrl+V)">
+                    <button type="button" id="btnCopyPng" class="btn-copy" onclick="copyCompositionToClipboard()" title="Copiar captura PNG transparente al portapapeles para pegar directamente en Word (Ctrl+V)">
                         <svg style="width:0.95rem;height:0.95rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                         </svg>
-                        <span>Copiar para Word</span>
+                        <span>Copiar PNG Transparente</span>
                     </button>
-                    <button type="button" id="btnExportPng" class="btn-primary" onclick="exportCompositionPng()" title="Descargar imagen PNG en 300 DPI con medidas exactas en cm">
+                    <button type="button" id="btnExportPng" class="btn-primary" onclick="exportCompositionPng()" title="Descargar imagen PNG transparente en 300 DPI con medidas exactas en cm">
                         <svg style="width:0.98rem;height:0.98rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="7 10 12 15 17 10"/>
                             <line x1="12" y1="15" x2="12" y2="3"/>
                         </svg>
-                        <span id="btnExportLabel">Exportar Captura PNG (20 cm)</span>
+                        <span id="btnExportLabel">Exportar PNG Transparente (20 cm)</span>
                     </button>
                 </div>
             </div>
@@ -1135,7 +1171,7 @@
             <div id="selectedToolbar" class="selected-toolbar hidden">
                 <span id="selectedNameLabel" style="font-size:11.5px;font-weight:800;color:#5eead4;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Dispositivo</span>
                 <span class="toolbar-sep"></span>
-                <button type="button" id="btnCropMode" class="btn-mini" onclick="toggleCropMode()" title="Activar/desactivar recorte manual de bordes en esta imagen">
+                <button type="button" id="btnCropMode" class="btn-mini" onclick="toggleCropMode()" title="Activar/desactivar recorte manual (CTRL = esquina libre/diagonal · SHIFT + clic = agregar punto)">
                     <svg style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M6 2v14a2 2 0 0 0 2 2h14"/>
                         <path d="M18 22V8a2 2 0 0 0-2-2H2"/>
@@ -1166,7 +1202,7 @@
                 <button type="button" class="btn-mini is-danger" onclick="deleteSelected()" title="Eliminar (Supr)">Eliminar</button>
             </div>
 
-            <!-- Lienzo blanco interactivo con reglas horizontal y vertical -->
+            <!-- Lienzo transparente interactivo con reglas horizontal y vertical -->
             <div class="glass-panel canvas-shell">
                 <div id="sheetGrid" class="sheet-grid">
                     <div class="ruler-corner font-mono" title="Medidas en centímetros">cm</div>
@@ -1180,8 +1216,8 @@
                     </div>
                 </div>
                 <div class="stage-hint-bar">
-                    <span>💡 Haz clic en una foto para moverla, redimensionarla, girarla (<b style="color:#38bdf8;">↻</b>) o activa <b style="color:#fbbf24;">Recortar</b> para cortar bordes. Arrastra los bordes azules del lienzo para ajustar ancho/alto.</span>
-                    <span>Flechas <b class="font-mono">← ↑ → ↓</b> ajustan posición · <b class="font-mono">Supr</b> elimina</span>
+                    <span>💡 En <b style="color:#fbbf24;">Recortar</b>: arrastra bordes · <b class="font-mono" style="color:#5eead4;">CTRL</b> + arrastrar = recorte libre/diagonal · <b class="font-mono" style="color:#34d399;">SHIFT</b> + clic = agregar punto</span>
+                    <span><b class="font-mono">Ctrl+Z</b> deshacer · Flechas <b class="font-mono">← ↑ → ↓</b> mover · <b class="font-mono">Supr</b> eliminar</span>
                 </div>
             </div>
         </section>
@@ -1318,7 +1354,7 @@
         const EXPORT_PX_PER_CM = EXPORT_DPI / 2.54; // ~118.1102 px/cm -> 20 cm = 2362 px
 
         const state = {
-            items: [], // [{ id, name, origCanvas, cutoutCanvas, activeCanvas, thumbUrl, useOriginal, cutoutMode, tolerance, crop:{left,top,right,bottom}, cx, cy, w, h, baseW, baseH, angleRad }]
+            items: [], // [{ id, name, origCanvas, cutoutCanvas, activeCanvas, thumbUrl, useOriginal, cutoutMode, tolerance, crop:{left,top,right,bottom}, cropPoly:[{u,v},...], cx, cy, w, h, baseW, baseH, angleRad }]
             selectedId: null,
             selectedLegend: false,
             cropMode: false,
@@ -1336,8 +1372,18 @@
                 freeX: 735,
                 freeY: 240
             },
-            snapGuides: [] // [{ type: 'v'|'h', pos }]
+            snapGuides: [], // [{ type: 'v'|'h', pos }]
+            shiftHoverInsert: null, // { edgeIndex, u, v, lx, ly }
+            ctrlKeyHeld: false,
+            shiftKeyHeld: false
         };
+
+        // Historial de Deshacer / Rehacer (Ctrl + Z / Ctrl + Y)
+        const MAX_UNDO_HISTORY = 50;
+        const undoStack = [];
+        const redoStack = [];
+        let lastKeyNudgeUndoAt = 0;
+        let sliderUndoPending = false;
 
         let bgWorker = null;
         let bgJobSeq = 0;
@@ -1372,14 +1418,81 @@
             return Math.max(Math.round(6 * PX_PER_CM), Math.round(state.canvasHeightCm * PX_PER_CM));
         }
 
+        function clamp01(val) {
+            return Math.max(0, Math.min(1, val));
+        }
+
+        function makeRectCropPoly(l = 0, t = 0, r = 1, b = 1) {
+            return [
+                { u: l, v: t },
+                { u: r, v: t },
+                { u: r, v: b },
+                { u: l, v: b }
+            ];
+        }
+
+        function computePolyBounds(poly) {
+            if (!poly || !poly.length) return { left: 0, top: 0, right: 1, bottom: 1 };
+            let minU = 1, maxU = 0, minV = 1, maxV = 0;
+            for (const p of poly) {
+                if (p.u < minU) minU = p.u;
+                if (p.u > maxU) maxU = p.u;
+                if (p.v < minV) minV = p.v;
+                if (p.v > maxV) maxV = p.v;
+            }
+            return {
+                left: clamp01(minU),
+                top: clamp01(minV),
+                right: clamp01(maxU),
+                bottom: clamp01(maxV)
+            };
+        }
+
+        function getItemCropPoly(item) {
+            if (!item.cropPoly || item.cropPoly.length < 3) {
+                const c = item.crop || { left: 0, top: 0, right: 1, bottom: 1 };
+                item.cropPoly = makeRectCropPoly(c.left, c.top, c.right, c.bottom);
+            }
+            return item.cropPoly;
+        }
+
         function getItemCrop(item) {
-            if (!item.crop) item.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+            if (!item.crop) {
+                item.crop = computePolyBounds(getItemCropPoly(item));
+            }
             return item.crop;
         }
 
+        function syncItemCropFromPoly(item) {
+            const poly = getItemCropPoly(item);
+            item.crop = computePolyBounds(poly);
+            return item.crop;
+        }
+
+        function isRectCropPoly(poly) {
+            if (!poly || poly.length !== 4) return false;
+            const b = computePolyBounds(poly);
+            const eps = 0.0025;
+            const expected = [
+                [b.left, b.top],
+                [b.right, b.top],
+                [b.right, b.bottom],
+                [b.left, b.bottom]
+            ];
+            for (let i = 0; i < 4; i++) {
+                if (Math.abs(poly[i].u - expected[i][0]) > eps || Math.abs(poly[i].v - expected[i][1]) > eps) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         function isItemCropped(item) {
-            if (!item || !item.crop) return false;
-            return item.crop.left > 0.004 || item.crop.top > 0.004 || item.crop.right < 0.996 || item.crop.bottom < 0.996;
+            if (!item) return false;
+            const poly = getItemCropPoly(item);
+            if (!isRectCropPoly(poly)) return true;
+            const c = getItemCrop(item);
+            return c.left > 0.004 || c.top > 0.004 || c.right < 0.996 || c.bottom < 0.996;
         }
 
         function getItemVisibleAspect(item) {
@@ -1387,6 +1500,229 @@
             const sw = Math.max(0.05, c.right - c.left) * item.activeCanvas.width;
             const sh = Math.max(0.05, c.bottom - c.top) * item.activeCanvas.height;
             return sw / Math.max(1, sh);
+        }
+
+        // Mapeo entre coordenadas UV [0..1] de la imagen fuente y coordenadas locales del dispositivo
+        function getItemFullFrameLocal(item, scaleFactor = 1) {
+            const c = getItemCrop(item);
+            const fracW = Math.max(0.02, c.right - c.left);
+            const fracH = Math.max(0.02, c.bottom - c.top);
+            const dw = item.w * scaleFactor;
+            const dh = item.h * scaleFactor;
+            const fullW = dw / fracW;
+            const fullH = dh / fracH;
+            return {
+                fullW,
+                fullH,
+                fullLeft: -dw / 2 - c.left * fullW,
+                fullTop: -dh / 2 - c.top * fullH
+            };
+        }
+
+        function polyVertexToLocal(p, frame) {
+            return {
+                x: frame.fullLeft + p.u * frame.fullW,
+                y: frame.fullTop + p.v * frame.fullH
+            };
+        }
+
+        function localToSourceUV(lx, ly, frame) {
+            return {
+                u: clamp01((lx - frame.fullLeft) / Math.max(1, frame.fullW)),
+                v: clamp01((ly - frame.fullTop) / Math.max(1, frame.fullH))
+            };
+        }
+
+        function findClosestPolyEdge(lp, localPts) {
+            let best = null;
+            const n = localPts.length;
+            for (let i = 0; i < n; i++) {
+                const a = localPts[i];
+                const b = localPts[(i + 1) % n];
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const lenSq = dx * dx + dy * dy;
+                const t = lenSq > 1e-6 ? Math.max(0.06, Math.min(0.94, ((lp.x - a.x) * dx + (lp.y - a.y) * dy) / lenSq)) : 0.5;
+                const px = a.x + t * dx;
+                const py = a.y + t * dy;
+                const dist = Math.hypot(lp.x - px, lp.y - py);
+                if (!best || dist < best.dist) {
+                    best = { edgeIndex: i, t, lx: px, ly: py, dist };
+                }
+            }
+            return best;
+        }
+
+        function getRotatedResizeCursor(baseAngleDeg, itemAngleRad) {
+            const total = (((baseAngleDeg + (itemAngleRad || 0) * 180 / Math.PI) % 180) + 180) % 180;
+            if (total < 22.5 || total >= 157.5) return 'ew-resize';
+            if (total < 67.5) return 'nwse-resize';
+            if (total < 112.5) return 'ns-resize';
+            return 'nesw-resize';
+        }
+
+        // Rotación exacta de 90° en píxeles para que la imagen quede vertical/horizontal real y sus controles jamás queden volteados
+        function rotateCanvas90(srcCanvas, stepsCW) {
+            const steps = ((stepsCW % 4) + 4) % 4;
+            if (!srcCanvas || steps === 0) return srcCanvas;
+            const w = srcCanvas.width;
+            const h = srcCanvas.height;
+            const out = document.createElement('canvas');
+            out.width = (steps % 2 === 1) ? h : w;
+            out.height = (steps % 2 === 1) ? w : h;
+            const ctx = out.getContext('2d');
+            if (steps === 1) {
+                ctx.translate(h, 0);
+                ctx.rotate(Math.PI / 2);
+            } else if (steps === 2) {
+                ctx.translate(w, h);
+                ctx.rotate(Math.PI);
+            } else if (steps === 3) {
+                ctx.translate(0, w);
+                ctx.rotate(-Math.PI / 2);
+            }
+            ctx.drawImage(srcCanvas, 0, 0);
+            return out;
+        }
+
+        function rotatePointUV90(u, v, stepsCW) {
+            const steps = ((stepsCW % 4) + 4) % 4;
+            if (steps === 1) return { u: clamp01(1 - v), v: clamp01(u) };
+            if (steps === 2) return { u: clamp01(1 - u), v: clamp01(1 - v) };
+            if (steps === 3) return { u: clamp01(v), v: clamp01(1 - u) };
+            return { u: clamp01(u), v: clamp01(v) };
+        }
+
+        function bakeItemRotation90(item, stepsCW) {
+            const steps = ((stepsCW % 4) + 4) % 4;
+            if (!item || steps === 0) return;
+            const wasOrig = item.activeCanvas === item.origCanvas;
+            const wasRect = isRectCropPoly(getItemCropPoly(item));
+
+            item.origCanvas = rotateCanvas90(item.origCanvas, steps);
+            if (item.cutoutCanvas) {
+                item.cutoutCanvas = rotateCanvas90(item.cutoutCanvas, steps);
+            }
+            item.activeCanvas = (wasOrig || !item.cutoutCanvas) ? item.origCanvas : item.cutoutCanvas;
+            item.thumbUrl = makeThumbDataUrl(item.activeCanvas);
+
+            const rotatedPoly = getItemCropPoly(item).map(p => rotatePointUV90(p.u, p.v, steps));
+            if (wasRect) {
+                const nb = computePolyBounds(rotatedPoly);
+                item.cropPoly = makeRectCropPoly(nb.left, nb.top, nb.right, nb.bottom);
+            } else {
+                item.cropPoly = rotatedPoly;
+            }
+            syncItemCropFromPoly(item);
+
+            if (steps % 2 === 1) {
+                const oldW = item.w;
+                item.w = item.h;
+                item.h = oldW;
+                const oldBaseW = item.baseW;
+                item.baseW = item.baseH;
+                item.baseH = oldBaseW;
+            }
+        }
+
+        // Instantáneas de historial para Ctrl + Z / Ctrl + Y
+        function captureSnapshot() {
+            return {
+                items: state.items.map(it => ({
+                    ...it,
+                    crop: { ...getItemCrop(it) },
+                    cropPoly: getItemCropPoly(it).map(p => ({ u: p.u, v: p.v }))
+                })),
+                selectedId: state.selectedId,
+                selectedLegend: state.selectedLegend,
+                cropMode: state.cropMode,
+                canvasWidthCm: state.canvasWidthCm,
+                canvasHeightCm: state.canvasHeightCm,
+                autoHeight: state.autoHeight,
+                legend: { ...state.legend }
+            };
+        }
+
+        function updateUndoRedoButtons() {
+            const btnU = document.getElementById('btnUndo');
+            const btnR = document.getElementById('btnRedo');
+            if (btnU) btnU.disabled = undoStack.length === 0;
+            if (btnR) btnR.disabled = redoStack.length === 0;
+        }
+
+        function pushUndoSnapshot(explicitSnap = null) {
+            const snap = explicitSnap || captureSnapshot();
+            undoStack.push(snap);
+            if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
+            redoStack.length = 0;
+            updateUndoRedoButtons();
+        }
+
+        function restoreSnapshot(snap) {
+            if (!snap) return;
+            state.items = snap.items.map(it => ({
+                ...it,
+                crop: { ...it.crop },
+                cropPoly: (it.cropPoly || makeRectCropPoly(it.crop.left, it.crop.top, it.crop.right, it.crop.bottom)).map(p => ({ u: p.u, v: p.v }))
+            }));
+            state.selectedId = snap.selectedId;
+            state.selectedLegend = snap.selectedLegend;
+            state.cropMode = snap.cropMode && state.items.some(i => i.id === snap.selectedId);
+            state.canvasWidthCm = snap.canvasWidthCm;
+            state.canvasHeightCm = snap.canvasHeightCm;
+            state.autoHeight = snap.autoHeight;
+            state.legend = { ...snap.legend };
+            state.snapGuides = [];
+            state.shiftHoverInsert = null;
+
+            // Sincronizar controles UI con el estado restaurado
+            const chkAuto = document.getElementById('chkAutoHeight');
+            if (chkAuto) chkAuto.checked = state.autoHeight;
+            const inCarp = document.getElementById('inputCarpeta');
+            if (inCarp) inCarp.value = state.legend.carpeta || '';
+            const inLlam = document.getElementById('inputLlamado');
+            if (inLlam) inLlam.value = state.legend.llamado || '';
+            const inExt = document.getElementById('inputExtra');
+            if (inExt) inExt.value = state.legend.extra || '';
+            const selOri = document.getElementById('legendOrientSelect');
+            if (selOri) selOri.value = state.legend.orient || 'v90';
+            const selPos = document.getElementById('legendPosSelect');
+            if (selPos) selPos.value = state.legend.position || 'right';
+            const selFont = document.getElementById('legendFontSelect');
+            if (selFont) selFont.value = state.legend.fontStyle || 'aptos';
+            const slSize = document.getElementById('legendSizeSlider');
+            if (slSize) slSize.value = state.legend.sizePt || 32;
+            const lblSize = document.getElementById('legendSizeVal');
+            if (lblSize) lblSize.textContent = `${state.legend.sizePt || 32} pt`;
+
+            renderPhotoList();
+            syncSelectedToolbar();
+            renderStage();
+            updateUndoRedoButtons();
+        }
+
+        function undoLastAction() {
+            if (!undoStack.length) {
+                showToast('No hay más cambios por deshacer.');
+                return;
+            }
+            redoStack.push(captureSnapshot());
+            if (redoStack.length > MAX_UNDO_HISTORY) redoStack.shift();
+            const prev = undoStack.pop();
+            restoreSnapshot(prev);
+            showToast('Cambio deshecho (Ctrl + Z).');
+        }
+
+        function redoLastAction() {
+            if (!redoStack.length) {
+                showToast('No hay cambios por rehacer.');
+                return;
+            }
+            undoStack.push(captureSnapshot());
+            if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
+            const next = redoStack.pop();
+            restoreSnapshot(next);
+            showToast('Cambio rehecho (Ctrl + Y).');
         }
 
         function setAiProgressUI(visible, label = '', pct = 0, sub = '') {
@@ -1838,6 +2174,7 @@
                 return;
             }
 
+            const preSnap = captureSnapshot();
             const prevCount = state.items.length;
             const stageW = getStageWidthPx();
             let added = 0;
@@ -1872,6 +2209,7 @@
                     cutoutMode: 'original',
                     tolerance: 44,
                     crop: { left: 0, top: 0, right: 1, bottom: 1 },
+                    cropPoly: makeRectCropPoly(),
                     cx: stageW * 0.42,
                     cy: 220,
                     w: initW,
@@ -1888,6 +2226,7 @@
             }
 
             if (!added) return;
+            pushUndoSnapshot(preSnap);
 
             const preferredCols = state.items.length <= 2 ? 2 : (state.items.length <= 4 ? 2 : 3);
             if (prevCount === 0 || added >= 2) {
@@ -1913,6 +2252,7 @@
 
         async function removeBgAllWithAI() {
             if (!state.items.length) return;
+            pushUndoSnapshot();
             aiBackendFailed = false;
             let done = 0;
             let fallbackUsed = false;
@@ -1934,6 +2274,7 @@
                 item.useOriginal = false;
                 item.activeCanvas = item.cutoutCanvas;
                 item.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+                item.cropPoly = makeRectCropPoly();
                 const aspect = getItemVisibleAspect(item);
                 item.w = Math.round(item.h * aspect);
                 item.baseW = item.w;
@@ -1972,6 +2313,7 @@
 
         function autoArrangePhotos(cols = 2, announce = true) {
             if (!state.items.length) return;
+            if (announce) pushUndoSnapshot();
             const area = getAvailableDeviceArea();
             const n = state.items.length;
             const actualCols = Math.max(1, Math.min(cols, n));
@@ -2027,6 +2369,7 @@
                 showToast('Carga al menos 2 fotos para igualar sus alturas.');
                 return;
             }
+            pushUndoSnapshot();
             const ref = state.items.find(i => i.id === state.selectedId) || state.items[0];
             const targetH = ref.h;
             state.items.forEach((item) => {
@@ -2075,6 +2418,7 @@
             }
 
             const cm = Math.max(6.0, Math.min(60.0, Math.ceil((maxBottom / PX_PER_CM) * 10) / 10));
+            if (announce && cm !== state.canvasHeightCm) pushUndoSnapshot();
             state.canvasHeightCm = cm;
             updateCanvasDimensionsUI();
             renderStage();
@@ -2089,7 +2433,9 @@
         function setCanvasWidthCm(val) {
             const num = parseFloat(val);
             if (!isFinite(num)) return;
-            state.canvasWidthCm = Math.max(8.0, Math.min(32.0, Math.round(num * 10) / 10));
+            const next = Math.max(8.0, Math.min(32.0, Math.round(num * 10) / 10));
+            if (next !== state.canvasWidthCm) pushUndoSnapshot();
+            state.canvasWidthCm = next;
             updateCanvasDimensionsUI();
             renderStage();
         }
@@ -2101,9 +2447,11 @@
         function setCanvasHeightCm(val) {
             const num = parseFloat(val);
             if (!isFinite(num)) return;
+            const next = Math.max(6.0, Math.min(60.0, Math.round(num * 10) / 10));
+            if (next !== state.canvasHeightCm) pushUndoSnapshot();
             document.getElementById('chkAutoHeight').checked = false;
             state.autoHeight = false;
-            state.canvasHeightCm = Math.max(6.0, Math.min(60.0, Math.round(num * 10) / 10));
+            state.canvasHeightCm = next;
             updateCanvasDimensionsUI();
             renderStage();
         }
@@ -2118,13 +2466,13 @@
             const expW = Math.round(wCm * EXPORT_PX_PER_CM);
             const expH = Math.round(hCm * EXPORT_PX_PER_CM);
             document.getElementById('canvasDimBadge').textContent = `${wCm.toFixed(1)} cm × ${hCm.toFixed(1)} cm`;
-            document.getElementById('exportResBadge').textContent = `${expW} × ${expH} px · ${EXPORT_DPI} DPI`;
+            document.getElementById('exportResBadge').textContent = `${expW} × ${expH} px · PNG Transparente`;
             const wInp = document.getElementById('inputCanvasWidthCm');
             const hInp = document.getElementById('inputCanvasHeightCm');
             if (wInp && document.activeElement !== wInp) wInp.value = wCm.toFixed(1);
             if (hInp && document.activeElement !== hInp) hInp.value = hCm.toFixed(1);
             const expLbl = document.getElementById('btnExportLabel');
-            if (expLbl) expLbl.textContent = `Exportar Captura PNG (${wCm.toFixed(wCm % 1 === 0 ? 0 : 1)} cm)`;
+            if (expLbl) expLbl.textContent = `Exportar PNG Transparente (${wCm.toFixed(wCm % 1 === 0 ? 0 : 1)} cm)`;
         }
 
         // =========================================================
@@ -2343,7 +2691,7 @@
             }
         }
 
-        function drawRotateIconHandle(ctx, x, y, radius = 12) {
+        function drawRotateIconHandle(ctx, x, y, radius = 12, counterAngleRad = 0) {
             ctx.save();
             ctx.translate(x, y);
             ctx.shadowColor = 'rgba(2, 6, 23, 0.35)';
@@ -2357,6 +2705,9 @@
             ctx.fill();
             ctx.stroke();
             ctx.shadowColor = 'transparent';
+
+            // Mantener el ícono ↻ siempre derecho aunque la imagen tenga un ángulo libre
+            if (counterAngleRad) ctx.rotate(-counterAngleRad);
 
             // Flecha circular de giro (↻) muy clara
             const ar = radius * 0.52;
@@ -2383,8 +2734,8 @@
 
         function drawCompositionOnto(ctx, scaleFactor, stageW, stageH, includeChrome) {
             ctx.save();
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, stageW * scaleFactor, stageH * scaleFactor);
+            // Fondo 100% transparente (canal alfa = 0 en exportación/copia PNG; en vista previa el patrón CSS muestra la transparencia)
+            ctx.clearRect(0, 0, stageW * scaleFactor, stageH * scaleFactor);
 
             const useShadow = document.getElementById('chkDeviceShadow').checked;
 
@@ -2392,35 +2743,34 @@
             if (includeChrome && state.items.length === 0 && !hasLegendText()) {
                 ctx.save();
                 ctx.scale(scaleFactor, scaleFactor);
-                ctx.strokeStyle = '#e2e8f0';
+                ctx.strokeStyle = '#cbd5e1';
                 ctx.setLineDash([8, 6]);
                 ctx.lineWidth = 2;
                 ctx.strokeRect(26, 26, stageW - 52, stageH - 52);
                 ctx.setLineDash([]);
-                ctx.fillStyle = '#64748b';
+                ctx.fillStyle = '#475569';
                 ctx.font = '700 18px system-ui, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(`Lienzo Forense (${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm)`, stageW / 2, stageH / 2 - 18);
-                ctx.fillStyle = '#94a3b8';
+                ctx.fillText(`Lienzo Transparente (${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm)`, stageW / 2, stageH / 2 - 18);
+                ctx.fillStyle = '#64748b';
                 ctx.font = '500 13px system-ui, sans-serif';
                 ctx.fillText('Sube N fotos de dispositivos y escribe la Carpeta / Llamado a la izquierda.', stageW / 2, stageH / 2 + 12);
-                ctx.fillText('Se cargan al instante; recorta manualmente o usa "Recortar IA" cuando lo necesites.', stageW / 2, stageH / 2 + 34);
+                ctx.fillText('Exporta o copia en PNG transparente (300 DPI). Recorta recto o diagonal con CTRL / SHIFT.', stageW / 2, stageH / 2 + 34);
                 ctx.restore();
                 ctx.restore();
                 return;
             }
 
-            // Dibujar cada dispositivo (respetando su recorte manual crop)
+            // Dibujar cada dispositivo (respetando su recorte rectangular o poligonal diagonal)
             state.items.forEach((item) => {
                 const src = item.activeCanvas;
-                const c = getItemCrop(item);
-                const sx = c.left * src.width;
-                const sy = c.top * src.height;
-                const sw = Math.max(2, (c.right - c.left) * src.width);
-                const sh = Math.max(2, (c.bottom - c.top) * src.height);
+                const poly = getItemCropPoly(item);
+                const c = syncItemCropFromPoly(item);
+                const rectPoly = isRectCropPoly(poly);
                 const dw = item.w * scaleFactor;
                 const dh = item.h * scaleFactor;
+                const frame = getItemFullFrameLocal(item, scaleFactor);
 
                 ctx.save();
                 ctx.translate(item.cx * scaleFactor, item.cy * scaleFactor);
@@ -2428,27 +2778,41 @@
                 ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = 'high';
 
-                // Si estamos en Modo Recorte sobre esta imagen, mostrar el área recortada atenuada como referencia visual
+                // En Modo Recorte sobre esta imagen, mostrar el área completa atenuada como referencia visual
                 if (includeChrome && state.cropMode && item.id === state.selectedId) {
-                    const fracW = Math.max(0.05, c.right - c.left);
-                    const fracH = Math.max(0.05, c.bottom - c.top);
-                    const fullW = dw / fracW;
-                    const fullH = dh / fracH;
-                    const fullX = -dw / 2 - c.left * fullW;
-                    const fullY = -dh / 2 - c.top * fullH;
                     ctx.save();
                     ctx.globalAlpha = 0.28;
-                    ctx.drawImage(src, 0, 0, src.width, src.height, fullX, fullY, fullW, fullH);
+                    ctx.drawImage(src, 0, 0, src.width, src.height, frame.fullLeft, frame.fullTop, frame.fullW, frame.fullH);
                     ctx.restore();
                 }
 
-                if (useShadow && !item.useOriginal) {
-                    ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-                    ctx.shadowBlur = 12 * scaleFactor;
-                    ctx.shadowOffsetX = 3 * scaleFactor;
-                    ctx.shadowOffsetY = 5 * scaleFactor;
+                if (rectPoly) {
+                    const sx = c.left * src.width;
+                    const sy = c.top * src.height;
+                    const sw = Math.max(2, (c.right - c.left) * src.width);
+                    const sh = Math.max(2, (c.bottom - c.top) * src.height);
+                    if (useShadow && !item.useOriginal) {
+                        ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+                        ctx.shadowBlur = 12 * scaleFactor;
+                        ctx.shadowOffsetX = 3 * scaleFactor;
+                        ctx.shadowOffsetY = 5 * scaleFactor;
+                    }
+                    ctx.drawImage(src, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
+                } else {
+                    // Recorte poligonal libre / diagonal con bordes transparentes nítidos
+                    ctx.save();
+                    ctx.beginPath();
+                    poly.forEach((p, idx) => {
+                        const lx = frame.fullLeft + p.u * frame.fullW;
+                        const ly = frame.fullTop + p.v * frame.fullH;
+                        if (idx === 0) ctx.moveTo(lx, ly);
+                        else ctx.lineTo(lx, ly);
+                    });
+                    ctx.closePath();
+                    ctx.clip();
+                    ctx.drawImage(src, 0, 0, src.width, src.height, frame.fullLeft, frame.fullTop, frame.fullW, frame.fullH);
+                    ctx.restore();
                 }
-                ctx.drawImage(src, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
                 ctx.restore();
 
                 if (state.legend.position === 'per_item' && hasLegendText()) {
@@ -2500,67 +2864,127 @@
                     const hw = sel.w / 2, hh = sel.h / 2;
 
                     if (state.cropMode) {
-                        // MODO RECORTE MANUAL: marco ámbar + escuadras gruesas en esquinas y barras en los 4 lados
-                        ctx.strokeStyle = '#f59e0b';
+                        // MODO RECORTE MANUAL (Rectangular + Poligonal Libre con CTRL + Agregar Puntos con SHIFT)
+                        const poly = getItemCropPoly(sel);
+                        const rectPoly = isRectCropPoly(poly);
+                        const frame = getItemFullFrameLocal(sel, 1);
+                        const localPts = poly.map(p => polyVertexToLocal(p, frame));
+                        const freeModeActive = state.ctrlKeyHeld || !rectPoly;
+
+                        // Contorno del polígono de recorte
+                        ctx.strokeStyle = freeModeActive ? '#14b8a6' : '#f59e0b';
                         ctx.lineWidth = 2.2;
                         ctx.setLineDash([6, 4]);
-                        ctx.strokeRect(-hw, -hh, sel.w, sel.h);
+                        ctx.beginPath();
+                        localPts.forEach((p, idx) => {
+                            if (idx === 0) ctx.moveTo(p.x, p.y);
+                            else ctx.lineTo(p.x, p.y);
+                        });
+                        ctx.closePath();
+                        ctx.stroke();
                         ctx.setLineDash([]);
 
-                        // Escuadras en las 4 esquinas
-                        const L = 16;
-                        ctx.strokeStyle = '#d97706';
-                        ctx.lineWidth = 4;
-                        ctx.lineCap = 'square';
-                        const corners = [
-                            [-hw, -hh, 1, 1],
-                            [hw, -hh, -1, 1],
-                            [hw, hh, -1, -1],
-                            [-hw, hh, 1, -1]
-                        ];
-                        corners.forEach(([cx, cy, dx, dy]) => {
-                            ctx.beginPath();
-                            ctx.moveTo(cx, cy + dy * L);
-                            ctx.lineTo(cx, cy);
-                            ctx.lineTo(cx + dx * L, cy);
-                            ctx.stroke();
-                        });
-
-                        // Barras de recorte en los 4 bordes
-                        ctx.fillStyle = '#f59e0b';
+                        // Barras en el punto medio de cada arista (orientadas a lo largo de la arista)
+                        ctx.fillStyle = freeModeActive ? '#0d9488' : '#f59e0b';
                         ctx.strokeStyle = '#ffffff';
                         ctx.lineWidth = 1.5;
-                        const barLen = 22, barThick = 6;
-                        const edgeBars = [
-                            [-barLen / 2, -hh - barThick / 2, barLen, barThick],
-                            [-barLen / 2, hh - barThick / 2, barLen, barThick],
-                            [-hw - barThick / 2, -barLen / 2, barThick, barLen],
-                            [hw - barThick / 2, -barLen / 2, barThick, barLen]
-                        ];
-                        edgeBars.forEach(([bx, by, bw, bh]) => {
+                        for (let i = 0; i < localPts.length; i++) {
+                            const a = localPts[i];
+                            const b = localPts[(i + 1) % localPts.length];
+                            const edgeLen = Math.hypot(b.x - a.x, b.y - a.y);
+                            if (edgeLen < 22) continue;
+                            const mx = (a.x + b.x) / 2;
+                            const my = (a.y + b.y) / 2;
+                            const ang = Math.atan2(b.y - a.y, b.x - a.x);
+                            const barLen = Math.min(22, Math.max(10, edgeLen * 0.32));
+                            const barThick = 6;
+                            ctx.save();
+                            ctx.translate(mx, my);
+                            ctx.rotate(ang);
                             ctx.beginPath();
-                            ctx.roundRect(bx, by, bw, bh, 3);
+                            ctx.roundRect(-barLen / 2, -barThick / 2, barLen, barThick, 3);
+                            ctx.fill();
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+
+                        // Escuadras en esquinas cuando está en modo rectangular estándar
+                        if (rectPoly && !state.ctrlKeyHeld) {
+                            const L = 14;
+                            ctx.strokeStyle = '#d97706';
+                            ctx.lineWidth = 3.5;
+                            ctx.lineCap = 'square';
+                            const corners = [
+                                [-hw, -hh, 1, 1],
+                                [hw, -hh, -1, 1],
+                                [hw, hh, -1, -1],
+                                [-hw, hh, 1, -1]
+                            ];
+                            corners.forEach(([cx, cy, dx, dy]) => {
+                                ctx.beginPath();
+                                ctx.moveTo(cx, cy + dy * L);
+                                ctx.lineTo(cx, cy);
+                                ctx.lineTo(cx + dx * L, cy);
+                                ctx.stroke();
+                            });
+                        }
+
+                        // Puntos/vértices interactivos del polígono de recorte
+                        localPts.forEach((p) => {
+                            ctx.fillStyle = freeModeActive ? '#14b8a6' : '#f59e0b';
+                            ctx.strokeStyle = '#ffffff';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, freeModeActive ? 6.5 : 5.2, 0, Math.PI * 2);
                             ctx.fill();
                             ctx.stroke();
                         });
 
-                        // Aviso claro de modo recorte
+                        // Marcador verde "+" al mantener SHIFT sobre un borde para agregar punto diagonal
+                        if (state.shiftHoverInsert) {
+                            const sh = state.shiftHoverInsert;
+                            ctx.save();
+                            ctx.translate(sh.lx, sh.ly);
+                            if (sel.angleRad) ctx.rotate(-sel.angleRad);
+                            ctx.fillStyle = '#10b981';
+                            ctx.strokeStyle = '#ffffff';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.stroke();
+                            ctx.strokeStyle = '#ffffff';
+                            ctx.lineWidth = 2;
+                            ctx.lineCap = 'round';
+                            ctx.beginPath();
+                            ctx.moveTo(-4, 0);
+                            ctx.lineTo(4, 0);
+                            ctx.moveTo(0, -4);
+                            ctx.lineTo(0, 4);
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+
+                        // Aviso claro y siempre horizontal de modo recorte
                         ctx.rotate(-(sel.angleRad || 0));
-                        const cropTxt = `✂ Recorte: ${(sel.w / PX_PER_CM).toFixed(1)} × ${(sel.h / PX_PER_CM).toFixed(1)} cm (Enter para terminar)`;
+                        const modeTag = !rectPoly
+                            ? `✂ Poligonal (${poly.length} pts)`
+                            : (state.ctrlKeyHeld ? '✂ Recorte libre (CTRL)' : '✂ Recorte');
+                        const cropTxt = `${modeTag}: ${(sel.w / PX_PER_CM).toFixed(1)} × ${(sel.h / PX_PER_CM).toFixed(1)} cm · CTRL libre · SHIFT +punto`;
                         ctx.font = '700 10.5px ui-monospace, Consolas, monospace';
                         const tw = ctx.measureText(cropTxt).width + 16;
                         const aabb = getItemAABB(sel);
                         const tagY = (aabb.bottom - sel.cy) + 16;
-                        ctx.fillStyle = 'rgba(180, 83, 9, 0.94)';
+                        ctx.fillStyle = freeModeActive ? 'rgba(15, 118, 110, 0.94)' : 'rgba(180, 83, 9, 0.94)';
                         ctx.beginPath();
                         ctx.roundRect(-tw / 2, tagY - 10, tw, 20, 5);
                         ctx.fill();
-                        ctx.fillStyle = '#fef3c7';
+                        ctx.fillStyle = freeModeActive ? '#ccfbf1' : '#fef3c7';
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
                         ctx.fillText(cropTxt, 0, tagY);
                     } else {
-                        // MODO NORMAL: mover, redimensionar y rotar con ícono claro ↻
+                        // MODO NORMAL: mover, redimensionar y rotar con ícono claro ↻ siempre derecho
                         ctx.strokeStyle = '#0ea5e9';
                         ctx.lineWidth = 2;
                         ctx.strokeRect(-hw, -hh, sel.w, sel.h);
@@ -2571,7 +2995,7 @@
                         ctx.moveTo(0, -hh);
                         ctx.lineTo(0, rotY + 11);
                         ctx.stroke();
-                        drawRotateIconHandle(ctx, 0, rotY, 11);
+                        drawRotateIconHandle(ctx, 0, rotY, 11, sel.angleRad || 0);
 
                         // Si se está girando en este instante, mostrar grados
                         if (dragState && dragState.kind === 'rotate') {
@@ -2666,7 +3090,7 @@
         }
 
         // =========================================================
-        // 7. INTERACCIÓN CON PUNTERO (MOVER, REDIMENSIONAR, RECORTAR Y GIRAR) + REDIMENSIONAR LIENZO
+        // 7. INTERACCIÓN CON PUNTERO (MOVER, REDIMENSIONAR, RECORTAR RECTO/DIAGONAL Y GIRAR) + REDIMENSIONAR LIENZO
         // =========================================================
         let dragState = null;
 
@@ -2691,10 +3115,90 @@
             };
         }
 
+        function toLocalPointFromRef(px, py, refCx, refCy, angleRad) {
+            const dx = px - refCx;
+            const dy = py - refCy;
+            const cos = Math.cos(-(angleRad || 0));
+            const sin = Math.sin(-(angleRad || 0));
+            return {
+                x: dx * cos - dy * sin,
+                y: dx * sin + dy * cos
+            };
+        }
+
+        function applyPolyToItem(item, newPoly, ref) {
+            const nb = computePolyBounds(newPoly);
+            const minFracX = Math.max(0.05, 24 / Math.max(1, ref.fullW));
+            const minFracY = Math.max(0.05, 24 / Math.max(1, ref.fullH));
+            if ((nb.right - nb.left) < minFracX || (nb.bottom - nb.top) < minFracY) return false;
+
+            const oc = ref.origCrop;
+            const newW = Math.max(24, Math.round((nb.right - nb.left) * ref.fullW));
+            const newH = Math.max(24, Math.round((nb.bottom - nb.top) * ref.fullH));
+            const shiftLocalX = (((nb.left + nb.right) / 2) - ((oc.left + oc.right) / 2)) * ref.fullW;
+            const shiftLocalY = (((nb.top + nb.bottom) / 2) - ((oc.top + oc.bottom) / 2)) * ref.fullH;
+            const rCos = Math.cos(item.angleRad || 0);
+            const rSin = Math.sin(item.angleRad || 0);
+
+            item.cropPoly = newPoly;
+            item.crop = nb;
+            item.w = newW;
+            item.h = newH;
+            item.cx = Math.round(ref.origCx + (shiftLocalX * rCos - shiftLocalY * rSin));
+            item.cy = Math.round(ref.origCy + (shiftLocalX * rSin + shiftLocalY * rCos));
+            return true;
+        }
+
+        function buildCropRef(item) {
+            const c = syncItemCropFromPoly(item);
+            const frame = getItemFullFrameLocal(item, 1);
+            return {
+                origCx: item.cx,
+                origCy: item.cy,
+                origW: item.w,
+                origH: item.h,
+                origCrop: { left: c.left, top: c.top, right: c.right, bottom: c.bottom },
+                origPoly: getItemCropPoly(item).map(p => ({ u: p.u, v: p.v })),
+                fullW: frame.fullW,
+                fullH: frame.fullH,
+                fullLeft: frame.fullLeft,
+                fullTop: frame.fullTop
+            };
+        }
+
+        function hitTestCropHandles(pt, item) {
+            const lp = toLocalPoint(pt.x, pt.y, item);
+            const poly = getItemCropPoly(item);
+            const frame = getItemFullFrameLocal(item, 1);
+            const localPts = poly.map(p => polyVertexToLocal(p, frame));
+
+            // 1) Probar vértices primero
+            for (let i = 0; i < localPts.length; i++) {
+                if (Math.hypot(lp.x - localPts[i].x, lp.y - localPts[i].y) <= 14) {
+                    return { type: 'vertex', index: i };
+                }
+            }
+            // 2) Probar puntos medios y segmentos de aristas
+            for (let i = 0; i < localPts.length; i++) {
+                const a = localPts[i];
+                const b = localPts[(i + 1) % localPts.length];
+                const mx = (a.x + b.x) / 2;
+                const my = (a.y + b.y) / 2;
+                if (Math.hypot(lp.x - mx, lp.y - my) <= 14) {
+                    return { type: 'edge', index: i };
+                }
+            }
+            const closest = findClosestPolyEdge(lp, localPts);
+            if (closest && closest.dist <= 11) {
+                return { type: 'edge', index: closest.edgeIndex };
+            }
+            return null;
+        }
+
         function hitTestHandles(pt, item) {
             const lp = toLocalPoint(pt.x, pt.y, item);
             const hw = item.w / 2, hh = item.h / 2;
-            const hitR = state.cropMode ? 15 : 13;
+            const hitR = 13;
             if (!state.cropMode && Math.hypot(lp.x, lp.y - (-hh - 23)) <= 16) return 'rotate';
             const handles = [
                 { id: 'nw', x: -hw, y: -hh },
@@ -2730,15 +3234,103 @@
         stageCanvas.addEventListener('pointerdown', (ev) => {
             const pt = getStagePoint(ev);
             stageCanvas.setPointerCapture(ev.pointerId);
+            state.ctrlKeyHeld = ev.ctrlKey;
+            state.shiftKeyHeld = ev.shiftKey;
 
             // 1) Probar tiradores del dispositivo actualmente seleccionado
             const sel = state.items.find(i => i.id === state.selectedId);
-            if (sel) {
+            if (sel && state.cropMode) {
+                const poly = getItemCropPoly(sel);
+                const rectPoly = isRectCropPoly(poly);
+                const lp = toLocalPoint(pt.x, pt.y, sel);
+                const frame = getItemFullFrameLocal(sel, 1);
+                const localPts = poly.map(p => polyVertexToLocal(p, frame));
+                const insideFullFrame = (
+                    lp.x >= frame.fullLeft - 18 && lp.x <= frame.fullLeft + frame.fullW + 18 &&
+                    lp.y >= frame.fullTop - 18 && lp.y <= frame.fullTop + frame.fullH + 18
+                );
+
+                // SHIFT + clic: agregar nuevo vértice en el borde más cercano para recortes diagonales
+                if (ev.shiftKey && insideFullFrame) {
+                    const closest = findClosestPolyEdge(lp, localPts);
+                    if (closest) {
+                        const preSnap = captureSnapshot();
+                        const ref = buildCropRef(sel);
+                        const insertUv = closest.dist <= 22
+                            ? localToSourceUV(closest.lx, closest.ly, ref)
+                            : localToSourceUV(lp.x, lp.y, ref);
+                        const insertIdx = closest.edgeIndex + 1;
+                        const nextPoly = ref.origPoly.map(p => ({ u: p.u, v: p.v }));
+                        nextPoly.splice(insertIdx, 0, insertUv);
+                        applyPolyToItem(sel, nextPoly, ref);
+                        state.shiftHoverInsert = null;
+                        dragState = {
+                            kind: 'crop_vertex',
+                            item: sel,
+                            vertexIndex: insertIdx,
+                            startPt: pt,
+                            ref: { ...ref, origPoly: nextPoly.map(p => ({ u: p.u, v: p.v })) },
+                            pendingSnap: preSnap,
+                            didMutate: true
+                        };
+                        syncSelectedToolbar();
+                        renderStage();
+                        showToast(`Punto agregado (${nextPoly.length} vértices). Arrastra para corte diagonal; doble clic en un punto para quitarlo.`);
+                        return;
+                    }
+                }
+
+                // Tiradores de vértice o arista de recorte
+                const cropHit = hitTestCropHandles(pt, sel);
+                if (cropHit) {
+                    const preSnap = captureSnapshot();
+                    const ref = buildCropRef(sel);
+                    if (cropHit.type === 'vertex') {
+                        const cornerIds = ['nw', 'ne', 'se', 'sw'];
+                        const freeVertex = ev.ctrlKey || !rectPoly;
+                        dragState = {
+                            kind: freeVertex ? 'crop_vertex' : 'crop_rect',
+                            handle: cornerIds[cropHit.index] || 'nw',
+                            vertexIndex: cropHit.index,
+                            item: sel,
+                            startPt: pt,
+                            ref,
+                            pendingSnap: preSnap,
+                            didMutate: false
+                        };
+                    } else {
+                        const edgeIds = ['n', 'e', 's', 'w'];
+                        const freeEdge = ev.ctrlKey || !rectPoly;
+                        dragState = {
+                            kind: freeEdge ? 'crop_edge' : 'crop_rect',
+                            handle: edgeIds[cropHit.index] || 'n',
+                            edgeIndex: cropHit.index,
+                            item: sel,
+                            startPt: pt,
+                            ref,
+                            pendingSnap: preSnap,
+                            didMutate: false
+                        };
+                    }
+                    state.shiftHoverInsert = null;
+                    return;
+                }
+
+                // Si hizo clic dentro de la foto en modo recorte (sin dar clic en un borde), mantener modo recorte
+                if (insideFullFrame) {
+                    return;
+                }
+
+                // Clic fuera de la imagen -> salir de modo recorte
+                state.cropMode = false;
+                state.shiftHoverInsert = null;
+                syncSelectedToolbar();
+            } else if (sel) {
                 const handle = hitTestHandles(pt, sel);
                 if (handle) {
-                    const c = getItemCrop(sel);
+                    const preSnap = captureSnapshot();
                     dragState = {
-                        kind: handle === 'rotate' ? 'rotate' : (state.cropMode ? 'crop' : 'resize'),
+                        kind: handle === 'rotate' ? 'rotate' : 'resize',
                         handle,
                         item: sel,
                         startPt: pt,
@@ -2746,23 +3338,19 @@
                         origCy: sel.cy,
                         origW: sel.w,
                         origH: sel.h,
-                        origCrop: { left: c.left, top: c.top, right: c.right, bottom: c.bottom },
                         aspect: getItemVisibleAspect(sel),
                         startAngle: Math.atan2(pt.y - sel.cy, pt.x - sel.cx),
-                        origAngle: sel.angleRad || 0
+                        origAngle: sel.angleRad || 0,
+                        pendingSnap: preSnap,
+                        didMutate: false
                     };
                     return;
                 }
             }
 
-            // Si estaba en modo recorte y hace clic fuera de los tiradores del elemento, salir de modo recorte
-            if (state.cropMode) {
-                state.cropMode = false;
-                syncSelectedToolbar();
-            }
-
             // 2) Probar leyenda
             if (hitTestLegend(pt)) {
+                const preSnap = captureSnapshot();
                 if (state.legend.position !== 'free') {
                     const pos = getFixedLegendCenter(getStageHeightPx());
                     state.legend.position = 'free';
@@ -2776,7 +3364,9 @@
                     kind: 'move_legend',
                     startPt: pt,
                     origX: state.legend.freeX,
-                    origY: state.legend.freeY
+                    origY: state.legend.freeY,
+                    pendingSnap: preSnap,
+                    didMutate: false
                 };
                 renderPhotoList();
                 syncSelectedToolbar();
@@ -2788,6 +3378,7 @@
             for (let i = state.items.length - 1; i >= 0; i--) {
                 const it = state.items[i];
                 if (hitTestItem(pt, it)) {
+                    const preSnap = captureSnapshot();
                     state.selectedId = it.id;
                     state.selectedLegend = false;
                     dragState = {
@@ -2795,7 +3386,9 @@
                         item: it,
                         startPt: pt,
                         origCx: it.cx,
-                        origCy: it.cy
+                        origCy: it.cy,
+                        pendingSnap: preSnap,
+                        didMutate: false
                     };
                     renderPhotoList();
                     syncSelectedToolbar();
@@ -2812,19 +3405,112 @@
             renderStage();
         });
 
+        stageCanvas.addEventListener('dblclick', (ev) => {
+            if (!state.cropMode) return;
+            const sel = state.items.find(i => i.id === state.selectedId);
+            if (!sel) return;
+            const poly = getItemCropPoly(sel);
+            if (poly.length <= 4) return;
+            const pt = getStagePoint(ev);
+            const hit = hitTestCropHandles(pt, sel);
+            if (hit && hit.type === 'vertex') {
+                const preSnap = captureSnapshot();
+                const ref = buildCropRef(sel);
+                const nextPoly = ref.origPoly.map(p => ({ u: p.u, v: p.v }));
+                nextPoly.splice(hit.index, 1);
+                if (applyPolyToItem(sel, nextPoly, ref)) {
+                    pushUndoSnapshot(preSnap);
+                    sel.baseW = sel.w;
+                    sel.baseH = sel.h;
+                    renderPhotoList();
+                    syncSelectedToolbar();
+                    if (state.autoHeight) fitCanvasHeightToContent(false);
+                    else renderStage();
+                    showToast(`Punto eliminado (${nextPoly.length} vértices restantes).`);
+                }
+            }
+        });
+
         stageCanvas.addEventListener('pointermove', (ev) => {
             const pt = getStagePoint(ev);
             const stageW = getStageWidthPx();
+            state.ctrlKeyHeld = ev.ctrlKey;
+            state.shiftKeyHeld = ev.shiftKey;
 
             if (!dragState) {
                 const sel = state.items.find(i => i.id === state.selectedId);
+                if (sel && state.cropMode) {
+                    const poly = getItemCropPoly(sel);
+                    const rectPoly = isRectCropPoly(poly);
+                    const frame = getItemFullFrameLocal(sel, 1);
+                    const localPts = poly.map(p => polyVertexToLocal(p, frame));
+                    const lp = toLocalPoint(pt.x, pt.y, sel);
+                    const insideFull = (
+                        lp.x >= frame.fullLeft - 18 && lp.x <= frame.fullLeft + frame.fullW + 18 &&
+                        lp.y >= frame.fullTop - 18 && lp.y <= frame.fullTop + frame.fullH + 18
+                    );
+
+                    // Vista previa verde "+" al mantener SHIFT en modo recorte
+                    if (ev.shiftKey && insideFull) {
+                        const closest = findClosestPolyEdge(lp, localPts);
+                        if (closest) {
+                            const prevHover = state.shiftHoverInsert;
+                            const targetLx = closest.dist <= 22 ? closest.lx : lp.x;
+                            const targetLy = closest.dist <= 22 ? closest.ly : lp.y;
+                            const uv = localToSourceUV(targetLx, targetLy, frame);
+                            state.shiftHoverInsert = {
+                                edgeIndex: closest.edgeIndex,
+                                u: uv.u,
+                                v: uv.v,
+                                lx: targetLx,
+                                ly: targetLy
+                            };
+                            stageCanvas.style.cursor = 'copy';
+                            if (!prevHover || Math.hypot(prevHover.lx - targetLx, prevHover.ly - targetLy) > 1.5) {
+                                renderStage();
+                            }
+                            return;
+                        }
+                    } else if (state.shiftHoverInsert) {
+                        state.shiftHoverInsert = null;
+                        renderStage();
+                    }
+
+                    const cropHit = hitTestCropHandles(pt, sel);
+                    if (cropHit) {
+                        if (cropHit.type === 'vertex') {
+                            if (ev.ctrlKey || !rectPoly) {
+                                stageCanvas.style.cursor = 'crosshair';
+                            } else {
+                                const baseDeg = (cropHit.index === 0 || cropHit.index === 2) ? 45 : 135;
+                                stageCanvas.style.cursor = getRotatedResizeCursor(baseDeg, sel.angleRad);
+                            }
+                        } else {
+                            if (ev.ctrlKey || !rectPoly) {
+                                stageCanvas.style.cursor = 'grab';
+                            } else {
+                                const baseDeg = (cropHit.index === 0 || cropHit.index === 2) ? 90 : 0;
+                                stageCanvas.style.cursor = getRotatedResizeCursor(baseDeg, sel.angleRad);
+                            }
+                        }
+                        return;
+                    }
+                    stageCanvas.style.cursor = insideFull ? 'crosshair' : 'default';
+                    return;
+                }
+
+                if (state.shiftHoverInsert) {
+                    state.shiftHoverInsert = null;
+                    renderStage();
+                }
+
                 if (sel) {
                     const h = hitTestHandles(pt, sel);
                     if (h === 'rotate') { stageCanvas.style.cursor = 'grab'; return; }
-                    if (h === 'nw' || h === 'se') { stageCanvas.style.cursor = 'nwse-resize'; return; }
-                    if (h === 'ne' || h === 'sw') { stageCanvas.style.cursor = 'nesw-resize'; return; }
-                    if (h === 'n' || h === 's') { stageCanvas.style.cursor = 'ns-resize'; return; }
-                    if (h === 'e' || h === 'w') { stageCanvas.style.cursor = 'ew-resize'; return; }
+                    if (h === 'nw' || h === 'se') { stageCanvas.style.cursor = getRotatedResizeCursor(45, sel.angleRad); return; }
+                    if (h === 'ne' || h === 'sw') { stageCanvas.style.cursor = getRotatedResizeCursor(135, sel.angleRad); return; }
+                    if (h === 'n' || h === 's') { stageCanvas.style.cursor = getRotatedResizeCursor(90, sel.angleRad); return; }
+                    if (h === 'e' || h === 'w') { stageCanvas.style.cursor = getRotatedResizeCursor(0, sel.angleRad); return; }
                 }
                 if (hitTestLegend(pt) || state.items.some(it => hitTestItem(pt, it))) {
                     stageCanvas.style.cursor = 'move';
@@ -2837,8 +3523,11 @@
             state.snapGuides = [];
 
             if (dragState.kind === 'move_legend') {
-                state.legend.freeX = Math.max(24, Math.min(stageW - 24, dragState.origX + (pt.x - dragState.startPt.x)));
-                state.legend.freeY = Math.max(24, dragState.origY + (pt.y - dragState.startPt.y));
+                const nx = Math.max(24, Math.min(stageW - 24, dragState.origX + (pt.x - dragState.startPt.x)));
+                const ny = Math.max(24, dragState.origY + (pt.y - dragState.startPt.y));
+                if (nx !== state.legend.freeX || ny !== state.legend.freeY) dragState.didMutate = true;
+                state.legend.freeX = nx;
+                state.legend.freeY = ny;
                 renderStage();
                 return;
             }
@@ -2866,47 +3555,77 @@
                         state.snapGuides.push({ type: 'v', pos: other.cx });
                     }
                 }
-                it.cx = Math.max(20, Math.min(stageW - 20, Math.round(nx)));
-                it.cy = Math.max(20, Math.round(ny));
+                const rnx = Math.max(20, Math.min(stageW - 20, Math.round(nx)));
+                const rny = Math.max(20, Math.round(ny));
+                if (rnx !== it.cx || rny !== it.cy) dragState.didMutate = true;
+                it.cx = rnx;
+                it.cy = rny;
                 renderStage();
-            } else if (dragState.kind === 'crop') {
-                // Recorte manual no destructivo manteniendo el borde opuesto fijo en pantalla
+            } else if (dragState.kind === 'crop_rect') {
+                // Si el usuario presiona CTRL a mitad del arrastre de una esquina, cambiar a recorte libre diagonal
+                if (ev.ctrlKey && typeof dragState.vertexIndex === 'number') {
+                    dragState.kind = 'crop_vertex';
+                } else {
+                    const ref = dragState.ref;
+                    const dxWorld = pt.x - dragState.startPt.x;
+                    const dyWorld = pt.y - dragState.startPt.y;
+                    const cos = Math.cos(-(it.angleRad || 0));
+                    const sin = Math.sin(-(it.angleRad || 0));
+                    const dlx = dxWorld * cos - dyWorld * sin;
+                    const dly = dxWorld * sin + dyWorld * cos;
+
+                    const oc = ref.origCrop;
+                    const minFracX = Math.max(0.06, 28 / ref.fullW);
+                    const minFracY = Math.max(0.06, 28 / ref.fullH);
+
+                    let nLeft = oc.left, nRight = oc.right, nTop = oc.top, nBottom = oc.bottom;
+                    const h = dragState.handle;
+                    if (h.includes('w')) nLeft = Math.max(0, Math.min(nRight - minFracX, oc.left + dlx / ref.fullW));
+                    if (h.includes('e')) nRight = Math.min(1, Math.max(nLeft + minFracX, oc.right + dlx / ref.fullW));
+                    if (h.includes('n')) nTop = Math.max(0, Math.min(nBottom - minFracY, oc.top + dly / ref.fullH));
+                    if (h.includes('s')) nBottom = Math.min(1, Math.max(nTop + minFracY, oc.bottom + dly / ref.fullH));
+
+                    const nextPoly = makeRectCropPoly(nLeft, nTop, nRight, nBottom);
+                    if (applyPolyToItem(it, nextPoly, ref)) {
+                        dragState.didMutate = true;
+                        syncSelectedToolbar();
+                        renderStage();
+                    }
+                    return;
+                }
+            }
+
+            if (dragState.kind === 'crop_vertex') {
+                // Mover un solo vértice libremente para recortes diagonales o en perspectiva
+                const ref = dragState.ref;
+                const lp = toLocalPointFromRef(pt.x, pt.y, ref.origCx, ref.origCy, it.angleRad);
+                const uv = localToSourceUV(lp.x, lp.y, ref);
+                const nextPoly = ref.origPoly.map(p => ({ u: p.u, v: p.v }));
+                nextPoly[dragState.vertexIndex] = uv;
+                if (applyPolyToItem(it, nextPoly, ref)) {
+                    dragState.didMutate = true;
+                    syncSelectedToolbar();
+                    renderStage();
+                }
+            } else if (dragState.kind === 'crop_edge') {
+                // Trasladar ambos extremos de una arista libremente en 2D
+                const ref = dragState.ref;
                 const dxWorld = pt.x - dragState.startPt.x;
                 const dyWorld = pt.y - dragState.startPt.y;
                 const cos = Math.cos(-(it.angleRad || 0));
                 const sin = Math.sin(-(it.angleRad || 0));
-                const dlx = dxWorld * cos - dyWorld * sin;
-                const dly = dxWorld * sin + dyWorld * cos;
-
-                const oc = dragState.origCrop;
-                const fracW = Math.max(0.05, oc.right - oc.left);
-                const fracH = Math.max(0.05, oc.bottom - oc.top);
-                const fullW = dragState.origW / fracW;
-                const fullH = dragState.origH / fracH;
-                const minFracX = Math.max(0.08, 32 / fullW);
-                const minFracY = Math.max(0.08, 32 / fullH);
-
-                let nLeft = oc.left, nRight = oc.right, nTop = oc.top, nBottom = oc.bottom;
-                const h = dragState.handle;
-                if (h.includes('w')) nLeft = Math.max(0, Math.min(nRight - minFracX, oc.left + dlx / fullW));
-                if (h.includes('e')) nRight = Math.min(1, Math.max(nLeft + minFracX, oc.right + dlx / fullW));
-                if (h.includes('n')) nTop = Math.max(0, Math.min(nBottom - minFracY, oc.top + dly / fullH));
-                if (h.includes('s')) nBottom = Math.min(1, Math.max(nTop + minFracY, oc.bottom + dly / fullH));
-
-                const newW = Math.max(32, Math.round((nRight - nLeft) * fullW));
-                const newH = Math.max(32, Math.round((nBottom - nTop) * fullH));
-                const shiftLocalX = (((nLeft + nRight) / 2) - ((oc.left + oc.right) / 2)) * fullW;
-                const shiftLocalY = (((nTop + nBottom) / 2) - ((oc.top + oc.bottom) / 2)) * fullH;
-                const rCos = Math.cos(it.angleRad || 0);
-                const rSin = Math.sin(it.angleRad || 0);
-
-                it.crop = { left: nLeft, top: nTop, right: nRight, bottom: nBottom };
-                it.w = newW;
-                it.h = newH;
-                it.cx = Math.round(dragState.origCx + (shiftLocalX * rCos - shiftLocalY * rSin));
-                it.cy = Math.round(dragState.origCy + (shiftLocalX * rSin + shiftLocalY * rCos));
-                syncSelectedToolbar();
-                renderStage();
+                const du = (dxWorld * cos - dyWorld * sin) / Math.max(1, ref.fullW);
+                const dv = (dxWorld * sin + dyWorld * cos) / Math.max(1, ref.fullH);
+                const nextPoly = ref.origPoly.map(p => ({ u: p.u, v: p.v }));
+                const i1 = dragState.edgeIndex;
+                const i2 = (i1 + 1) % nextPoly.length;
+                nextPoly[i1] = { u: clamp01(ref.origPoly[i1].u + du), v: clamp01(ref.origPoly[i1].v + dv) };
+                nextPoly[i2] = { u: clamp01(ref.origPoly[i2].u + du), v: clamp01(ref.origPoly[i2].v + dv) };
+                if (applyPolyToItem(it, nextPoly, ref)) {
+                    dragState.didMutate = true;
+                    syncSelectedToolbar();
+                    renderStage();
+                }
             } else if (dragState.kind === 'resize') {
                 const lp = toLocalPoint(pt.x, pt.y, it);
                 const h = dragState.handle;
@@ -2940,8 +3659,11 @@
                     newW = maxW;
                     if (!ev.shiftKey) newH = newW / dragState.aspect;
                 }
-                it.w = Math.max(minSz, Math.round(newW));
-                it.h = Math.max(minSz, Math.round(newH));
+                const rw = Math.max(minSz, Math.round(newW));
+                const rh = Math.max(minSz, Math.round(newH));
+                if (rw !== it.w || rh !== it.h) dragState.didMutate = true;
+                it.w = rw;
+                it.h = rh;
                 syncSelectedToolbar();
                 renderStage();
             } else if (dragState.kind === 'rotate') {
@@ -2952,6 +3674,7 @@
                 const deg = (nextAngle * 180) / Math.PI;
                 const nearest = Math.round(deg / snapDeg) * snapDeg;
                 if (Math.abs(deg - nearest) < 4) nextAngle = (nearest * Math.PI) / 180;
+                if (nextAngle !== it.angleRad) dragState.didMutate = true;
                 it.angleRad = nextAngle;
                 renderStage();
             }
@@ -2959,17 +3682,35 @@
 
         stageCanvas.addEventListener('pointerup', (ev) => {
             if (!dragState) return;
-            const endedKind = dragState.kind;
-            const endedItem = dragState.item;
+            const ended = dragState;
             try { stageCanvas.releasePointerCapture(ev.pointerId); } catch (_) {}
             dragState = null;
             state.snapGuides = [];
-            if (endedKind === 'crop' && endedItem) {
-                endedItem.baseW = endedItem.w;
-                endedItem.baseH = endedItem.h;
+
+            // Si giró con el botón ↻ y quedó alineada en múltiplo exacto de 90° (vertical/horizontal), hornear píxeles para que el recorte jamás quede volteado
+            if (ended.kind === 'rotate' && ended.item) {
+                const deg = ((ended.item.angleRad || 0) * 180) / Math.PI;
+                const nearest90 = Math.round(deg / 90) * 90;
+                const stepsCW = ((Math.round(nearest90 / 90) % 4) + 4) % 4;
+                if (stepsCW !== 0 && Math.abs(deg - nearest90) < 0.08) {
+                    bakeItemRotation90(ended.item, stepsCW);
+                    ended.item.angleRad = 0;
+                    renderPhotoList();
+                    syncSelectedToolbar();
+                }
+            }
+
+            if ((ended.kind === 'crop_rect' || ended.kind === 'crop_vertex' || ended.kind === 'crop_edge') && ended.item) {
+                ended.item.baseW = ended.item.w;
+                ended.item.baseH = ended.item.h;
                 renderPhotoList();
                 syncSelectedToolbar();
             }
+
+            if (ended.didMutate && ended.pendingSnap) {
+                pushUndoSnapshot(ended.pendingSnap);
+            }
+
             if (state.autoHeight) fitCanvasHeightToContent(false);
             else renderStage();
         });
@@ -2990,7 +3731,9 @@
                     startX: ev.clientX,
                     startY: ev.clientY,
                     origWcm: state.canvasWidthCm,
-                    origHcm: state.canvasHeightCm
+                    origHcm: state.canvasHeightCm,
+                    pendingSnap: captureSnapshot(),
+                    didMutate: false
                 };
             }
             function moveCanvasResize(ev) {
@@ -2998,19 +3741,27 @@
                 const dxCm = (ev.clientX - canvasDrag.startX) / PX_PER_CM;
                 const dyCm = (ev.clientY - canvasDrag.startY) / PX_PER_CM;
                 if (canvasDrag.mode === 'right' || canvasDrag.mode === 'corner') {
-                    state.canvasWidthCm = Math.max(8.0, Math.min(32.0, Math.round((canvasDrag.origWcm + dxCm) * 10) / 10));
+                    const nextW = Math.max(8.0, Math.min(32.0, Math.round((canvasDrag.origWcm + dxCm) * 10) / 10));
+                    if (nextW !== state.canvasWidthCm) canvasDrag.didMutate = true;
+                    state.canvasWidthCm = nextW;
                 }
                 if (canvasDrag.mode === 'bottom' || canvasDrag.mode === 'corner') {
                     document.getElementById('chkAutoHeight').checked = false;
                     state.autoHeight = false;
-                    state.canvasHeightCm = Math.max(6.0, Math.min(60.0, Math.round((canvasDrag.origHcm + dyCm) * 10) / 10));
+                    const nextH = Math.max(6.0, Math.min(60.0, Math.round((canvasDrag.origHcm + dyCm) * 10) / 10));
+                    if (nextH !== state.canvasHeightCm) canvasDrag.didMutate = true;
+                    state.canvasHeightCm = nextH;
                 }
                 renderStage();
             }
             function endCanvasResize(ev) {
                 if (!canvasDrag) return;
+                const ended = canvasDrag;
                 try { ev.currentTarget.releasePointerCapture(ev.pointerId); } catch (_) {}
                 canvasDrag = null;
+                if (ended.didMutate && ended.pendingSnap) {
+                    pushUndoSnapshot(ended.pendingSnap);
+                }
             }
 
             [
@@ -3026,13 +3777,43 @@
             });
         })();
 
-        // Atajos de teclado: flechas para mover, Enter/Escape para salir de recorte, Supr para eliminar
+        // Atajos de teclado: Ctrl+Z deshacer, Ctrl+Y rehacer, flechas mover, Enter/Escape salir de recorte, Supr eliminar
         window.addEventListener('keydown', (ev) => {
             const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
-            if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            const inputType = (ev.target && ev.target.type) ? String(ev.target.type).toLowerCase() : '';
+            const isTextEditable = tag === 'textarea' || (tag === 'input' && !['range', 'checkbox', 'button', 'file'].includes(inputType));
+
+            // Actualizar estado visual de CTRL / SHIFT en modo recorte
+            if (ev.key === 'Control' || ev.key === 'Shift') {
+                const prevCtrl = state.ctrlKeyHeld;
+                const prevShift = state.shiftKeyHeld;
+                state.ctrlKeyHeld = ev.ctrlKey;
+                state.shiftKeyHeld = ev.shiftKey;
+                if (state.cropMode && (prevCtrl !== state.ctrlKeyHeld || prevShift !== state.shiftKeyHeld)) {
+                    renderStage();
+                }
+            }
+
+            // Ctrl + Z (Deshacer) y Ctrl + Y / Ctrl + Shift + Z (Rehacer)
+            if ((ev.ctrlKey || ev.metaKey) && !isTextEditable) {
+                const k = (ev.key || '').toLowerCase();
+                if (k === 'z' && !ev.shiftKey) {
+                    ev.preventDefault();
+                    undoLastAction();
+                    return;
+                }
+                if (k === 'y' || (k === 'z' && ev.shiftKey)) {
+                    ev.preventDefault();
+                    redoLastAction();
+                    return;
+                }
+            }
+
+            if (isTextEditable || tag === 'select') return;
             if (state.cropMode && (ev.key === 'Enter' || ev.key === 'Escape')) {
                 ev.preventDefault();
                 state.cropMode = false;
+                state.shiftHoverInsert = null;
                 syncSelectedToolbar();
                 renderStage();
                 return;
@@ -3041,11 +3822,32 @@
             if (!sel) return;
             const stageW = getStageWidthPx();
             const step = ev.shiftKey ? 2 : 8;
-            if (ev.key === 'ArrowLeft') { ev.preventDefault(); sel.cx = Math.max(20, sel.cx - step); renderStage(); }
-            else if (ev.key === 'ArrowRight') { ev.preventDefault(); sel.cx = Math.min(stageW - 20, sel.cx + step); renderStage(); }
-            else if (ev.key === 'ArrowUp') { ev.preventDefault(); sel.cy = Math.max(20, sel.cy - step); renderStage(); }
-            else if (ev.key === 'ArrowDown') { ev.preventDefault(); sel.cy += step; if (state.autoHeight) fitCanvasHeightToContent(false); else renderStage(); }
-            else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); deleteSelected(); }
+            if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight' || ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+                ev.preventDefault();
+                const now = Date.now();
+                if (now - lastKeyNudgeUndoAt > 450) {
+                    pushUndoSnapshot();
+                }
+                lastKeyNudgeUndoAt = now;
+                if (ev.key === 'ArrowLeft') sel.cx = Math.max(20, sel.cx - step);
+                else if (ev.key === 'ArrowRight') sel.cx = Math.min(stageW - 20, sel.cx + step);
+                else if (ev.key === 'ArrowUp') sel.cy = Math.max(20, sel.cy - step);
+                else if (ev.key === 'ArrowDown') sel.cy += step;
+                if (state.autoHeight) fitCanvasHeightToContent(false);
+                else renderStage();
+            } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
+                ev.preventDefault();
+                deleteSelected();
+            }
+        });
+
+        window.addEventListener('keyup', (ev) => {
+            if (ev.key === 'Control' || ev.key === 'Shift') {
+                state.ctrlKeyHeld = ev.ctrlKey;
+                state.shiftKeyHeld = ev.shiftKey;
+                if (!ev.shiftKey) state.shiftHoverInsert = null;
+                if (state.cropMode) renderStage();
+            }
         });
 
         // =========================================================
@@ -3092,20 +3894,22 @@
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
             state.cropMode = !state.cropMode;
+            state.shiftHoverInsert = null;
             syncSelectedToolbar();
             renderStage();
             if (state.cropMode) {
-                showToast('Modo Recorte activado: arrastra los bordes o esquinas ámbar para recortar. Pulsa "Recortar" o Enter al terminar.');
+                showToast('Modo Recorte: arrastra bordes · CTRL + arrastrar = recorte libre/diagonal · SHIFT + clic = agregar punto · Enter para salir.');
             }
         }
 
         function resetSelectedCrop() {
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
+            pushUndoSnapshot();
             const c = getItemCrop(sel);
             const fracW = Math.max(0.05, c.right - c.left);
-            const fracH = Math.max(0.05, c.bottom - c.top);
             sel.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+            sel.cropPoly = makeRectCropPoly();
             const aspect = getItemVisibleAspect(sel);
             sel.w = Math.min(getStageWidthPx() - 24, Math.round(sel.w / fracW));
             sel.h = Math.round(sel.w / aspect);
@@ -3150,9 +3954,17 @@
             document.getElementById('selectedTolSlider').value = sel.tolerance || 44;
         }
 
+        function consumeSliderUndoIfArmed() {
+            if (sliderUndoPending) {
+                pushUndoSnapshot();
+                sliderUndoPending = false;
+            }
+        }
+
         function scaleSelectedItem(pctVal) {
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
+            consumeSliderUndoIfArmed();
             const pct = Math.max(15, Math.min(180, parseInt(pctVal, 10) || 100));
             const aspect = getItemVisibleAspect(sel);
             sel.w = Math.max(40, Math.min(getStageWidthPx() - 16, Math.round(sel.baseW * (pct / 100))));
@@ -3166,14 +3978,24 @@
         function rotateSelected(deg) {
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
-            sel.angleRad = (sel.angleRad || 0) + (deg * Math.PI) / 180;
+            pushUndoSnapshot();
+            if (Math.abs(deg % 90) < 0.001) {
+                // Hornear giro de 90° directamente en píxeles para que la imagen quede vertical/horizontal real y los iconos de recorte/giro queden siempre derechos
+                const stepsCW = ((Math.round(deg / 90) % 4) + 4) % 4;
+                bakeItemRotation90(sel, stepsCW);
+                renderPhotoList();
+                syncSelectedToolbar();
+            } else {
+                sel.angleRad = (sel.angleRad || 0) + (deg * Math.PI) / 180;
+            }
             if (state.autoHeight) fitCanvasHeightToContent(false);
             else renderStage();
         }
 
         function resetSelectedRotation() {
             const sel = state.items.find(i => i.id === state.selectedId);
-            if (!sel) return;
+            if (!sel || !sel.angleRad) return;
+            pushUndoSnapshot();
             sel.angleRad = 0;
             if (state.autoHeight) fitCanvasHeightToContent(false);
             else renderStage();
@@ -3182,9 +4004,11 @@
         function toggleSelectedOriginal() {
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel || !sel.cutoutCanvas) return;
+            pushUndoSnapshot();
             sel.useOriginal = !sel.useOriginal;
             sel.activeCanvas = sel.useOriginal ? sel.origCanvas : sel.cutoutCanvas;
             sel.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+            sel.cropPoly = makeRectCropPoly();
             const aspect = getItemVisibleAspect(sel);
             sel.w = Math.round(sel.h * aspect);
             sel.baseW = sel.w;
@@ -3198,6 +4022,7 @@
         function updateSelectedCutoutSensitivity(tolVal) {
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
+            consumeSliderUndoIfArmed();
             sel.tolerance = parseInt(tolVal, 10) || 44;
             const off = removeBackgroundOfflineSmart(sel.origCanvas, sel.tolerance);
             sel.cutoutCanvas = buildTrimmedCutoutCanvas(off.sourceCanvas, off.alpha, off.width, off.height);
@@ -3205,6 +4030,7 @@
             sel.useOriginal = false;
             sel.activeCanvas = sel.cutoutCanvas;
             sel.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+            sel.cropPoly = makeRectCropPoly();
             const aspect = getItemVisibleAspect(sel);
             sel.w = Math.round(sel.h * aspect);
             sel.baseW = sel.w;
@@ -3218,16 +4044,19 @@
         async function reprocessSelectedWithAI() {
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
+            const preSnap = captureSnapshot();
             state.cropMode = false;
             aiBackendFailed = false;
             setAiProgressUI(true, 'Recortando fondo con IA RMBG-1.4...', 20, sel.name);
             try {
                 const res = await runAiBackgroundRemoval(sel.origCanvas, sel.name);
+                pushUndoSnapshot(preSnap);
                 sel.cutoutCanvas = buildTrimmedCutoutCanvas(res.sourceCanvas, res.alpha, res.width, res.height);
                 sel.cutoutMode = 'ai';
                 sel.useOriginal = false;
                 sel.activeCanvas = sel.cutoutCanvas;
                 sel.crop = { left: 0, top: 0, right: 1, bottom: 1 };
+                sel.cropPoly = makeRectCropPoly();
                 const aspect = getItemVisibleAspect(sel);
                 sel.w = Math.round(sel.h * aspect);
                 sel.baseW = sel.w;
@@ -3247,6 +4076,7 @@
         function bringSelectedToFront() {
             const idx = state.items.findIndex(i => i.id === state.selectedId);
             if (idx < 0 || idx === state.items.length - 1) return;
+            pushUndoSnapshot();
             const [item] = state.items.splice(idx, 1);
             state.items.push(item);
             renderPhotoList();
@@ -3256,9 +4086,11 @@
         function duplicateSelected() {
             const sel = state.items.find(i => i.id === state.selectedId);
             if (!sel) return;
+            pushUndoSnapshot();
             const clone = {
                 ...sel,
                 crop: { ...getItemCrop(sel) },
+                cropPoly: getItemCropPoly(sel).map(p => ({ u: p.u, v: p.v })),
                 id: `dev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                 name: `${sel.name} (copia)`,
                 cx: Math.min(getStageWidthPx() - 40, sel.cx + 30),
@@ -3274,6 +4106,8 @@
         }
 
         function deleteItemById(id) {
+            if (!state.items.some(i => i.id === id)) return;
+            pushUndoSnapshot();
             state.items = state.items.filter(i => i.id !== id);
             if (state.selectedId === id) {
                 state.selectedId = state.items.length ? state.items[state.items.length - 1].id : null;
@@ -3291,6 +4125,8 @@
         }
 
         function clearAllPhotos() {
+            if (!state.items.length) return;
+            pushUndoSnapshot();
             state.items = [];
             state.selectedId = null;
             state.selectedLegend = false;
@@ -3299,11 +4135,11 @@
             renderPhotoList();
             syncSelectedToolbar();
             renderStage();
-            showToast('Lienzo limpiado.');
+            showToast('Lienzo limpiado (Ctrl + Z para deshacer).');
         }
 
         // =========================================================
-        // 9. EXPORTACIÓN PNG A 300 DPI CON MEDIDAS EXACTAS EN CM (CHUNK pHYs PARA WORD)
+        // 9. EXPORTACIÓN PNG TRANSPARENTE A 300 DPI CON MEDIDAS EXACTAS EN CM (CHUNK pHYs PARA WORD)
         // =========================================================
         const CRC32_TABLE = (() => {
             const t = new Uint32Array(256);
@@ -3366,7 +4202,7 @@
             }
             const blob = await renderHighResExportBlob();
             const carpetaClean = (state.legend.carpeta || 'Montaje_Forense').trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
-            const fname = `${carpetaClean}_${state.canvasWidthCm.toFixed(1)}x${state.canvasHeightCm.toFixed(1)}cm.png`;
+            const fname = `${carpetaClean}_${state.canvasWidthCm.toFixed(1)}x${state.canvasHeightCm.toFixed(1)}cm_transparente.png`;
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -3375,7 +4211,7 @@
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1500);
-            showToast(`Captura exportada: ${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm (300 DPI listos para Word).`);
+            showToast(`PNG transparente exportado: ${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm (300 DPI listos para Word).`);
         }
 
         async function copyCompositionToClipboard() {
@@ -3387,22 +4223,31 @@
                 const blob = await renderHighResExportBlob();
                 if (navigator.clipboard && window.ClipboardItem) {
                     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                    showToast(`Captura copiada (${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm · 300 DPI). Pega en Word con Ctrl+V.`);
+                    showToast(`PNG transparente copiado (${state.canvasWidthCm.toFixed(1)} × ${state.canvasHeightCm.toFixed(1)} cm · 300 DPI). Pega en Word con Ctrl+V.`);
                 } else {
                     throw new Error('Portapapeles de imagen no disponible');
                 }
             } catch (err) {
-                showToast('Tu navegador bloqueó copiar imagen; descargando archivo PNG en su lugar...');
+                showToast('Tu navegador bloqueó copiar imagen; descargando PNG transparente en su lugar...');
                 await exportCompositionPng();
             }
         }
 
         // =========================================================
-        // 10. EVENTOS DE CARGA, PEGAR (CTRL+V) Y CONFIRMACIÓN DE SALIDA
+        // 10. EVENTOS DE CARGA, PEGAR (CTRL+V), SLIDERS UNDO Y CONFIRMACIÓN DE SALIDA
         // =========================================================
         (function bindUploadAndNavigation() {
             const dz = document.getElementById('photoDropzone');
             const inp = document.getElementById('photoFileInput');
+
+            // Registrar una sola instantánea de deshacer por cada interacción con deslizadores
+            ['selectedScaleSlider', 'selectedTolSlider'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('pointerdown', () => { sliderUndoPending = true; });
+                el.addEventListener('keydown', () => { sliderUndoPending = true; });
+                el.addEventListener('change', () => { sliderUndoPending = false; });
+            });
 
             dz.addEventListener('click', () => inp.click());
             dz.addEventListener('keydown', (e) => {
@@ -3472,6 +4317,7 @@
         })();
 
         // Inicialización
+        updateUndoRedoButtons();
         renderStage();
     </script>
 </body>
