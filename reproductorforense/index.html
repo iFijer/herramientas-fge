@@ -2106,9 +2106,15 @@
 
             if (resetUi) {
                 state.softwareDecodeActive = false;
+                if (state.swTrack) {
+                    state.swTrack._cacheBytes = null;
+                    state.swTrack.sourceBlob = null;
+                }
                 state.swTrack = null;
                 state.swCurrentTime = 0;
                 if (els.softwareCanvas) {
+                    els.softwareCanvas.width = 0;
+                    els.softwareCanvas.height = 0;
                     els.softwareCanvas.classList.add('hidden');
                     els.softwareCanvas.classList.remove('block');
                 }
@@ -3473,6 +3479,15 @@
                 if (playlistEntry) {
                     playlistEntry.sha256 = result.sha256;
                     playlistEntry.md5 = result.md5;
+                }
+                const completedVideoKey = `${file.name}__${file.size}`;
+                if (Array.isArray(state.captures) && state.captures.length > 0) {
+                    state.captures.forEach((cap) => {
+                        if (cap.videoKey === completedVideoKey) {
+                            if (!cap.videoSha256 || cap.videoSha256 === 'N/A') cap.videoSha256 = result.sha256;
+                            if (!cap.videoMd5 || cap.videoMd5 === 'N/A') cap.videoMd5 = result.md5;
+                        }
+                    });
                 }
                 if (sessionId === state.loadSessionId) {
                     state.fileHash = result.sha256;
@@ -7776,10 +7791,109 @@
             });
         }
 
-        // Caché en memoria (LRU) de videos ya procesados/desempaquetados (.DAV, .264, .AVI, .MPEG-PS, etc.)
-        // Evita volver a procesar un video ya reproducido al cambiar entre varios archivos en la lista.
-        const MAX_REMUX_CACHE_BYTES = 3.5 * 1024 * 1024 * 1024; // 3.5 GB máx. para mantener múltiples videos grandes en caché
-        const MAX_REMUX_CACHE_ENTRIES = 16;
+        // Almacenamiento temporal en disco (OPFS - Origin Private File System) para liberar RAM del navegador
+        // Evita cierres inesperados por memoria agotada (Error 39 / Aw, Snap!) al trabajar con múltiples .DAV grandes y decenas de capturas.
+        const fgeOpfsCache = (() => {
+            const ROOT_DIR = 'fge_reproductor_tmp';
+            const SESSION_DIR = `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            let sessionDirPromise = null;
+            let opfsDisabled = false;
+
+            async function getSessionDir() {
+                if (opfsDisabled) return null;
+                if (sessionDirPromise) return sessionDirPromise;
+                sessionDirPromise = (async () => {
+                    try {
+                        if (!navigator.storage || typeof navigator.storage.getDirectory !== 'function') {
+                            opfsDisabled = true;
+                            return null;
+                        }
+                        const root = await navigator.storage.getDirectory();
+                        const parentDir = await root.getDirectoryHandle(ROOT_DIR, { create: true });
+
+                        // Limpiar carpetas huérfanas antiguas (>12 h) de sesiones cerradas/caídas previamente
+                        try {
+                            const nowMs = Date.now();
+                            for await (const [name, handle] of parentDir.entries()) {
+                                if (handle.kind === 'directory' && name !== SESSION_DIR) {
+                                    const m = /^s_(\d+)_/.exec(name);
+                                    const ts = m ? Number(m[1]) : 0;
+                                    if (!ts || (nowMs - ts) > 12 * 3600 * 1000) {
+                                        parentDir.removeEntry(name, { recursive: true }).catch(() => {});
+                                    }
+                                }
+                            }
+                        } catch (_) {}
+
+                        return await parentDir.getDirectoryHandle(SESSION_DIR, { create: true });
+                    } catch (_) {
+                        opfsDisabled = true;
+                        return null;
+                    }
+                })();
+                return sessionDirPromise;
+            }
+
+            async function writeBlob(fileName, blob) {
+                if (!blob || !fileName || opfsDisabled) return null;
+                try {
+                    const dir = await getSessionDir();
+                    if (!dir) return null;
+                    const fh = await dir.getFileHandle(fileName, { create: true });
+                    const writable = await fh.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    const diskFile = await fh.getFile();
+                    return { fileName, diskFile };
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            async function getFile(fileName) {
+                if (!fileName || opfsDisabled) return null;
+                try {
+                    const dir = await getSessionDir();
+                    if (!dir) return null;
+                    const fh = await dir.getFileHandle(fileName);
+                    return await fh.getFile();
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            async function removeFile(fileName) {
+                if (!fileName || opfsDisabled) return;
+                try {
+                    const dir = await getSessionDir();
+                    if (!dir) return;
+                    await dir.removeEntry(fileName);
+                } catch (_) {}
+            }
+
+            async function clearSession() {
+                if (opfsDisabled) return;
+                try {
+                    const root = await navigator.storage.getDirectory();
+                    const parentDir = await root.getDirectoryHandle(ROOT_DIR, { create: false });
+                    await parentDir.removeEntry(SESSION_DIR, { recursive: true });
+                    sessionDirPromise = null;
+                } catch (_) {}
+            }
+
+            return { writeBlob, getFile, removeFile, clearSession };
+        })();
+
+        window.addEventListener('pagehide', () => {
+            fgeOpfsCache.clearSession().catch(() => {});
+        });
+
+        // Caché híbrido (OPFS en disco + tope seguro de RAM) de videos ya procesados/desempaquetados (.DAV, .264, .AVI, .MPEG-PS, etc.)
+        // Evita volver a procesar un video ya reproducido SIN saturar la memoria RAM del navegador.
+        const DEVICE_MEM_GB = (typeof navigator !== 'undefined' && navigator.deviceMemory) ? Number(navigator.deviceMemory) : 8;
+        const MAX_REMUX_CACHE_RAM_BYTES = (DEVICE_MEM_GB <= 4 ? 220 : 400) * 1024 * 1024; // Máx. 220–400 MB en RAM
+        const MAX_REMUX_CACHE_RAM_ENTRIES = 3;
+        const MAX_REMUX_CACHE_DISK_ENTRIES = 16;
 
         function getPlaylistEntryForFile(file) {
             if (!file || !Array.isArray(state.attachedVideos)) return null;
@@ -7799,27 +7913,73 @@
             state.videoUrl = null;
         }
 
+        function demoteRemuxCacheEntryToDisk(entry) {
+            if (!entry || !entry.remuxCache || !entry.remuxCache.opfsFileName) return;
+            if (entry.id === state.activeVideoId) return;
+            const c = entry.remuxCache;
+            if (c.objectUrl && state.videoUrl !== c.objectUrl) {
+                try { URL.revokeObjectURL(c.objectUrl); } catch (_) {}
+                c.objectUrl = null;
+            }
+            c.blob = null;
+            c.inMemory = false;
+        }
+
+        function releaseInactiveRamRemuxCaches(protectedEntry = null) {
+            state.attachedVideos.forEach((entry) => {
+                if (!entry || !entry.remuxCache) return;
+                if (entry === protectedEntry || entry.id === state.activeVideoId) return;
+                if (entry.remuxCache.opfsFileName) {
+                    demoteRemuxCacheEntryToDisk(entry);
+                }
+            });
+            pruneRemuxCache(protectedEntry);
+        }
+
         function revokeEntryRemuxCache(entry) {
             if (!entry || !entry.remuxCache) return;
-            if (entry.remuxCache.objectUrl) {
-                try { URL.revokeObjectURL(entry.remuxCache.objectUrl); } catch (_) {}
+            const c = entry.remuxCache;
+            if (c.objectUrl) {
+                try { URL.revokeObjectURL(c.objectUrl); } catch (_) {}
             }
+            if (c.opfsFileName) {
+                fgeOpfsCache.removeFile(c.opfsFileName).catch(() => {});
+            }
+            c.blob = null;
             entry.remuxCache = null;
         }
 
         function pruneRemuxCache(protectedEntry = null) {
-            const cachedEntries = state.attachedVideos
-                .filter(v => v.remuxCache && v.remuxCache.blob)
+            // 1) Evict in-RAM entries beyond safe memory ceiling (prefer demoting to OPFS disk when backed)
+            const ramEntries = state.attachedVideos
+                .filter(v => v.remuxCache && v.remuxCache.inMemory && v.remuxCache.blob)
                 .sort((a, b) => (a.remuxCache.lastUsedAt || 0) - (b.remuxCache.lastUsedAt || 0));
 
-            let totalBytes = cachedEntries.reduce((sum, v) => sum + (v.remuxCache.sizeBytes || 0), 0);
-            let totalCount = cachedEntries.length;
+            let totalRamBytes = ramEntries.reduce((sum, v) => sum + (v.remuxCache.sizeBytes || 0), 0);
+            let totalRamCount = ramEntries.length;
 
-            for (const entry of cachedEntries) {
-                if (totalBytes <= MAX_REMUX_CACHE_BYTES && totalCount <= MAX_REMUX_CACHE_ENTRIES) break;
+            for (const entry of ramEntries) {
+                if (totalRamBytes <= MAX_REMUX_CACHE_RAM_BYTES && totalRamCount <= MAX_REMUX_CACHE_RAM_ENTRIES) break;
                 if (entry === protectedEntry || entry.id === state.activeVideoId) continue;
-                totalBytes -= (entry.remuxCache.sizeBytes || 0);
-                totalCount--;
+                totalRamBytes -= (entry.remuxCache.sizeBytes || 0);
+                totalRamCount--;
+                if (entry.remuxCache.opfsFileName) {
+                    demoteRemuxCacheEntryToDisk(entry);
+                } else {
+                    revokeEntryRemuxCache(entry);
+                }
+            }
+
+            // 2) Evict total disk+RAM entries beyond MAX_REMUX_CACHE_DISK_ENTRIES
+            const allCached = state.attachedVideos
+                .filter(v => v.remuxCache && (v.remuxCache.blob || v.remuxCache.opfsFileName))
+                .sort((a, b) => (a.remuxCache.lastUsedAt || 0) - (b.remuxCache.lastUsedAt || 0));
+
+            let totalAll = allCached.length;
+            for (const entry of allCached) {
+                if (totalAll <= MAX_REMUX_CACHE_DISK_ENTRIES) break;
+                if (entry === protectedEntry || entry.id === state.activeVideoId) continue;
+                totalAll--;
                 revokeEntryRemuxCache(entry);
             }
         }
@@ -7835,17 +7995,37 @@
                 revokeEntryRemuxCache(entry);
             }
             const objectUrl = URL.createObjectURL(blob);
-            entry.remuxCache = {
+            const cacheToken = `${entry.id}_${Date.now()}`;
+            const cacheObj = {
+                token: cacheToken,
                 blob,
                 objectUrl,
+                inMemory: true,
+                opfsFileName: null,
                 isRemuxed: Boolean(isRemuxed),
                 streamInfo: streamInfo ? { ...streamInfo } : null,
                 fps: fps || null,
                 sizeBytes: blob.size || 0,
                 lastUsedAt: Date.now()
             };
+            entry.remuxCache = cacheObj;
             pruneRemuxCache(entry);
             renderAttachedVideosList();
+
+            // Volcar copia en disco (OPFS) en segundo plano para que al cambiar a otro video la RAM se libere al instante
+            const opfsName = `remux_${cacheToken}.mp4`;
+            fgeOpfsCache.writeBlob(opfsName, blob).then((saved) => {
+                if (!saved) return;
+                if (!entry.remuxCache || entry.remuxCache.token !== cacheToken) {
+                    fgeOpfsCache.removeFile(opfsName).catch(() => {});
+                    return;
+                }
+                entry.remuxCache.opfsFileName = saved.fileName;
+                if (entry.id !== state.activeVideoId) {
+                    demoteRemuxCacheEntryToDisk(entry);
+                }
+            }).catch(() => {});
+
             return entry.remuxCache;
         }
 
@@ -8010,7 +8190,7 @@
 
             state.attachedVideos.forEach((item, index) => {
                 const isActive = item.id === state.activeVideoId;
-                const isCached = Boolean(item.remuxCache && item.remuxCache.blob);
+                const isCached = Boolean(item.remuxCache && (item.remuxCache.blob || item.remuxCache.opfsFileName));
                 const safeName = escapeHtml(item.name);
                 const safeExt = escapeHtml(item.ext);
                 const row = document.createElement('div');
@@ -8229,25 +8409,39 @@
             els.metaFileName.textContent = file.name;
             els.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
 
-            // 1) Si este video ya fue procesado/desempaquetado antes en esta sesión, reutilizarlo al instante sin reprocesar
+            // 1) Liberar de RAM cualquier otro video inactivo que ya esté respaldado en disco (OPFS)
             const playlistEntry = getPlaylistEntryForFile(file);
-            if (playlistEntry && playlistEntry.remuxCache && playlistEntry.remuxCache.blob) {
+            releaseInactiveRamRemuxCaches(playlistEntry);
+
+            // 2) Si este video ya fue procesado/desempaquetado antes en esta sesión (en RAM o en disco OPFS), reutilizarlo al instante
+            if (playlistEntry && playlistEntry.remuxCache && (playlistEntry.remuxCache.blob || playlistEntry.remuxCache.opfsFileName)) {
                 const cached = playlistEntry.remuxCache;
-                cached.lastUsedAt = Date.now();
-                if (!cached.objectUrl) {
-                    cached.objectUrl = URL.createObjectURL(cached.blob);
+                let cachedBlob = cached.blob;
+                if (!cachedBlob && cached.opfsFileName) {
+                    cachedBlob = await fgeOpfsCache.getFile(cached.opfsFileName);
+                    if (sessionId !== state.loadSessionId) return;
                 }
-                state.remuxAttempted = true;
-                state.isRemuxedStream = Boolean(cached.isRemuxed);
-                state.loadedFromRemuxCache = true;
-                state.remuxedStreamInfo = cached.streamInfo ? { ...cached.streamInfo } : null;
-                state.remuxedBlob = cached.blob;
-                if (cached.fps) syncFpsSelectUI(cached.fps);
-                state.currentVideoHashPromise = computeFileSHA256(file, sessionId);
-                state.videoUrl = cached.objectUrl;
-                els.video.src = state.videoUrl;
-                els.video.load();
-                return;
+                if (cachedBlob && cachedBlob.size > 0) {
+                    cached.lastUsedAt = Date.now();
+                    const playableUrl = cached.objectUrl || URL.createObjectURL(cachedBlob);
+                    if (cached.inMemory) {
+                        cached.objectUrl = playableUrl;
+                    }
+                    state.remuxAttempted = true;
+                    state.isRemuxedStream = Boolean(cached.isRemuxed);
+                    state.loadedFromRemuxCache = true;
+                    state.remuxedStreamInfo = cached.streamInfo ? { ...cached.streamInfo } : null;
+                    state.remuxedBlob = cachedBlob;
+                    if (cached.fps) syncFpsSelectUI(cached.fps);
+                    state.currentVideoHashPromise = computeFileSHA256(file, sessionId);
+                    state.videoUrl = playableUrl;
+                    els.video.src = state.videoUrl;
+                    els.video.load();
+                    return;
+                } else {
+                    revokeEntryRemuxCache(playlistEntry);
+                    renderAttachedVideosList();
+                }
             }
 
             const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -9596,6 +9790,80 @@
             return Array.from(out).map(b => b.toString(16).padStart(2, '0')).join('');
         }
 
+        // Worker reutilizable en segundo plano para calcular MD5 y SHA-256 exactos de cada captura PNG sin congelar la interfaz
+        const captureHashQueue = [];
+        let captureHashWorker = null;
+        let captureHashWorkerUrl = null;
+        let captureHashBusy = false;
+
+        function pumpCaptureHashQueue() {
+            if (captureHashBusy || captureHashQueue.length === 0) return;
+            const job = captureHashQueue[0];
+            captureHashBusy = true;
+
+            try {
+                if (!captureHashWorker && typeof Worker !== 'undefined') {
+                    const blob = new Blob([createStreamingHasherBundleCode()], { type: 'application/javascript' });
+                    captureHashWorkerUrl = URL.createObjectURL(blob);
+                    captureHashWorker = new Worker(captureHashWorkerUrl);
+                    captureHashWorker.onmessage = (ev) => {
+                        const finishedJob = captureHashQueue.shift();
+                        captureHashBusy = false;
+                        if (finishedJob) {
+                            if (ev.data && ev.data.ok) {
+                                finishedJob.resolve({
+                                    sha256: ev.data.sha256,
+                                    md5: ev.data.md5,
+                                    sizeBytes: finishedJob.blob.size
+                                });
+                            } else {
+                                computeBinaryHashes(finishedJob.blob).then(finishedJob.resolve);
+                            }
+                        }
+                        pumpCaptureHashQueue();
+                    };
+                    captureHashWorker.onerror = () => {
+                        const failedJob = captureHashQueue.shift();
+                        captureHashBusy = false;
+                        try { if (captureHashWorker) captureHashWorker.terminate(); } catch (_) {}
+                        try { if (captureHashWorkerUrl) URL.revokeObjectURL(captureHashWorkerUrl); } catch (_) {}
+                        captureHashWorker = null;
+                        captureHashWorkerUrl = null;
+                        if (failedJob) {
+                            computeBinaryHashes(failedJob.blob).then(failedJob.resolve);
+                        }
+                        pumpCaptureHashQueue();
+                    };
+                }
+                if (captureHashWorker) {
+                    captureHashWorker.postMessage({ file: job.blob });
+                    return;
+                }
+            } catch (_) {
+                // Fallback below
+            }
+
+            const fallbackJob = captureHashQueue.shift();
+            captureHashBusy = false;
+            computeBinaryHashes(fallbackJob.blob).then((res) => {
+                fallbackJob.resolve(res);
+                pumpCaptureHashQueue();
+            });
+        }
+
+        function computeBinaryHashesFast(pngBlob) {
+            if (!pngBlob) {
+                return Promise.resolve({ sha256: 'no-disponible', md5: 'no-disponible', sizeBytes: 0 });
+            }
+            if (typeof Worker === 'undefined') {
+                return computeBinaryHashes(pngBlob);
+            }
+            return new Promise((resolve) => {
+                captureHashQueue.push({ blob: pngBlob, resolve });
+                pumpCaptureHashQueue();
+            });
+        }
+
         async function computeBinaryHashes(pngBlob) {
             try {
                 const arrayBuffer = await pngBlob.arrayBuffer();
@@ -9612,6 +9880,99 @@
                     md5: 'no-disponible',
                     sizeBytes: pngBlob.size || 0
                 };
+            }
+        }
+
+        function canvasToPngBlobAsync(canvas) {
+            return new Promise((resolve, reject) => {
+                try {
+                    canvas.toBlob((blob) => {
+                        try { canvas.width = 0; canvas.height = 0; } catch (_) {}
+                        if (blob && blob.size > 0) {
+                            resolve(blob);
+                        } else {
+                            reject(new Error('PNG vacío'));
+                        }
+                    }, 'image/png');
+                } catch (err) {
+                    try { canvas.width = 0; canvas.height = 0; } catch (_) {}
+                    reject(err);
+                }
+            });
+        }
+
+        function createSmallThumbDataUrl(sourceCanvas, maxW = 152, maxH = 108) {
+            try {
+                const sw = sourceCanvas.width || 160;
+                const sh = sourceCanvas.height || 90;
+                const ratio = Math.min(maxW / sw, maxH / sh, 1);
+                const tw = Math.max(16, Math.round(sw * ratio));
+                const th = Math.max(16, Math.round(sh * ratio));
+                const tCanvas = document.createElement('canvas');
+                tCanvas.width = tw;
+                tCanvas.height = th;
+                const tCtx = tCanvas.getContext('2d');
+                tCtx.drawImage(sourceCanvas, 0, 0, sw, sh, 0, 0, tw, th);
+                const thumbUrl = tCanvas.toDataURL('image/jpeg', 0.72);
+                tCanvas.width = 0;
+                tCanvas.height = 0;
+                return thumbUrl;
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function releaseCaptureStorage(cap) {
+            if (!cap) return;
+            if (cap.opfsFileName) {
+                fgeOpfsCache.removeFile(cap.opfsFileName).catch(() => {});
+                cap.opfsFileName = null;
+            }
+            cap.blob = null;
+        }
+
+        async function getResolvedCaptureBlob(cap) {
+            if (!cap) return null;
+            if (cap.readyPromise) {
+                try { await cap.readyPromise; } catch (_) {}
+            }
+            if (cap.blob && cap.blob.size > 0) return cap.blob;
+            if (cap.opfsFileName) {
+                const diskFile = await fgeOpfsCache.getFile(cap.opfsFileName);
+                if (diskFile && diskFile.size > 0) {
+                    cap.blob = diskFile;
+                    return diskFile;
+                }
+            }
+            if (cap.dataUrl) return dataUrlToBlob(cap.dataUrl);
+            return null;
+        }
+
+        async function ensureAllCapturesReady(waitForVideoHashes = true) {
+            const pendingCaps = state.captures
+                .map(c => c && c.readyPromise)
+                .filter(Boolean);
+            if (pendingCaps.length > 0) {
+                await Promise.allSettled(pendingCaps);
+            }
+            if (waitForVideoHashes && state.currentVideoHashPromise) {
+                const currentKey = `${state.fileName}__${state.fileSize}`;
+                const needsCurrentVideoHash = state.captures.some(
+                    c => c.videoKey === currentKey && (!c.videoSha256 || c.videoSha256 === 'N/A' || !c.videoMd5 || c.videoMd5 === 'N/A')
+                );
+                if (needsCurrentVideoHash) {
+                    try {
+                        const hRes = await state.currentVideoHashPromise;
+                        if (hRes && hRes.sha256 && hRes.sha256 !== 'cancelado' && hRes.sha256 !== 'no-disponible') {
+                            state.captures.forEach((cap) => {
+                                if (cap.videoKey === currentKey) {
+                                    if (!cap.videoSha256 || cap.videoSha256 === 'N/A') cap.videoSha256 = hRes.sha256;
+                                    if (!cap.videoMd5 || cap.videoMd5 === 'N/A') cap.videoMd5 = hRes.md5 || 'N/A';
+                                }
+                            });
+                        }
+                    } catch (_) {}
+                }
             }
         }
 
@@ -9669,6 +10030,13 @@
             const capturedHashPromise = state.currentVideoHashPromise;
             let resolvedVideoSha256 = (state.fileHash && state.fileHash !== 'N/A' && state.fileHash !== 'cancelado') ? state.fileHash : '';
             let resolvedVideoMd5 = (state.fileMd5 && state.fileMd5 !== 'N/A' && state.fileMd5 !== 'cancelado') ? state.fileMd5 : '';
+            if (!resolvedVideoSha256 || !resolvedVideoMd5) {
+                const matchedVid = state.attachedVideos.find(v => `${v.file.name}__${v.file.size}` === capturedVideoKey);
+                if (matchedVid) {
+                    if (!resolvedVideoSha256 && matchedVid.sha256) resolvedVideoSha256 = matchedVid.sha256;
+                    if (!resolvedVideoMd5 && matchedVid.md5) resolvedVideoMd5 = matchedVid.md5;
+                }
+            }
 
             const currentAnnotations = state.annotations.map(r => ({ ...r }));
             const captureTimeSec = getPlaybackCurrentTime();
@@ -9736,7 +10104,7 @@
                 ctx.filter = filterStr;
             }
 
-            // 2. Draw clean raw frame IMMEDIATELY at the exact millisecond clicked (before any async hash await!)
+            // 2. Draw clean raw frame IMMEDIATELY at the exact millisecond clicked
             ctx.drawImage(activeMedia, sx, sy, sw, sh, 0, 0, vidW, vidH);
             ctx.filter = 'none';
 
@@ -9758,37 +10126,16 @@
                 drawAnnotationsOverlay();
             }
 
-            // 4. Encode clean raw PNG Blob and compute its exact binary MD5 & SHA-256
-            const pngDataUrl = canvas.toDataURL('image/png');
-            const pngBlob = await dataUrlToBlob(pngDataUrl);
-            const binaryHashes = await computeBinaryHashes(pngBlob);
-
-            // 5. Resolve the exact source video's MD5 and SHA-256 without risking cross-video hash mixing
-            if ((!resolvedVideoSha256 || !resolvedVideoMd5) && capturedHashPromise) {
-                try {
-                    const hRes = await capturedHashPromise;
-                    if (hRes && hRes.sha256 && hRes.sha256 !== 'cancelado' && hRes.sha256 !== 'no-disponible') {
-                        resolvedVideoSha256 = hRes.sha256;
-                    }
-                    if (hRes && hRes.md5 && hRes.md5 !== 'cancelado' && hRes.md5 !== 'no-disponible') {
-                        resolvedVideoMd5 = hRes.md5;
-                    }
-                } catch (_) {}
-            }
-            if (!resolvedVideoSha256 || !resolvedVideoMd5) {
-                const matchedVid = state.attachedVideos.find(v => `${v.file.name}__${v.file.size}` === capturedVideoKey);
-                if (matchedVid) {
-                    if (!resolvedVideoSha256 && matchedVid.sha256) resolvedVideoSha256 = matchedVid.sha256;
-                    if (!resolvedVideoMd5 && matchedVid.md5) resolvedVideoMd5 = matchedVid.md5;
-                }
-            }
+            // 4. Generate tiny ~4 KB JPEG thumbnail immediately (~1 ms) so gallery uses ~0 MB RAM and never lags
+            const thumbUrl = createSmallThumbDataUrl(canvas, 152, 108);
 
             const isMarkerCapture = markerLabel !== null;
             const nextSeqNumber = state.captures.length + 1;
             const exportFileName = formatForensicCaptureName(nextSeqNumber, isMarkerCapture, now, investigator);
+            const capId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
             const captureObj = {
-                id: Date.now() + Math.random(),
+                id: capId,
                 seqNumber: nextSeqNumber,
                 isMarkerCapture,
                 isZoomCapture: Boolean(captureZoomRegion && isZoomViewActive),
@@ -9800,27 +10147,29 @@
                 timestampSec: captureTimeSec,
                 fileName: exportFileName,
                 markerTitle: markerLabel || null,
-                hash: binaryHashes.sha256,
-                md5: binaryHashes.md5,
-                sizeBytes: binaryHashes.sizeBytes,
-                sizeFormatted: `${(binaryHashes.sizeBytes / 1024).toFixed(2)} KB`,
-                blob: pngBlob,
-                dataUrl: pngDataUrl,
+                hash: 'Calculando...',
+                md5: 'Calculando...',
+                sizeBytes: 0,
+                sizeFormatted: 'Procesando...',
+                blob: null,
+                opfsFileName: null,
+                thumbUrl,
                 resolution: `${vidW}x${vidH}`,
-                // Source Video Metadata & Hashes strictly bound to the captured video
+                // Source Video Metadata & Hashes strictly bound to the captured video (backfilled non-blockingly)
                 videoKey: capturedVideoKey,
                 videoFileName: capturedVideoName,
                 videoSizeBytes: capturedVideoSize,
                 videoSha256: resolvedVideoSha256 || 'N/A',
-                videoMd5: resolvedVideoMd5 || 'N/A'
+                videoMd5: resolvedVideoMd5 || 'N/A',
+                readyPromise: null
             };
 
-            // Insert at the top so the latest capture is always first and the oldest capture is at the bottom
+            // 5. Enlist IMMEDIATELY (0 ms wait — NEVER blocks on source video hashing or PNG encoding!)
             state.captures.unshift(captureObj);
+            state.captureSeq = state.captures.length;
             allowUncheckedNavigation = false;
             ensureHistoryBackGuard();
-            resequenceCapturesWithoutGaps();
-            renderCapturesGallery();
+            prependCaptureCard(captureObj);
             els.capturesListContainer.scrollTop = 0;
 
             els.capturesCountBadge.textContent = state.captures.length;
@@ -9833,7 +10182,59 @@
                 'success'
             );
 
+            // 6. Encode full-resolution raw PNG off-thread + hash in Worker + offload to OPFS disk (0 RAM bloat)
+            captureObj.readyPromise = (async () => {
+                try {
+                    const pngBlob = await canvasToPngBlobAsync(canvas);
+                    const binaryHashes = await computeBinaryHashesFast(pngBlob);
+
+                    // Si el usuario ya eliminó esta captura antes de terminar el hash, descartar limpiamente
+                    if (!state.captures.includes(captureObj)) return;
+
+                    captureObj.hash = binaryHashes.sha256;
+                    captureObj.md5 = binaryHashes.md5;
+                    captureObj.sizeBytes = binaryHashes.sizeBytes;
+                    captureObj.sizeFormatted = `${(binaryHashes.sizeBytes / 1024).toFixed(2)} KB`;
+                    captureObj.blob = pngBlob;
+                    updateCaptureCardMetricsInPlace(captureObj);
+
+                    // Volcar PNG completo a disco (OPFS) en segundo plano para liberar RAM del navegador
+                    const saved = await fgeOpfsCache.writeBlob(`cap_${capId}.png`, pngBlob);
+                    if (saved && saved.diskFile) {
+                        if (!state.captures.includes(captureObj)) {
+                            fgeOpfsCache.removeFile(saved.fileName).catch(() => {});
+                            return;
+                        }
+                        captureObj.opfsFileName = saved.fileName;
+                        captureObj.blob = saved.diskFile; // File respaldado en disco (~0 MB RAM)
+                    }
+                } catch (_) {
+                    captureObj.hash = 'no-disponible';
+                    captureObj.md5 = 'no-disponible';
+                    captureObj.sizeFormatted = 'Error';
+                    updateCaptureCardMetricsInPlace(captureObj);
+                }
+            })();
+
+            // 7. Non-blocking backfill of source video SHA-256 & MD5 if still hashing in background
+            if ((!resolvedVideoSha256 || !resolvedVideoMd5) && capturedHashPromise) {
+                capturedHashPromise.then((hRes) => {
+                    if (!hRes) return;
+                    if (hRes.sha256 && hRes.sha256 !== 'cancelado' && hRes.sha256 !== 'no-disponible') {
+                        if (!captureObj.videoSha256 || captureObj.videoSha256 === 'N/A') {
+                            captureObj.videoSha256 = hRes.sha256;
+                        }
+                    }
+                    if (hRes.md5 && hRes.md5 !== 'cancelado' && hRes.md5 !== 'no-disponible') {
+                        if (!captureObj.videoMd5 || captureObj.videoMd5 === 'N/A') {
+                            captureObj.videoMd5 = hRes.md5;
+                        }
+                    }
+                }).catch(() => {});
+            }
+
             if (els.autoDownloadCheck && els.autoDownloadCheck.checked) {
+                await captureObj.readyPromise;
                 await saveSingleCaptureWithPicker(captureObj);
             }
             return true;
@@ -9915,7 +10316,6 @@
         }
 
         async function saveSingleCaptureWithPicker(cap) {
-            const exactBlob = (cap.blob && cap.blob.size > 0) ? cap.blob : dataUrlToBlob(cap.dataUrl);
             if (typeof window.showSaveFilePicker === 'function') {
                 const openStart = Date.now();
                 let pickedFile = false;
@@ -9928,6 +10328,8 @@
                         }]
                     });
                     pickedFile = true;
+                    const exactBlob = await getResolvedCaptureBlob(cap);
+                    if (!exactBlob) throw new Error('Captura no disponible');
                     const pngBytes = new Uint8Array(await exactBlob.arrayBuffer());
                     await writeBytesToFileHandle(handle, pngBytes, 'image/png');
                     showToast(`Captura guardada: ${cap.fileName}`, 'success');
@@ -9939,6 +10341,11 @@
                         return;
                     }
                 }
+            }
+            const exactBlob = await getResolvedCaptureBlob(cap);
+            if (!exactBlob) {
+                showToast('La captura aún se está procesando, intenta de nuevo en un instante', 'warning');
+                return;
             }
             triggerBlobDownload(exactBlob, cap.fileName);
             showToast(`Descargando captura: ${cap.fileName}`, 'info');
@@ -10322,16 +10729,9 @@
         }
 
         async function getCapturePngBytes(cap) {
-            if (cap.blob) {
-                try {
-                    const buf = await cap.blob.arrayBuffer();
-                    if (buf && buf.byteLength > 0) return new Uint8Array(buf);
-                } catch (_) {
-                    // Fallback to dataUrl below
-                }
-            }
-            const fallbackBlob = dataUrlToBlob(cap.dataUrl);
-            return new Uint8Array(await fallbackBlob.arrayBuffer());
+            const resolvedBlob = await getResolvedCaptureBlob(cap);
+            if (!resolvedBlob) throw new Error('Captura PNG no disponible');
+            return new Uint8Array(await resolvedBlob.arrayBuffer());
         }
 
         function downloadFileEntriesUncompressed(entries, noticeMessage, toastType = 'info') {
@@ -10363,20 +10763,22 @@
             });
         }
 
-        function buildUncompressedExportEntries(ordered, safePrefix) {
+        async function buildUncompressedExportEntries(ordered, safePrefix) {
+            await ensureAllCapturesReady(true);
             const excelFileName = `FIRMAS_HASH_${safePrefix}.xlsx`;
             const excelBlob = buildCapturesHashExcelBlob(ordered);
             const entries = [{ fileName: excelFileName, blob: excelBlob }];
-            ordered.forEach((cap) => {
-                const exactBlob = (cap.blob && cap.blob.size > 0) ? cap.blob : dataUrlToBlob(cap.dataUrl);
+            for (const cap of ordered) {
+                const exactBlob = await getResolvedCaptureBlob(cap);
+                if (!exactBlob) continue;
                 const finalName = cap.exportName || cap.fileName;
                 entries.push({ fileName: finalName, blob: exactBlob });
-            });
+            }
             return { excelFileName, excelBlob, entries };
         }
 
-        function downloadLooseUncompressedFiles(ordered, safePrefix, customNotice = null, toastType = 'info') {
-            const { excelFileName, entries } = buildUncompressedExportEntries(ordered, safePrefix);
+        async function downloadLooseUncompressedFiles(ordered, safePrefix, customNotice = null, toastType = 'info') {
+            const { excelFileName, entries } = await buildUncompressedExportEntries(ordered, safePrefix);
             const msg = customNotice || `Descargando sin comprimir: ${excelFileName} y ${ordered.length} capturas PNG. Si el navegador solicita "Permitir descargas múltiples", acéptalo.`;
             downloadFileEntriesUncompressed(entries, msg, toastType);
         }
@@ -10389,8 +10791,9 @@
 
             // If browser does not support native folder selection (e.g. Firefox/Safari or plain HTTP), download uncompressed directly
             if (typeof window.showDirectoryPicker !== 'function') {
+                await ensureAllCapturesReady(true);
                 const ordered = prepareOrderedCapturesForExport();
-                downloadLooseUncompressedFiles(ordered, safePrefix);
+                await downloadLooseUncompressedFiles(ordered, safePrefix);
                 return;
             }
 
@@ -10416,8 +10819,9 @@
                         }
                     }
                     if (perm !== 'granted') {
+                        await ensureAllCapturesReady(true);
                         const ordered = prepareOrderedCapturesForExport();
-                        downloadLooseUncompressedFiles(
+                        await downloadLooseUncompressedFiles(
                             ordered,
                             safePrefix,
                             `El navegador no otorgó permiso de escritura en "${dirHandle.name || 'la carpeta'}". Se descargaron automáticamente el Excel y ${ordered.length} PNG sin comprimir en Descargas.`,
@@ -10428,6 +10832,7 @@
                 }
 
                 showToast(`Guardando ${state.captures.length} capturas PNG y Excel en "${dirHandle.name}"...`, 'info');
+                await ensureAllCapturesReady(true);
 
                 const ordered = prepareOrderedCapturesForExport();
                 const excelFileName = `FIRMAS_HASH_${safePrefix}.xlsx`;
@@ -10487,11 +10892,12 @@
                 // Selecting a folder in the native dialog closes it and rejects with AbortError without showing a permission prompt.
                 // Automatically save all PNGs + Excel uncompressed via native browser downloads so nothing is lost.
                 if (!pickedDir && (isOpera || errName !== 'AbortError' || elapsed <= 250)) {
+                    await ensureAllCapturesReady(true);
                     const ordered = prepareOrderedCapturesForExport();
                     const reason = isOpera
                         ? `Opera bloqueó la escritura directa en la carpeta seleccionada. Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx y ${ordered.length} PNG en Descargas.`
                         : `El navegador bloqueó el acceso directo a la carpeta (${errName || 'restricción'}). Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx y ${ordered.length} PNG en Descargas.`;
-                    downloadLooseUncompressedFiles(ordered, safePrefix, reason, 'warning');
+                    await downloadLooseUncompressedFiles(ordered, safePrefix, reason, 'warning');
                     return;
                 }
 
@@ -10504,9 +10910,10 @@
                         {
                             duration: 10000,
                             actionLabel: 'Guardar ahora (PNG + Excel)',
-                            onAction: () => {
+                            onAction: async () => {
+                                await ensureAllCapturesReady(true);
                                 const ordered = prepareOrderedCapturesForExport();
-                                downloadLooseUncompressedFiles(ordered, safePrefix);
+                                await downloadLooseUncompressedFiles(ordered, safePrefix);
                             }
                         }
                     );
@@ -10514,8 +10921,9 @@
                 }
 
                 console.error('Error al guardar en carpeta:', err);
+                await ensureAllCapturesReady(true);
                 const ordered = prepareOrderedCapturesForExport();
-                downloadLooseUncompressedFiles(
+                await downloadLooseUncompressedFiles(
                     ordered,
                     safePrefix,
                     `No se pudo escribir en la carpeta seleccionada. Se descargaron automáticamente sin comprimir: FIRMAS_HASH_${safePrefix}.xlsx y ${ordered.length} PNG en Descargas.`,
@@ -10578,7 +10986,224 @@
         }
 
         /**
-         * Render Captured Frames Gallery List (with Drag & Drop Reordering + Up/Down Controls + 3-digit consecutive badge)
+         * Build a Single Lightweight Capture Card DOM Node (uses ~4 KB JPEG thumbnail instead of full-res Base64 PNG)
+         */
+        function createCaptureCardElement(cap, idx) {
+            const seqFormatted = String(cap.seqNumber || (state.captures.length - idx)).padStart(3, '0');
+            const typeLetter = cap.isMarkerCapture ? 'M' : 'C';
+            const safeMarkerTitle = escapeHtml(cap.markerTitle || '');
+            const safeFileName = escapeHtml(cap.fileName || '');
+            const safeVideoName = escapeHtml(cap.videoFileName || '');
+            const safeResolution = escapeHtml(cap.resolution || '');
+            const safeHash = escapeHtml(cap.hash || '');
+            const safeMd5 = escapeHtml(cap.md5 || '');
+            const thumbSrc = cap.thumbUrl || cap.dataUrl || '';
+
+            const card = document.createElement('div');
+            card.draggable = true;
+            card.dataset.index = idx;
+            card.dataset.capId = String(cap.id);
+            card.className = 'bg-forensic-950 border border-forensic-800 hover:border-emerald-500/50 rounded-xl p-2.5 flex gap-2 items-center transition group cursor-grab active:cursor-grabbing overflow-hidden';
+
+            const markerBadgeHtml = cap.markerTitle
+                ? `<span class="text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded truncate max-w-[100px]" title="${safeMarkerTitle}"><i class="fa-solid fa-location-dot mr-1"></i>${safeMarkerTitle}</span>`
+                : '';
+            const zoomBadgeHtml = cap.isZoomCapture
+                ? `<span class="text-[10px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.5 rounded shrink-0" title="Captura con Zoom ${cap.zoomLevel}x (${safeResolution})">Zoom ${cap.zoomLevel}x</span>`
+                : '';
+
+            card.innerHTML = `
+                <!-- Reorder Handle & Up/Down Buttons -->
+                <div class="flex flex-col items-center justify-center gap-0.5 text-slate-500 shrink-0 select-none" title="Arrastra para mover de lugar o usa las flechas">
+                    <button class="move-up-btn hover:text-cyan-300 px-1 py-0.5 text-[10px] disabled:opacity-20" ${idx === 0 ? 'disabled' : ''} title="Subir una posición">
+                        <i class="fa-solid fa-chevron-up"></i>
+                    </button>
+                    <span class="cap-seq-badge text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-forensic-800 text-emerald-300 border border-forensic-700">${typeLetter}${seqFormatted}</span>
+                    <button class="move-down-btn hover:text-cyan-300 px-1 py-0.5 text-[10px] disabled:opacity-20" ${idx === state.captures.length - 1 ? 'disabled' : ''} title="Bajar una posición">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                </div>
+
+                <!-- Fixed Uniform Thumbnail Box (Lightweight ~4 KB JPEG preview; full-res raw PNG stays in Blob/OPFS) -->
+                <div class="w-[76px] h-[54px] shrink-0 bg-black rounded border border-forensic-700 overflow-hidden flex items-center justify-center cursor-pointer preview-trigger" title="Clic para ampliar captura (${safeResolution})">
+                    <img draggable="false" loading="lazy" decoding="async" src="${thumbSrc}" alt="Captura ${cap.timecode}" class="w-full h-full object-contain">
+                </div>
+
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-1 flex-wrap">
+                        <span class="text-[11px] font-mono font-bold text-cyan-300">${cap.timecode}</span>
+                        <span class="cap-size-label text-[10px] font-mono text-slate-500">${cap.sizeFormatted || ''}</span>
+                        ${zoomBadgeHtml}
+                        ${markerBadgeHtml}
+                    </div>
+                    <p class="cap-filename-label text-[11px] font-mono text-amber-300/95 truncate mt-0.5 font-semibold" title="${safeFileName}">${safeFileName}</p>
+                    <p class="text-[10px] font-mono text-slate-400 truncate" title="Video origen: ${safeVideoName}">Video: ${safeVideoName}</p>
+                    <div class="flex flex-col gap-0.5 mt-1 text-[10px] font-mono bg-emerald-950/30 border border-emerald-500/20 rounded px-1.5 py-1">
+                        <div class="flex items-center gap-1 text-emerald-400/95">
+                            <i class="fa-solid fa-fingerprint shrink-0"></i>
+                            <span class="cap-sha-label truncate" title="SHA-256 Captura: ${safeHash}">SHA-256: ${safeHash}</span>
+                            <button class="copy-cap-hash-btn ml-auto text-slate-400 hover:text-white pl-1 shrink-0" title="Copiar SHA-256">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1 text-cyan-300/90">
+                            <span class="cap-md5-label truncate" title="MD5 Captura: ${safeMd5}">MD5: ${safeMd5}</span>
+                            <button class="copy-cap-md5-btn ml-auto text-slate-400 hover:text-white pl-1 shrink-0" title="Copiar MD5">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 mt-1.5">
+                        <button class="jump-cap-btn bg-forensic-900 hover:bg-forensic-800 text-slate-300 border border-forensic-700 px-1.5 py-0.5 rounded text-[10px] font-mono whitespace-nowrap flex items-center gap-1 transition">
+                            <i class="fa-solid fa-crosshairs text-cyan-400"></i>
+                            <span>Ir al Tiempo</span>
+                        </button>
+                        <button class="preview-trigger bg-forensic-900 hover:bg-forensic-800 text-slate-300 border border-forensic-700 px-1.5 py-0.5 rounded text-[10px] font-mono whitespace-nowrap flex items-center gap-1 transition">
+                            <i class="fa-solid fa-expand text-emerald-400"></i>
+                            <span>Ampliar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-1 shrink-0">
+                    <button class="dl-cap-btn bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 p-2 rounded-lg text-xs transition" title="Descargar esta captura PNG">
+                        <i class="fa-solid fa-download"></i>
+                    </button>
+                    <button class="del-cap-btn text-slate-500 hover:text-rose-400 p-1 text-xs transition" title="Eliminar captura">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `;
+
+            const getLiveIndex = () => {
+                const parsed = Number(card.dataset.index);
+                if (!Number.isNaN(parsed) && state.captures[parsed] === cap) return parsed;
+                return state.captures.indexOf(cap);
+            };
+
+            // Drag & Drop Events for Reordering Captures (Isolated from file dropzone)
+            card.addEventListener('dragstart', (e) => {
+                const liveIdx = getLiveIndex();
+                draggedCaptureIndex = liveIdx;
+                card.classList.add('opacity-50', 'border-cyan-400');
+                e.dataTransfer.effectAllowed = 'move';
+                try { e.dataTransfer.setData('text/plain', String(liveIdx)); } catch (_) {}
+            });
+            card.addEventListener('dragend', () => {
+                draggedCaptureIndex = null;
+                card.classList.remove('opacity-50', 'border-cyan-400');
+            });
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                e.dataTransfer.dropEffect = 'move';
+                card.classList.add('ring-2', 'ring-cyan-400');
+            });
+            card.addEventListener('dragleave', (e) => {
+                if (!card.contains(e.relatedTarget)) {
+                    card.classList.remove('ring-2', 'ring-cyan-400');
+                }
+            });
+            card.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                card.classList.remove('ring-2', 'ring-cyan-400');
+                const targetIdx = getLiveIndex();
+                if (draggedCaptureIndex !== null && targetIdx >= 0 && draggedCaptureIndex !== targetIdx) {
+                    moveCapturePosition(draggedCaptureIndex, targetIdx);
+                }
+                draggedCaptureIndex = null;
+            });
+
+            // Up / Down Buttons
+            card.querySelector('.move-up-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const liveIdx = getLiveIndex();
+                if (liveIdx > 0) moveCapturePosition(liveIdx, liveIdx - 1);
+            });
+            card.querySelector('.move-down-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const liveIdx = getLiveIndex();
+                if (liveIdx >= 0 && liveIdx < state.captures.length - 1) moveCapturePosition(liveIdx, liveIdx + 1);
+            });
+
+            card.querySelectorAll('.preview-trigger').forEach(el => {
+                el.addEventListener('click', () => openCaptureModal(cap));
+            });
+            card.querySelector('.copy-cap-hash-btn').addEventListener('click', async () => {
+                if (cap.readyPromise) { try { await cap.readyPromise; } catch (_) {} }
+                copyTextToClipboard(cap.hash, 'Firma SHA-256 copiada al portapapeles');
+            });
+            card.querySelector('.copy-cap-md5-btn').addEventListener('click', async () => {
+                if (cap.readyPromise) { try { await cap.readyPromise; } catch (_) {} }
+                copyTextToClipboard(cap.md5, 'Firma MD5 copiada al portapapeles');
+            });
+            card.querySelector('.jump-cap-btn').addEventListener('click', () => {
+                jumpToVideoTimestamp(cap.videoKey, cap.videoFileName, cap.timestampSec);
+            });
+            card.querySelector('.dl-cap-btn').addEventListener('click', () => {
+                saveSingleCaptureWithPicker(cap);
+            });
+            card.querySelector('.del-cap-btn').addEventListener('click', () => {
+                releaseCaptureStorage(cap);
+                state.captures = state.captures.filter(c => c.id !== cap.id);
+                resequenceCapturesWithoutGaps();
+                els.capturesCountBadge.textContent = state.captures.length;
+                renderCapturesGallery();
+            });
+
+            return card;
+        }
+
+        function syncCaptureCardIndicesAndArrows() {
+            const cards = els.capturesListContainer.children;
+            const total = cards.length;
+            for (let i = 0; i < total; i++) {
+                const c = cards[i];
+                if (!c.dataset || !c.dataset.capId) continue;
+                c.dataset.index = i;
+                const upBtn = c.querySelector('.move-up-btn');
+                const downBtn = c.querySelector('.move-down-btn');
+                if (upBtn) upBtn.disabled = (i === 0);
+                if (downBtn) downBtn.disabled = (i === total - 1);
+            }
+        }
+
+        function prependCaptureCard(cap) {
+            if (els.emptyCapturesMsg && els.emptyCapturesMsg.parentElement === els.capturesListContainer) {
+                els.emptyCapturesMsg.remove();
+            }
+            const card = createCaptureCardElement(cap, 0);
+            els.capturesListContainer.prepend(card);
+            syncCaptureCardIndicesAndArrows();
+        }
+
+        function updateCaptureCardMetricsInPlace(cap) {
+            if (!cap || !els.capturesListContainer) return;
+            const card = els.capturesListContainer.querySelector(`[data-cap-id="${CSS.escape(String(cap.id))}"]`);
+            if (card) {
+                const sizeEl = card.querySelector('.cap-size-label');
+                const shaEl = card.querySelector('.cap-sha-label');
+                const md5El = card.querySelector('.cap-md5-label');
+                if (sizeEl) sizeEl.textContent = cap.sizeFormatted || '';
+                if (shaEl) {
+                    shaEl.textContent = `SHA-256: ${cap.hash || ''}`;
+                    shaEl.title = `SHA-256 Captura: ${cap.hash || ''}`;
+                }
+                if (md5El) {
+                    md5El.textContent = `MD5: ${cap.md5 || ''}`;
+                    md5El.title = `MD5 Captura: ${cap.md5 || ''}`;
+                }
+            }
+            if (activePreviewCapture === cap && !els.capturePreviewModal.classList.contains('hidden')) {
+                const resSegment = cap.resolution ? ` | Resolución: ${cap.resolution}px` : '';
+                els.modalCaptureMeta.textContent = `Tiempo: ${cap.timecode}${resSegment} | Tamaño: ${cap.sizeFormatted} (${cap.sizeBytes} bytes) | MD5 (Hash Tool): ${cap.md5}`;
+                els.modalCaptureHash.textContent = `SHA-256 (Hash Tool): ${cap.hash}`;
+            }
+        }
+
+        /**
+         * Render Captured Frames Gallery List (used on reorder, delete, or clear)
          */
         function renderCapturesGallery() {
             els.capturesListContainer.innerHTML = '';
@@ -10591,161 +11216,17 @@
                 return;
             }
 
+            const frag = document.createDocumentFragment();
             state.captures.forEach((cap, idx) => {
-                const seqFormatted = String(cap.seqNumber || (state.captures.length - idx)).padStart(3, '0');
-                const typeLetter = cap.isMarkerCapture ? 'M' : 'C';
-                const safeMarkerTitle = escapeHtml(cap.markerTitle || '');
-                const safeFileName = escapeHtml(cap.fileName || '');
-                const safeVideoName = escapeHtml(cap.videoFileName || '');
-                const safeResolution = escapeHtml(cap.resolution || '');
-                const safeHash = escapeHtml(cap.hash || '');
-                const safeMd5 = escapeHtml(cap.md5 || '');
-                const card = document.createElement('div');
-                card.draggable = true;
-                card.dataset.index = idx;
-                card.className = 'bg-forensic-950 border border-forensic-800 hover:border-emerald-500/50 rounded-xl p-2.5 flex gap-2 items-center transition group cursor-grab active:cursor-grabbing overflow-hidden';
-
-                const markerBadgeHtml = cap.markerTitle
-                    ? `<span class="text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded truncate max-w-[100px]" title="${safeMarkerTitle}"><i class="fa-solid fa-location-dot mr-1"></i>${safeMarkerTitle}</span>`
-                    : '';
-                const zoomBadgeHtml = cap.isZoomCapture
-                    ? `<span class="text-[10px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.5 rounded shrink-0" title="Captura con Zoom ${cap.zoomLevel}x (${safeResolution})">Zoom ${cap.zoomLevel}x</span>`
-                    : '';
-
-                card.innerHTML = `
-                    <!-- Reorder Handle & Up/Down Buttons -->
-                    <div class="flex flex-col items-center justify-center gap-0.5 text-slate-500 shrink-0 select-none" title="Arrastra para mover de lugar o usa las flechas">
-                        <button class="move-up-btn hover:text-cyan-300 px-1 py-0.5 text-[10px] disabled:opacity-20" ${idx === 0 ? 'disabled' : ''} title="Subir una posición">
-                            <i class="fa-solid fa-chevron-up"></i>
-                        </button>
-                        <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-forensic-800 text-emerald-300 border border-forensic-700">${typeLetter}${seqFormatted}</span>
-                        <button class="move-down-btn hover:text-cyan-300 px-1 py-0.5 text-[10px] disabled:opacity-20" ${idx === state.captures.length - 1 ? 'disabled' : ''} title="Bajar una posición">
-                            <i class="fa-solid fa-chevron-down"></i>
-                        </button>
-                    </div>
-
-                    <!-- Fixed Uniform Thumbnail Box (Same Size for Normal, Zoomed, Vertical or Panoramic Captures) -->
-                    <div class="w-[76px] h-[54px] shrink-0 bg-black rounded border border-forensic-700 overflow-hidden flex items-center justify-center cursor-pointer preview-trigger" title="Clic para ampliar captura (${safeResolution})">
-                        <img draggable="false" src="${cap.dataUrl}" alt="Captura ${cap.timecode}" class="w-full h-full object-contain">
-                    </div>
-
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between gap-1 flex-wrap">
-                            <span class="text-[11px] font-mono font-bold text-cyan-300">${cap.timecode}</span>
-                            <span class="text-[10px] font-mono text-slate-500">${cap.sizeFormatted || ''}</span>
-                            ${zoomBadgeHtml}
-                            ${markerBadgeHtml}
-                        </div>
-                        <p class="text-[11px] font-mono text-amber-300/95 truncate mt-0.5 font-semibold" title="${safeFileName}">${safeFileName}</p>
-                        <p class="text-[10px] font-mono text-slate-400 truncate" title="Video origen: ${safeVideoName}">Video: ${safeVideoName}</p>
-                        <div class="flex flex-col gap-0.5 mt-1 text-[10px] font-mono bg-emerald-950/30 border border-emerald-500/20 rounded px-1.5 py-1">
-                            <div class="flex items-center gap-1 text-emerald-400/95">
-                                <i class="fa-solid fa-fingerprint shrink-0"></i>
-                                <span class="truncate" title="SHA-256 Captura: ${safeHash}">SHA-256: ${safeHash}</span>
-                                <button class="copy-cap-hash-btn ml-auto text-slate-400 hover:text-white pl-1 shrink-0" title="Copiar SHA-256">
-                                    <i class="fa-regular fa-copy"></i>
-                                </button>
-                            </div>
-                            <div class="flex items-center gap-1 text-cyan-300/90">
-                                <span class="truncate" title="MD5 Captura: ${safeMd5}">MD5: ${safeMd5}</span>
-                                <button class="copy-cap-md5-btn ml-auto text-slate-400 hover:text-white pl-1 shrink-0" title="Copiar MD5">
-                                    <i class="fa-regular fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1 mt-1.5">
-                            <button class="jump-cap-btn bg-forensic-900 hover:bg-forensic-800 text-slate-300 border border-forensic-700 px-1.5 py-0.5 rounded text-[10px] font-mono whitespace-nowrap flex items-center gap-1 transition">
-                                <i class="fa-solid fa-crosshairs text-cyan-400"></i>
-                                <span>Ir al Tiempo</span>
-                            </button>
-                            <button class="preview-trigger bg-forensic-900 hover:bg-forensic-800 text-slate-300 border border-forensic-700 px-1.5 py-0.5 rounded text-[10px] font-mono whitespace-nowrap flex items-center gap-1 transition">
-                                <i class="fa-solid fa-expand text-emerald-400"></i>
-                                <span>Ampliar</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-col items-center gap-1 shrink-0">
-                        <button class="dl-cap-btn bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 p-2 rounded-lg text-xs transition" title="Descargar esta captura PNG">
-                            <i class="fa-solid fa-download"></i>
-                        </button>
-                        <button class="del-cap-btn text-slate-500 hover:text-rose-400 p-1 text-xs transition" title="Eliminar captura">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </div>
-                `;
-
-                // Drag & Drop Events for Reordering Captures (Isolated from file dropzone)
-                card.addEventListener('dragstart', (e) => {
-                    draggedCaptureIndex = idx;
-                    card.classList.add('opacity-50', 'border-cyan-400');
-                    e.dataTransfer.effectAllowed = 'move';
-                    try { e.dataTransfer.setData('text/plain', String(idx)); } catch (_) {}
-                });
-                card.addEventListener('dragend', () => {
-                    draggedCaptureIndex = null;
-                    card.classList.remove('opacity-50', 'border-cyan-400');
-                });
-                card.addEventListener('dragover', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.dataTransfer.dropEffect = 'move';
-                    card.classList.add('ring-2', 'ring-cyan-400');
-                });
-                card.addEventListener('dragleave', (e) => {
-                    if (!card.contains(e.relatedTarget)) {
-                        card.classList.remove('ring-2', 'ring-cyan-400');
-                    }
-                });
-                card.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    card.classList.remove('ring-2', 'ring-cyan-400');
-                    if (draggedCaptureIndex !== null && draggedCaptureIndex !== idx) {
-                        moveCapturePosition(draggedCaptureIndex, idx);
-                    }
-                    draggedCaptureIndex = null;
-                });
-
-                // Up / Down Buttons
-                card.querySelector('.move-up-btn').addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    if (idx > 0) moveCapturePosition(idx, idx - 1);
-                });
-                card.querySelector('.move-down-btn').addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    if (idx < state.captures.length - 1) moveCapturePosition(idx, idx + 1);
-                });
-
-                card.querySelectorAll('.preview-trigger').forEach(el => {
-                    el.addEventListener('click', () => openCaptureModal(cap));
-                });
-                card.querySelector('.copy-cap-hash-btn').addEventListener('click', () => {
-                    copyTextToClipboard(cap.hash, 'Firma SHA-256 copiada al portapapeles');
-                });
-                card.querySelector('.copy-cap-md5-btn').addEventListener('click', () => {
-                    copyTextToClipboard(cap.md5, 'Firma MD5 copiada al portapapeles');
-                });
-                card.querySelector('.jump-cap-btn').addEventListener('click', () => {
-                    jumpToVideoTimestamp(cap.videoKey, cap.videoFileName, cap.timestampSec);
-                });
-                card.querySelector('.dl-cap-btn').addEventListener('click', () => {
-                    saveSingleCaptureWithPicker(cap);
-                });
-                card.querySelector('.del-cap-btn').addEventListener('click', () => {
-                    state.captures = state.captures.filter(c => c.id !== cap.id);
-                    resequenceCapturesWithoutGaps();
-                    els.capturesCountBadge.textContent = state.captures.length;
-                    renderCapturesGallery();
-                });
-
-                els.capturesListContainer.appendChild(card);
+                frag.appendChild(createCaptureCardElement(cap, idx));
             });
+            els.capturesListContainer.appendChild(frag);
         }
 
         if (els.clearAllCapturesBtn) {
             els.clearAllCapturesBtn.addEventListener('click', () => {
                 if (state.captures.length === 0) return;
+                state.captures.forEach((c) => releaseCaptureStorage(c));
                 state.captures = [];
                 state.captureSeq = 0;
                 els.capturesCountBadge.textContent = '0';
@@ -10755,10 +11236,20 @@
         }
 
         let activePreviewCapture = null;
-        function openCaptureModal(cap) {
+        let activePreviewObjectUrl = null;
+        function revokeActivePreviewObjectUrl() {
+            if (activePreviewObjectUrl) {
+                try { URL.revokeObjectURL(activePreviewObjectUrl); } catch (_) {}
+                activePreviewObjectUrl = null;
+            }
+        }
+
+        async function openCaptureModal(cap) {
             activePreviewCapture = cap;
+            revokeActivePreviewObjectUrl();
             els.modalCaptureTitle.textContent = cap.fileName;
-            els.modalCaptureImage.src = cap.dataUrl;
+            // Show lightweight preview immediately, then swap to full-res raw PNG ObjectURL
+            els.modalCaptureImage.src = cap.thumbUrl || '';
             const resSegment = cap.resolution ? ` | Resolución: ${cap.resolution}px` : '';
             els.modalCaptureMeta.textContent = `Tiempo: ${cap.timecode}${resSegment} | Tamaño: ${cap.sizeFormatted} (${cap.sizeBytes} bytes) | MD5 (Hash Tool): ${cap.md5}`;
             els.modalCaptureHash.textContent = `SHA-256 (Hash Tool): ${cap.hash}`;
@@ -10766,6 +11257,15 @@
             els.modalDownloadLink.download = cap.fileName;
             els.capturePreviewModal.classList.remove('hidden');
             els.capturePreviewModal.classList.add('flex');
+
+            const exactBlob = await getResolvedCaptureBlob(cap);
+            if (activePreviewCapture !== cap || els.capturePreviewModal.classList.contains('hidden')) return;
+            if (exactBlob && exactBlob.size > 0) {
+                activePreviewObjectUrl = URL.createObjectURL(exactBlob);
+                els.modalCaptureImage.src = activePreviewObjectUrl;
+                els.modalCaptureMeta.textContent = `Tiempo: ${cap.timecode}${resSegment} | Tamaño: ${cap.sizeFormatted} (${cap.sizeBytes} bytes) | MD5 (Hash Tool): ${cap.md5}`;
+                els.modalCaptureHash.textContent = `SHA-256 (Hash Tool): ${cap.hash}`;
+            }
         }
 
         if (els.modalDownloadLink) {
@@ -10778,6 +11278,8 @@
         function closeCaptureModal() {
             els.capturePreviewModal.classList.add('hidden');
             els.capturePreviewModal.classList.remove('flex');
+            els.modalCaptureImage.removeAttribute('src');
+            revokeActivePreviewObjectUrl();
             activePreviewCapture = null;
         }
 
