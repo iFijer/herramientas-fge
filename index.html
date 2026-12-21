@@ -509,14 +509,24 @@
             --node-glow: rgba(244, 63, 94, 0.24);
             --node-glow-strong: rgba(251, 113, 133, 0.48);
         }
+        .tone-teal {
+            --node-accent: #2dd4bf;
+            --node-tint: rgba(45, 212, 191, 0.26);
+            --node-ring: rgba(45, 212, 191, 0.68);
+            --node-glow: rgba(20, 184, 166, 0.24);
+            --node-glow-strong: rgba(45, 212, 191, 0.48);
+        }
 
-        /* Ala inferior centrada bajo el núcleo FGE (7.° módulo simétrico) */
+        /* Ala inferior centrada bajo el núcleo FGE (7.° y 8.° módulos simétricos) */
         .wing-bottom {
             grid-column: 1 / -1;
             justify-self: center;
             width: 100%;
-            max-width: 440px;
+            max-width: 920px;
             margin-top: 0.35rem;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.5rem;
         }
         .wing-bottom .orbital-node {
             flex-direction: row;
@@ -563,6 +573,8 @@
             .wing-bottom {
                 max-width: none;
                 margin-top: 0;
+                grid-template-columns: 1fr;
+                gap: 0.9rem;
             }
             .wing-left .orbital-node:nth-child(1),
             .wing-left .orbital-node:nth-child(2),
@@ -798,7 +810,7 @@
                 </a>
             </div>
 
-            <!-- ALA INFERIOR CENTRADA (7.° MÓDULO: ANALIZADOR FORENSE DE AUDIO) -->
+            <!-- ALA INFERIOR CENTRADA (7.° Y 8.° MÓDULOS) -->
             <div class="wing wing-bottom">
                 <a href="analizador-audio/index.html" class="orbital-node tone-rose" data-side="bottom" data-accent="#fb7185" data-glow="rgba(251, 113, 133, 0.34)" data-label="Analizador de Audio">
                     <div class="node-icon-circle">
@@ -812,6 +824,24 @@
                             <h2 class="node-title">Analizador Forense de Audio</h2>
                         </div>
                         <p class="node-desc">Onda, espectrograma, filtros de voz 300–3400 Hz, transcripción automática y .DOCX con Hash.</p>
+                    </div>
+                </a>
+
+                <!-- 8. Montaje Fotográfico Forense -->
+                <a href="montaje-forense/index.html" class="orbital-node tone-teal" data-side="bottom" data-accent="#2dd4bf" data-glow="rgba(45, 212, 191, 0.34)" data-label="Montaje Fotográfico">
+                    <div class="node-icon-circle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="3" width="10" height="18" rx="2" fill="rgba(45, 212, 191, 0.1)"/>
+                            <line x1="8" y1="18" x2="10" y2="18"/>
+                            <path d="M17.5 4v16"/>
+                            <path d="M20.5 7v10"/>
+                        </svg>
+                    </div>
+                    <div class="node-text">
+                        <div class="node-title-row">
+                            <h2 class="node-title">Montaje Fotográfico Forense</h2>
+                        </div>
+                        <p class="node-desc">Recorte automático de fondo, leyenda vertical y lienzo exacto de 20 cm (300 DPI) para dictamen.</p>
                     </div>
                 </a>
             </div>
@@ -861,8 +891,9 @@
                     if (isBottom) {
                         endX = (nodeRect.left + nodeRect.width / 2) - stageRect.left;
                         endY = (nodeRect.top - 3) - stageRect.top;
-                        startX = hubCx;
-                        startY = hubCy + hubRadius;
+                        const angle = Math.atan2(endY - hubCy, endX - hubCx);
+                        startX = hubCx + Math.cos(angle) * hubRadius;
+                        startY = hubCy + Math.sin(angle) * hubRadius;
                         const midY = (startY + endY) / 2;
                         d = `M ${startX.toFixed(1)},${startY.toFixed(1)} C ${startX.toFixed(1)},${midY.toFixed(1)} ${endX.toFixed(1)},${midY.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}`;
                     } else {
