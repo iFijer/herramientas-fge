@@ -7697,6 +7697,88 @@
             });
         }
 
+        // Caché en memoria (LRU) de videos ya procesados/desempaquetados (.DAV, .264, .AVI, .MPEG-PS, etc.)
+        // Evita volver a procesar un video ya reproducido al cambiar entre varios archivos en la lista.
+        const MAX_REMUX_CACHE_BYTES = 3.5 * 1024 * 1024 * 1024; // 3.5 GB máx. para mantener múltiples videos grandes en caché
+        const MAX_REMUX_CACHE_ENTRIES = 16;
+
+        function getPlaylistEntryForFile(file) {
+            if (!file || !Array.isArray(state.attachedVideos)) return null;
+            return state.attachedVideos.find(v => v.file === file) || null;
+        }
+
+        function isCachedRemuxUrl(url) {
+            if (!url || !Array.isArray(state.attachedVideos)) return false;
+            return state.attachedVideos.some(v => v.remuxCache && v.remuxCache.objectUrl === url);
+        }
+
+        function releaseCurrentStageVideoUrl() {
+            if (!state.videoUrl) return;
+            if (!isCachedRemuxUrl(state.videoUrl)) {
+                try { URL.revokeObjectURL(state.videoUrl); } catch (_) {}
+            }
+            state.videoUrl = null;
+        }
+
+        function revokeEntryRemuxCache(entry) {
+            if (!entry || !entry.remuxCache) return;
+            if (entry.remuxCache.objectUrl) {
+                try { URL.revokeObjectURL(entry.remuxCache.objectUrl); } catch (_) {}
+            }
+            entry.remuxCache = null;
+        }
+
+        function pruneRemuxCache(protectedEntry = null) {
+            const cachedEntries = state.attachedVideos
+                .filter(v => v.remuxCache && v.remuxCache.blob)
+                .sort((a, b) => (a.remuxCache.lastUsedAt || 0) - (b.remuxCache.lastUsedAt || 0));
+
+            let totalBytes = cachedEntries.reduce((sum, v) => sum + (v.remuxCache.sizeBytes || 0), 0);
+            let totalCount = cachedEntries.length;
+
+            for (const entry of cachedEntries) {
+                if (totalBytes <= MAX_REMUX_CACHE_BYTES && totalCount <= MAX_REMUX_CACHE_ENTRIES) break;
+                if (entry === protectedEntry || entry.id === state.activeVideoId) continue;
+                totalBytes -= (entry.remuxCache.sizeBytes || 0);
+                totalCount--;
+                revokeEntryRemuxCache(entry);
+            }
+        }
+
+        function storeRemuxCacheForFile(file, { blob, isRemuxed, streamInfo, fps }) {
+            const entry = getPlaylistEntryForFile(file);
+            if (!entry || !blob) return null;
+            // Si ya existía un caché previo (ej. recalibración de FPS), liberar su URL anterior primero
+            if (entry.remuxCache) {
+                if (state.videoUrl === entry.remuxCache.objectUrl) {
+                    state.videoUrl = null;
+                }
+                revokeEntryRemuxCache(entry);
+            }
+            const objectUrl = URL.createObjectURL(blob);
+            entry.remuxCache = {
+                blob,
+                objectUrl,
+                isRemuxed: Boolean(isRemuxed),
+                streamInfo: streamInfo ? { ...streamInfo } : null,
+                fps: fps || null,
+                sizeBytes: blob.size || 0,
+                lastUsedAt: Date.now()
+            };
+            pruneRemuxCache(entry);
+            renderAttachedVideosList();
+            return entry.remuxCache;
+        }
+
+        function getPlayableUrlForRemuxedBlob(file, blob) {
+            const entry = getPlaylistEntryForFile(file);
+            if (entry && entry.remuxCache && entry.remuxCache.blob === blob && entry.remuxCache.objectUrl) {
+                entry.remuxCache.lastUsedAt = Date.now();
+                return entry.remuxCache.objectUrl;
+            }
+            return URL.createObjectURL(blob);
+        }
+
         /**
          * Non-blocking Forensic Remuxer entry point (runs inside dedicated Web Worker)
          */
@@ -7714,6 +7796,12 @@
                     state.remuxedStreamInfo = workerRes.isRemuxed
                         ? { codec: workerRes.codec || 'h264', width: workerRes.width || 1920, height: workerRes.height || 1080 }
                         : null;
+                    storeRemuxCacheForFile(file, {
+                        blob: workerRes.blob,
+                        isRemuxed: state.isRemuxedStream,
+                        streamInfo: state.remuxedStreamInfo,
+                        fps: workerRes.fps || state.detectedStreamFps || null
+                    });
                     return workerRes.blob;
                 }
                 return null;
@@ -7811,6 +7899,7 @@
 
             state.attachedVideos.forEach((item, index) => {
                 const isActive = item.id === state.activeVideoId;
+                const isCached = Boolean(item.remuxCache && item.remuxCache.blob);
                 const safeName = escapeHtml(item.name);
                 const safeExt = escapeHtml(item.ext);
                 const row = document.createElement('div');
@@ -7819,7 +7908,9 @@
                         ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-200 shadow-sm'
                         : 'bg-forensic-900/90 border-forensic-800 hover:border-forensic-600 text-slate-300'
                 }`;
-                row.title = 'Doble clic para cargar y reproducir este video';
+                row.title = isCached
+                    ? 'Ya procesado en caché · Doble clic para abrir al instante sin reprocesar'
+                    : 'Doble clic para cargar y reproducir este video';
                 row.innerHTML = `
                     <div class="flex items-center gap-2 min-w-0 flex-1">
                         <span class="text-[10px] px-1.5 py-0.2 rounded font-bold shrink-0 ${
@@ -7828,6 +7919,7 @@
                         <span class="truncate text-[11px] font-medium" title="${safeName}">${safeName}</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
+                        ${isCached ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300" title="Procesado en caché: apertura instantánea"><i class="fa-solid fa-bolt text-[8px]"></i> Listo</span>' : ''}
                         <span class="text-[9px] px-1.5 py-0.2 rounded bg-forensic-950 border border-forensic-700 text-amber-300">${safeExt}</span>
                         <span class="text-[10px] text-slate-500 hidden sm:inline">${item.sizeFormatted}</span>
                         <button class="remove-vid-btn text-slate-500 hover:text-rose-400 px-1 text-[11px]" title="Quitar video de la lista">
@@ -7836,9 +7928,15 @@
                     </div>
                 `;
 
-                // Double-click to load and play selected video
+                // Double-click to load and play selected video (instant if already loaded or cached)
                 row.addEventListener('dblclick', (e) => {
                     if (e.target.closest('.remove-vid-btn')) return;
+                    if (item.id === state.activeVideoId && state.rawFile === item.file && state.videoLoaded) {
+                        pauseActivePlayback();
+                        seekActivePlayback(0);
+                        showToast(`Video reiniciado al inicio: ${item.name}`, 'info');
+                        return;
+                    }
                     state.activeVideoId = item.id;
                     renderAttachedVideosList();
                     loadVideoFile(item.file);
@@ -7847,6 +7945,10 @@
                 row.querySelector('.remove-vid-btn').addEventListener('click', (e) => {
                     e.stopPropagation();
                     const wasActive = item.id === state.activeVideoId;
+                    if (item.remuxCache && state.videoUrl === item.remuxCache.objectUrl) {
+                        state.videoUrl = null;
+                    }
+                    revokeEntryRemuxCache(item);
                     state.attachedVideos = state.attachedVideos.filter(v => v.id !== item.id);
                     if (state.attachedVideos.length === 0) {
                         clearAllAttachedVideos(false);
@@ -7876,10 +7978,8 @@
             destroySoftwareDecoder(true);
             try { els.video.pause(); } catch (_) {}
 
-            if (state.videoUrl) {
-                URL.revokeObjectURL(state.videoUrl);
-                state.videoUrl = null;
-            }
+            releaseCurrentStageVideoUrl();
+            state.attachedVideos.forEach((v) => revokeEntryRemuxCache(v));
 
             state.attachedVideos = [];
             state.activeVideoId = null;
@@ -7888,6 +7988,7 @@
             state.remuxAttempted = false;
             state.swFallbackAttempted = false;
             state.isRemuxedStream = false;
+            state.loadedFromRemuxCache = false;
             state.remuxedBlob = null;
             state.remuxedStreamInfo = null;
             state.detectedStreamFps = null;
@@ -7955,6 +8056,15 @@
          */
         async function loadVideoFile(file, jumpToSec = null) {
             if (!file) return;
+
+            // Si es exactamente el mismo video que ya está cargado y listo, no volver a procesarlo
+            if (state.rawFile === file && state.videoLoaded) {
+                pauseActivePlayback();
+                const targetSec = (typeof jumpToSec === 'number' && isFinite(jumpToSec)) ? jumpToSec : 0;
+                seekActivePlayback(targetSec);
+                return;
+            }
+
             const sessionId = ++state.loadSessionId;
             state.pendingJumpTime = (typeof jumpToSec === 'number' && isFinite(jumpToSec)) ? jumpToSec : null;
             state.pendingAutoPlay = false;
@@ -7967,16 +8077,14 @@
             destroySoftwareDecoder(true);
             try { els.video.pause(); } catch (_) {}
 
-            if (state.videoUrl) {
-                URL.revokeObjectURL(state.videoUrl);
-                state.videoUrl = null;
-            }
+            releaseCurrentStageVideoUrl();
 
             state.videoLoaded = false;
             state.rawFile = file;
             state.remuxAttempted = false;
             state.swFallbackAttempted = false;
             state.isRemuxedStream = false;
+            state.loadedFromRemuxCache = false;
             state.remuxedBlob = null;
             state.remuxedStreamInfo = null;
             state.detectedStreamFps = null;
@@ -7995,6 +8103,27 @@
 
             els.metaFileName.textContent = file.name;
             els.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+
+            // 1) Si este video ya fue procesado/desempaquetado antes en esta sesión, reutilizarlo al instante sin reprocesar
+            const playlistEntry = getPlaylistEntryForFile(file);
+            if (playlistEntry && playlistEntry.remuxCache && playlistEntry.remuxCache.blob) {
+                const cached = playlistEntry.remuxCache;
+                cached.lastUsedAt = Date.now();
+                if (!cached.objectUrl) {
+                    cached.objectUrl = URL.createObjectURL(cached.blob);
+                }
+                state.remuxAttempted = true;
+                state.isRemuxedStream = Boolean(cached.isRemuxed);
+                state.loadedFromRemuxCache = true;
+                state.remuxedStreamInfo = cached.streamInfo ? { ...cached.streamInfo } : null;
+                state.remuxedBlob = cached.blob;
+                if (cached.fps) syncFpsSelectUI(cached.fps);
+                state.currentVideoHashPromise = computeFileSHA256(file, sessionId);
+                state.videoUrl = cached.objectUrl;
+                els.video.src = state.videoUrl;
+                els.video.load();
+                return;
+            }
 
             const ext = (file.name.split('.').pop() || '').toLowerCase();
             const sniffed = await sniffContainerHeader(file);
@@ -8027,7 +8156,7 @@
                 if (triggerHash) triggerHash();
                 if (remuxedBlob) {
                     state.remuxedBlob = remuxedBlob;
-                    state.videoUrl = URL.createObjectURL(remuxedBlob);
+                    state.videoUrl = getPlayableUrlForRemuxedBlob(file, remuxedBlob);
                     els.video.src = state.videoUrl;
                     els.video.load();
                     return;
@@ -8079,8 +8208,8 @@
                 if (sessionId !== state.loadSessionId) return;
                 if (remuxedBlob) {
                     state.remuxedBlob = remuxedBlob;
-                    if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
-                    state.videoUrl = URL.createObjectURL(remuxedBlob);
+                    releaseCurrentStageVideoUrl();
+                    state.videoUrl = getPlayableUrlForRemuxedBlob(state.rawFile, remuxedBlob);
                     els.video.src = state.videoUrl;
                     els.video.load();
                     return;
@@ -8115,8 +8244,8 @@
                     if (sessionId !== state.loadSessionId) return;
                     if (remuxedBlob) {
                         state.remuxedBlob = remuxedBlob;
-                        if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
-                        state.videoUrl = URL.createObjectURL(remuxedBlob);
+                        releaseCurrentStageVideoUrl();
+                        state.videoUrl = getPlayableUrlForRemuxedBlob(state.rawFile, remuxedBlob);
                         els.video.src = state.videoUrl;
                         els.video.load();
                         return;
@@ -8180,7 +8309,14 @@
             }
             updateTimeAndFrameUI();
             renderTimelineMarkers();
-            showToast(`Video cargado: ${state.fileName} (${state.fps} FPS)`, 'success');
+            const fromCache = Boolean(state.loadedFromRemuxCache);
+            state.loadedFromRemuxCache = false;
+            showToast(
+                fromCache
+                    ? `Video cargado al instante (caché): ${state.fileName} (${state.fps} FPS)`
+                    : `Video cargado: ${state.fileName} (${state.fps} FPS)`,
+                'success'
+            );
             if (state.pendingAutoPlay) {
                 state.pendingAutoPlay = false;
                 togglePlayPause();
@@ -8229,8 +8365,8 @@
                     if (sessionId !== state.loadSessionId) return;
                     if (rebuiltBlob) {
                         state.remuxedBlob = rebuiltBlob;
-                        if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
-                        state.videoUrl = URL.createObjectURL(rebuiltBlob);
+                        releaseCurrentStageVideoUrl();
+                        state.videoUrl = getPlayableUrlForRemuxedBlob(state.rawFile, rebuiltBlob);
                         state.pendingJumpTime = (prevFrame + 0.05) / newFps;
                         if (state.softwareDecodeActive) {
                             destroySoftwareDecoder(true);
@@ -8580,8 +8716,8 @@
                         if (sessionId !== state.loadSessionId) return;
                         if (remuxedBlob) {
                             state.remuxedBlob = remuxedBlob;
-                            if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
-                            state.videoUrl = URL.createObjectURL(remuxedBlob);
+                            releaseCurrentStageVideoUrl();
+                            state.videoUrl = getPlayableUrlForRemuxedBlob(state.rawFile, remuxedBlob);
                             els.video.src = state.videoUrl;
                             els.video.load();
                             return;
