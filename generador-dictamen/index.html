@@ -303,6 +303,17 @@ input:focus, select:focus, textarea:focus {
     box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
 }
 
+.req-star {
+    color: #fb7185;
+    font-weight: 700;
+    margin-left: 2px;
+}
+
+input.input-error {
+    border-color: var(--accent-danger) !important;
+    box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.24) !important;
+}
+
 textarea {
     resize: vertical;
     min-height: 62px;
@@ -1478,12 +1489,12 @@ input[type="checkbox"] {
                     <div class="section-body">
                         <div class="grid-3">
                             <div class="field">
-                                <label for="inpCarpetaInv">Carpeta de Inv.</label>
-                                <input type="text" id="inpCarpetaInv" placeholder="Ej. SC01/632/2026" autocomplete="off">
+                                <label for="inpCarpetaInv"><span>Carpeta de Inv.<span class="req-star" title="Obligatorio">*</span></span></label>
+                                <input type="text" id="inpCarpetaInv" placeholder="Ej. SC01/632/2026" autocomplete="off" required>
                             </div>
                             <div class="field">
-                                <label for="inpLlamado">Llamado</label>
-                                <input type="text" id="inpLlamado" placeholder="Ej. FM-41593/26" autocomplete="off">
+                                <label for="inpLlamado"><span>Llamado<span class="req-star" title="Obligatorio">*</span></span></label>
+                                <input type="text" id="inpLlamado" placeholder="Ej. FM-41593/26" autocomplete="off" required>
                             </div>
                             <div class="field">
                                 <label for="inpSufijoArchivo">Sufijo de archivo (.docx)</label>
@@ -1569,6 +1580,11 @@ input[type="checkbox"] {
                         </div>
 
                         <div id="indiciosContainer" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+                        <div class="row-inline" style="flex-wrap:wrap;justify-content:flex-end;padding-top:4px;">
+                            <button type="button" id="btnAddIndicioBlankBottom" class="btn btn-sm">+ Agregar indicio nuevo</button>
+                            <button type="button" id="btnAddIndicioSameInfo" class="btn btn-info btn-sm">+ Agregar otro indicio con la misma información</button>
+                        </div>
                     </div>
                 </article>
 
@@ -1662,10 +1678,11 @@ input[type="checkbox"] {
                     <div class="section-body">
                         <div class="obs-templates">
                             <span class="field-hint" style="align-self:center;margin-right:4px;">Insertar plantilla rápida:</span>
-                            <button type="button" id="btnObsTplDup" class="btn btn-xs">+ Videos duplicados entre indicios</button>
-                            <button type="button" id="btnObsTplNoAudio" class="btn btn-xs">+ Sin audio</button>
-                            <button type="button" id="btnObsTplCorrupt" class="btn btn-xs">+ Archivo dañado</button>
-                            <button type="button" id="btnObsTplEmpty" class="btn btn-xs">+ Dispositivo vacío</button>
+                            <button type="button" id="btnObsTplRedBoxes" class="btn btn-xs">+ Recuadros rojos ilustrativos</button>
+                            <button type="button" id="btnObsTplCamPerspective" class="btn btn-xs">+ Fotogramas / perspectiva cámaras</button>
+                            <button type="button" id="btnObsTplEvidente" class="btn btn-xs">+ Evidente Reviewer</button>
+                            <button type="button" id="btnObsTplHabitual" class="btn btn-xs">+ Dinámica habitual / parámetros</button>
+                            <button type="button" id="btnObsTplNoAudioTrans" class="btn btn-xs">+ Improcedencia transcripción audio</button>
                         </div>
                         <div id="observacionesContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
                     </div>
@@ -1692,6 +1709,7 @@ input[type="checkbox"] {
                             <textarea id="inpConclusionIntro" rows="2" placeholder="Automático según cantidad de indicios..."></textarea>
                         </div>
 
+                        <div id="conclusionCapturesSummary"></div>
                         <div id="conclusionIndiciosContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
 
                         <div class="field">
@@ -1929,7 +1947,7 @@ input[type="checkbox"] {
                     </div>
                 </div>
                 <div class="field">
-                    <label for="qmpGenero">Género (autocompleta adscripción)</label>
+                    <label for="qmpGenero">Género <span class="field-hint">(actualiza ADSCRITA / ADSCRITO en el texto)</span></label>
                     <select id="qmpGenero">
                         <option value="F">Femenino (ADSCRITA A LA)</option>
                         <option value="M">Masculino (ADSCRITO A LA)</option>
@@ -1937,16 +1955,8 @@ input[type="checkbox"] {
                     </select>
                 </div>
                 <div class="field">
-                    <label for="qmpAdscripcion">Fórmula de adscripción</label>
-                    <input type="text" id="qmpAdscripcion" list="adscripcionPresetsList" value="AGENTE DEL MINISTERIO PÚBLICO ADSCRITA A LA">
-                </div>
-                <div class="field">
-                    <label for="qmpUnidad">Unidad / Agencia a la que pertenece</label>
-                    <input type="text" id="qmpUnidad" placeholder="Ej. UNIDAD OPERATIVA DE LA FISCALÍA DE DELITOS DIVERSOS">
-                </div>
-                <div class="field">
-                    <label for="qmpDependencia">Dependencia</label>
-                    <input type="text" id="qmpDependencia" value="DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS">
+                    <label for="qmpCargoBloque">Adscripción, Unidad / Agencia y Dependencia <span class="field-hint">(un renglón por línea)</span></label>
+                    <textarea id="qmpCargoBloque" rows="4" placeholder="AGENTE DEL MINISTERIO PÚBLICO ADSCRITA A LA&#10;UNIDAD OPERATIVA DE LA FISCALÍA DE DELITOS DIVERSOS&#10;DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS"></textarea>
                 </div>
             </div>
             <div class="modal-footer">
@@ -2983,14 +2993,16 @@ const FgeDocxEngine = (() => {
             { jc: 'both', boldDefault: true }
         ));
 
-        // Bloque de adscripción del MP
-        const mpLines = [
-            data.mp?.adscripcion || 'AGENTE DEL MINISTERIO PÚBLICO ADSCRITO A LA',
-            data.mp?.unidad || '',
-            data.mp?.dependencia || 'DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS'
-        ].filter(l => l && l.trim());
+        // Bloque de adscripción, unidad y dependencia del MP (acepta arreglo de líneas unificado o campos clásicos)
+        const mpLines = Array.isArray(data.mp?.lineas) && data.mp.lineas.length > 0
+            ? data.mp.lineas.map(l => String(l || '').trim()).filter(Boolean)
+            : [
+                data.mp?.adscripcion || 'AGENTE DEL MINISTERIO PÚBLICO ADSCRITO A LA',
+                data.mp?.unidad || '',
+                data.mp?.dependencia || 'DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS'
+            ].filter(l => l && l.trim());
         for (const line of mpLines) {
-            body.push(makePara(makeRun(line.trim(), true), { jc: 'both', boldDefault: true }));
+            body.push(makePara(makeRun(line, true), { jc: 'both', boldDefault: true }));
         }
         body.push(makePara(makeRun('P R E S E N T E.', true), { boldDefault: true }));
         body.push(makeEmptyPara('both'));
@@ -3350,14 +3362,29 @@ const FgeDocxEngine = (() => {
         lastPeritoId: 'perito-1'
     };
 
+    const DESC_INTRO_SINGULAR = 'Para efectos del presente dictamen pericial en materia de informática forense, se procedió a la recepción, descripción física y análisis técnico del indicio digital puesto a disposición de esta autoridad pericial.';
+    const DESC_INTRO_PLURAL = 'Para efectos del presente dictamen pericial en materia de informática forense, se procedió a la recepción, descripción física y análisis técnico de los indicios digitales puestos a disposición de esta autoridad pericial.';
+
+    const DEFAULT_MP_CARGO_BLOQUE = [
+        'AGENTE DEL MINISTERIO PÚBLICO ADSCRITA A LA',
+        'UNIDAD OPERATIVA DE LA FISCALÍA DE DELITOS DIVERSOS',
+        'DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS'
+    ].join('\n');
+
+    const OBS_QUICK_TEMPLATES = {
+        redBoxes: 'Los recuadros de color rojo visibles en los fotogramas constituyen señalamientos gráficos superpuestos únicamente con fines ilustrativos para destacar el área de interés; no representan modificación, edición ni alteración del fotograma ni del video original contenido en el indicio.',
+        camPerspective: 'Tras el análisis de las videograbaciones, se integran los fotogramas extraídos de los archivos de video, este material gráfico se documenta de manera secuencial y objetiva de las personas de interés, con el único fin de documentar la perspectiva de las cámaras de videovigilancia, dejando evidencia técnica de su ubicación, ángulo de cobertura y resolución.',
+        evidente: 'Archivos de sistema de configuración y ejecución los cuales corresponden a las librerías e instaladores propios del software reproductor portátil de video Evidente Reviewer.',
+        habitual: 'Derivado de que en las secuencias videográficas analizadas se observa únicamente la dinámica habitual, sin registrarse ningún tipo de disturbios, confrontaciones o anomalía, se plasman fotogramas solo para mostrar la imagen captada por las cámaras de videovigilancia de acuerdo a su ubicación, ángulo y resolución; así mismo se solicita sean proporcionados parámetros de búsqueda, esto para no entorpecer la investigación que se está realizando.',
+        noAudioTrans: 'Para el análisis integral y la transcripción de los archivos de audio, es necesario que la intervención sea efectuada por un perito especializado en audiometría forense o acústica forense, dado que la transcripción constituye un método de análisis fonético-auditivo orientado a identificar y trasladar de manera fidedigna a texto los fonemas audibles en las grabaciones mediante software especializado, herramientas y especialidad con las que no cuenta esta área de informática forense; por tales motivos, no es procedente realizar la transcripción de los audios contenidos en los videos.'
+    };
+
     const DEFAULT_MPS = [
         {
             id: 'mp-1',
             grado: 'LIC.',
             nombre: 'MARÍA ESTHER SALAZAR GARCÍA',
-            adscripcion: 'AGENTE DEL MINISTERIO PÚBLICO ADSCRITA A LA',
-            unidad: 'UNIDAD OPERATIVA DE LA FISCALÍA DE DELITOS DIVERSOS',
-            dependencia: 'DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS'
+            cargoBloque: DEFAULT_MP_CARGO_BLOQUE
         }
     ];
 
@@ -3395,6 +3422,31 @@ const FgeDocxEngine = (() => {
         'archivos de audio en formato *.MP3',
         'archivos en formato *.PDF'
     ];
+
+    function getMpCargoLines(mp) {
+        if (!mp) return [];
+        if (typeof mp.cargoBloque === 'string' && mp.cargoBloque.trim()) {
+            return mp.cargoBloque.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        }
+        return [mp.adscripcion, mp.unidad, mp.dependencia]
+            .map(l => String(l || '').trim())
+            .filter(Boolean);
+    }
+
+    function getMpCargoText(mp) {
+        return getMpCargoLines(mp).join('\n');
+    }
+
+    function syncDescripcionIntroByIndicioCount() {
+        if (!state) return;
+        const cur = (state.descripcionIntro || '').trim();
+        const isAutoDefault = !cur || cur === DESC_INTRO_SINGULAR || cur === DESC_INTRO_PLURAL;
+        if (!isAutoDefault) return;
+        const nextText = state.indicios.length > 1 ? DESC_INTRO_PLURAL : DESC_INTRO_SINGULAR;
+        state.descripcionIntro = nextText;
+        const inp = document.getElementById('inpDescripcionIntro');
+        if (inp && inp.value !== nextText) inp.value = nextText;
+    }
 
     // ------------------------------------------------------------------------
     // ESTADO GLOBAL
@@ -3485,7 +3537,7 @@ const FgeDocxEngine = (() => {
             selectedPeritoId: savedPerito ? savedPerito.id : '',
             metodoUtilizado: 'ANALÍTICO',
             pericialIntro: 'Extraer el contenido, análisis e impresiones de todo y cada uno de los archivos, del contenido de los siguientes dispositivos:',
-            descripcionIntro: 'Para efectos del presente dictamen pericial en materia de informática forense, se procedió a la recepción, descripción física y análisis técnico de los indicios digitales puestos a disposición de esta autoridad pericial.',
+            descripcionIntro: DESC_INTRO_SINGULAR,
             incluirDocumentos: true,
             documentosIntro: 'A continuación, se plasman para su inspección visual y descripción técnica los archivos de imagen estática localizados directamente en el dispositivo de almacenamiento sujeto a estudio, mismos que se exponen en su estado original de conservación digital.',
             capturesLayout: 'auto', // 'auto' | 'one' | 'two'
@@ -3971,8 +4023,17 @@ const FgeDocxEngine = (() => {
         if (sumAnx) sumAnx.textContent = `${anxCount} ${anxCount === 1 ? 'foto' : 'fotos'}`;
     }
 
-    // --- Control de Acordeón de Secciones ---
-    function setSectionExpanded(sectionId, expanded) {
+    // --- Control de Acordeón Exclusivo de Secciones ---
+    function setSectionExpanded(sectionId, expanded, exclusive = false) {
+        if (expanded && exclusive) {
+            document.querySelectorAll('.editor-section[data-accordion-section]').forEach(sec => {
+                if (sec.id !== sectionId) {
+                    sec.classList.add('is-collapsed');
+                    const h = sec.querySelector('.section-head');
+                    if (h) h.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
         const el = document.getElementById(sectionId);
         if (!el) return;
         el.classList.toggle('is-collapsed', !expanded);
@@ -3984,7 +4045,8 @@ const FgeDocxEngine = (() => {
     function toggleSectionAccordion(sectionId) {
         const el = document.getElementById(sectionId);
         if (!el) return;
-        setSectionExpanded(sectionId, el.classList.contains('is-collapsed'));
+        const willExpand = el.classList.contains('is-collapsed');
+        setSectionExpanded(sectionId, willExpand, true);
     }
 
     function syncToggleAllAccordionsButton() {
@@ -4008,11 +4070,10 @@ const FgeDocxEngine = (() => {
         if (searchInput && document.activeElement !== searchInput) {
             searchInput.value = formatMpFullName(mp);
         }
+        const lines = getMpCargoLines(mp);
         box.innerHTML = `
             <div class="mp-line-main">${esc(formatMpFullName(mp))}</div>
-            <div class="mp-line-sub">${esc(mp.adscripcion)}</div>
-            <div class="mp-line-sub">${esc(mp.unidad)}</div>
-            <div class="mp-line-sub">${esc(mp.dependencia)}</div>
+            ${lines.map(l => `<div class="mp-line-sub">${esc(l)}</div>`).join('')}
         `;
     }
 
@@ -4022,7 +4083,7 @@ const FgeDocxEngine = (() => {
         const q = query.trim().toLowerCase();
         const filtered = catalogs.mps.filter(m => {
             if (!q) return true;
-            const hay = `${m.grado} ${m.nombre} ${m.unidad} ${m.adscripcion}`.toLowerCase();
+            const hay = `${m.grado} ${m.nombre} ${getMpCargoText(m)}`.toLowerCase();
             return hay.includes(q);
         });
 
@@ -4044,12 +4105,15 @@ const FgeDocxEngine = (() => {
             return;
         }
 
-        dd.innerHTML = filtered.map(m => `
+        dd.innerHTML = filtered.map(m => {
+            const lines = getMpCargoLines(m);
+            const subtitle = lines[1] || lines[0] || '';
+            return `
             <div class="combo-item ${m.id === state.selectedMpId ? 'highlighted' : ''}" data-mp-id="${esc(m.id)}">
                 <div class="combo-item-name">${esc(formatMpFullName(m))}</div>
-                <div class="combo-item-unit">${esc(m.unidad)}</div>
-            </div>
-        `).join('');
+                <div class="combo-item-unit">${esc(subtitle)}</div>
+            </div>`;
+        }).join('');
 
         dd.querySelectorAll('.combo-item').forEach(el => {
             el.onmousedown = (e) => {
@@ -4122,6 +4186,7 @@ const FgeDocxEngine = (() => {
     }
 
     function renderIndicios() {
+        syncDescripcionIntroByIndicioCount();
         renderPericialBullets();
 
         const list = document.getElementById('indiciosContainer');
@@ -4768,22 +4833,49 @@ const FgeDocxEngine = (() => {
         schedulePreviewRender();
     }
 
-    function buildDuplicateObsTemplate() {
-        const i1 = state.indicios[0];
-        const i2 = state.indicios[1] || state.indicios[0];
-        const desc1 = i1 ? `${i1.etiqueta} (${i1.dispositivo}, de la marca ${i1.marca}, de color ${i1.color}, con capacidad de almacenamiento de ${i1.capacidad})` : 'Indicio 01';
-        const desc2 = i2 && i2 !== i1 ? `${i2.etiqueta} (${i2.dispositivo}, de la marca ${i2.marca}, de color ${i2.color}, con capacidad de almacenamiento de ${i2.capacidad})` : 'Indicio 02';
-        return `Se hace constar que, al realizar el análisis técnico del contenido digital alojado en los dispositivos identificados como ${desc1} e ${desc2}, se verificó que ambos dispositivos almacenan el mismo archivo de video en formato *.MP4. Por tal motivo, a fin de evitar duplicidad documental, los fotogramas obtenidos se plasman en una sola ocasión dentro del presente dictamen, siendo aplicables a ambos indicios.`;
+    // --- Sección 5: Conclusión ---
+    function renderConclusionSummaryBar() {
+        const bar = document.getElementById('conclusionCapturesSummary');
+        if (!bar) return;
+        const totalRepo = getTotalActiveCaptures();
+        const videoIndicios = state.indicios.filter(i => i.esVideo);
+        if (videoIndicios.length === 0) {
+            bar.innerHTML = '';
+            return;
+        }
+        const sumConclusion = videoIndicios.reduce((s, ind) => s + getEffectiveCaptureCountForIndicio(ind), 0);
+        const breakdown = videoIndicios.map(i => `${esc(i.etiqueta)}: <strong>${getEffectiveCaptureCountForIndicio(i)}</strong>`).join(' · ');
+        const mismatch = totalRepo > 0 && sumConclusion !== totalRepo;
+        bar.innerHTML = `
+            <div class="mp-summary-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;${mismatch ? 'border-color:rgba(245,158,11,0.45);' : ''}">
+                <div style="font-size:12px;">
+                    <div><strong>Total de capturas por indicio:</strong> ${breakdown} <span style="color:var(--accent-blue);font-family:var(--font-mono);">(Total: ${sumConclusion})</span></div>
+                    ${totalRepo > 0 ? `<div class="mp-line-sub" style="margin-top:2px;">Capturas cargadas en Reproductor Forense: <strong>${totalRepo}</strong>${mismatch ? ' · Puedes asignar cada video a su indicio en Sección 3 o capturar el total aquí abajo.' : ' · Coincide con la suma por indicio.'}</div>` : `<div class="mp-line-sub" style="margin-top:2px;">Captura el total de fotogramas obtenidos para cada indicio o adjunta tu reporte .docx en Sección 3.</div>`}
+                </div>
+                ${totalRepo > 0 && state.indicios.length > 1 ? `<button type="button" class="btn btn-info btn-xs" id="btnJumpAssignVideos">Asignar videos por indicio</button>` : ''}
+            </div>
+        `;
+        const jumpBtn = document.getElementById('btnJumpAssignVideos');
+        if (jumpBtn) {
+            jumpBtn.onclick = () => {
+                setSectionExpanded('sec-reproductor', true, true);
+                document.querySelectorAll('.nav-tab[data-scroll-to]').forEach(t => {
+                    t.classList.toggle('active', t.dataset.scrollTo === 'sec-reproductor');
+                });
+                document.getElementById('sec-reproductor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+        }
     }
 
-    // --- Sección 5: Conclusión ---
     function renderConclusion() {
+        renderConclusionSummaryBar();
         const list = document.getElementById('conclusionIndiciosContainer');
         if (!list) return;
 
         list.innerHTML = state.indicios.map(ind => {
             const autoCnt = getAutoCaptureCountForIndicio(ind.id);
             const effCnt = getEffectiveCaptureCountForIndicio(ind);
+            const isManualCnt = ind.fotogramasOverride !== null && ind.fotogramasOverride !== '';
             const text = getIndicioConclusionFinal(ind);
             return `
             <div class="conclusion-item" data-conc-ind-id="${esc(ind.id)}">
@@ -4791,14 +4883,15 @@ const FgeDocxEngine = (() => {
                     <div class="row-inline">
                         <strong>${esc(ind.etiqueta)}</strong>
                         ${ind.esVideo
-                            ? `<span class="count-pill">Auto: ${autoCnt} · Final: ${effCnt} fotogramas</span>`
+                            ? `<span class="count-pill">${effCnt} ${effCnt === 1 ? 'fotograma' : 'fotogramas'}${isManualCnt ? ' (manual)' : ` (auto: ${autoCnt})`}</span>`
                             : `<span class="count-pill non-video">Sin videos (sin conteo de fotogramas)</span>`
                         }
                     </div>
                     <div class="row-inline">
                         ${ind.esVideo ? `
-                            <label style="font-size:11px;color:var(--text-secondary);">Ajuste manual:</label>
-                            <input type="number" min="0" max="9999" style="width:74px;padding:4px 7px;" data-c-override placeholder="Auto" value="${ind.fotogramasOverride !== null && ind.fotogramasOverride !== '' ? esc(ind.fotogramasOverride) : ''}" title="Deja vacío para usar el conteo automático del Reproductor Forense, o escribe 0 si es evidencia duplicada">
+                            <label style="font-size:11.5px;color:var(--text-secondary);">Capturas obtenidas:</label>
+                            <input type="number" min="0" max="9999" style="width:76px;padding:4px 7px;font-family:var(--font-mono);font-weight:700;" data-c-override value="${esc(effCnt)}" title="Total de fotogramas obtenidos de ${esc(ind.etiqueta)}">
+                            ${isManualCnt ? `<button type="button" class="btn btn-ghost btn-xs" data-c-reset-auto title="Volver al conteo automático del Reproductor (${autoCnt})">Auto (${autoCnt})</button>` : ''}
                         ` : ''}
                         <label class="check-row" style="font-size:11px;">
                             <input type="checkbox" data-c-manual ${ind.conclusionManual ? 'checked' : ''}>
@@ -4820,11 +4913,28 @@ const FgeDocxEngine = (() => {
             const ov = el.querySelector('[data-c-override]');
             if (ov) {
                 ov.oninput = () => {
-                    ind.fotogramasOverride = ov.value === '' ? null : Math.max(0, parseInt(ov.value, 10) || 0);
+                    const autoVal = getAutoCaptureCountForIndicio(ind.id);
+                    if (ov.value === '') {
+                        ind.fotogramasOverride = null;
+                    } else {
+                        const parsed = Math.max(0, parseInt(ov.value, 10) || 0);
+                        ind.fotogramasOverride = (parsed === autoVal && autoVal > 0) ? null : parsed;
+                    }
                     const box = el.querySelector('.generated-preview-box');
                     if (box) box.innerHTML = `<strong>${esc(ind.etiqueta)}:</strong> ${esc(getIndicioConclusionFinal(ind))}`;
                     const pill = el.querySelector('.count-pill');
-                    if (pill) pill.textContent = `Auto: ${getAutoCaptureCountForIndicio(ind.id)} · Final: ${getEffectiveCaptureCountForIndicio(ind)} fotogramas`;
+                    const curEff = getEffectiveCaptureCountForIndicio(ind);
+                    const isMan = ind.fotogramasOverride !== null && ind.fotogramasOverride !== '';
+                    if (pill) pill.textContent = `${curEff} ${curEff === 1 ? 'fotograma' : 'fotogramas'}${isMan ? ' (manual)' : ` (auto: ${autoVal})`}`;
+                    renderConclusionSummaryBar();
+                    schedulePreviewRender();
+                };
+            }
+            const resetBtn = el.querySelector('[data-c-reset-auto]');
+            if (resetBtn) {
+                resetBtn.onclick = () => {
+                    ind.fotogramasOverride = null;
+                    renderConclusion();
                     schedulePreviewRender();
                 };
             }
@@ -5102,9 +5212,7 @@ const FgeDocxEngine = (() => {
                 <div class="doc-date-row">${esc(dateLine)}</div>
                 <div class="doc-mp-block">
                     <div>${esc(formatMpFullName(mp))}</div>
-                    <div>${esc(mp.adscripcion)}</div>
-                    <div>${esc(mp.unidad)}</div>
-                    <div>${esc(mp.dependencia)}</div>
+                    ${getMpCargoLines(mp).map(l => `<div>${esc(l)}</div>`).join('')}
                     <div style="margin-top:4px;">P R E S E N T E.</div>
                 </div>
                 <div class="doc-body">
@@ -5168,7 +5276,7 @@ const FgeDocxEngine = (() => {
                 <div class="catalog-row">
                     <div class="catalog-row-info">
                         <div class="catalog-row-title">${esc(formatMpFullName(m))}</div>
-                        <div class="catalog-row-sub">${esc(m.adscripcion)} · ${esc(m.unidad)}</div>
+                        <div class="catalog-row-sub">${esc(getMpCargoLines(m).join(' · '))}</div>
                     </div>
                     <div class="row-inline">
                         <button type="button" class="btn btn-xs" data-mp-use="${esc(m.id)}">Usar</button>
@@ -5270,22 +5378,20 @@ const FgeDocxEngine = (() => {
         document.getElementById('dirtyConfirmModal').classList.remove('open');
     }
 
-    // --- Modal Rápido: Nuevo / Editar MP ---
+    // --- Modal Rápido: Nuevo / Editar MP (recuadro unificado de Adscripción, Unidad y Dependencia) ---
     function readQuickMpForm() {
         return {
             grado: document.getElementById('qmpGrado').value.trim(),
             nombre: document.getElementById('qmpNombre').value.trim(),
             genero: document.getElementById('qmpGenero').value,
-            adscripcion: document.getElementById('qmpAdscripcion').value.trim(),
-            unidad: document.getElementById('qmpUnidad').value.trim(),
-            dependencia: document.getElementById('qmpDependencia').value.trim()
+            cargoBloque: document.getElementById('qmpCargoBloque').value.trim()
         };
     }
 
     function isQuickMpDirty() {
         const cur = readQuickMpForm();
         const snap = uiState.mpInitialSnapshot;
-        if (!uiState.editingMpId && (cur.nombre.length > 0 || cur.unidad.length > 0)) {
+        if (!uiState.editingMpId && cur.nombre.length > 0) {
             return true;
         }
         if (!snap) return false;
@@ -5311,14 +5417,15 @@ const FgeDocxEngine = (() => {
         document.getElementById('quickMpTitle').textContent = existing ? 'Editar Ministerio Público' : 'Registrar Nuevo Ministerio Público';
         document.getElementById('qmpGrado').value = existing ? existing.grado : 'LIC.';
         document.getElementById('qmpNombre').value = existing ? existing.nombre : prefillName;
-        const ads = existing ? existing.adscripcion : 'AGENTE DEL MINISTERIO PÚBLICO ADSCRITA A LA';
-        document.getElementById('qmpAdscripcion').value = ads;
+
+        const defaultNewCargo = 'AGENTE DEL MINISTERIO PÚBLICO ADSCRITA A LA\n\nDE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS';
+        const cargoTxt = existing ? getMpCargoText(existing) : defaultNewCargo;
+        document.getElementById('qmpCargoBloque').value = cargoTxt;
+
         const gEl = document.getElementById('qmpGenero');
         if (gEl) {
-            gEl.value = /ADSCRITO\s+AL\b/i.test(ads) ? 'ML' : (/ADSCRITO\b/i.test(ads) ? 'M' : 'F');
+            gEl.value = /ADSCRITO\s+AL\b/i.test(cargoTxt) ? 'ML' : (/ADSCRITO\b/i.test(cargoTxt) ? 'M' : 'F');
         }
-        document.getElementById('qmpUnidad').value = existing ? existing.unidad : '';
-        document.getElementById('qmpDependencia').value = existing ? existing.dependencia : 'DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS';
         uiState.mpInitialSnapshot = readQuickMpForm();
         document.getElementById('quickMpModal').classList.add('open');
         setTimeout(() => document.getElementById('qmpNombre').focus(), 40);
@@ -5326,18 +5433,19 @@ const FgeDocxEngine = (() => {
 
     function saveQuickMp() {
         const nombre = document.getElementById('qmpNombre').value.trim().toUpperCase();
-        const unidad = document.getElementById('qmpUnidad').value.trim().toUpperCase();
-        if (!nombre || !unidad) {
-            showToast('Captura al menos el nombre del MP y su unidad / agencia.', 'error');
+        const cargoLines = document.getElementById('qmpCargoBloque').value
+            .split(/\r?\n/)
+            .map(l => l.trim().toUpperCase())
+            .filter(Boolean);
+        if (!nombre || cargoLines.length === 0) {
+            showToast('Captura el nombre del MP y su bloque de adscripción / unidad / dependencia.', 'error');
             return;
         }
         const entry = {
             id: uiState.editingMpId || nextId('mp'),
             grado: document.getElementById('qmpGrado').value.trim().toUpperCase(),
             nombre,
-            adscripcion: document.getElementById('qmpAdscripcion').value.trim().toUpperCase(),
-            unidad,
-            dependencia: document.getElementById('qmpDependencia').value.trim().toUpperCase() || 'DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS'
+            cargoBloque: cargoLines.join('\n')
         };
 
         if (uiState.editingMpId) {
@@ -5867,8 +5975,28 @@ const FgeDocxEngine = (() => {
             showToast('La plantilla oficial aún se está cargando, intenta en un segundo.', 'info');
             return;
         }
-        if (!state.carpetaInv.trim() || !state.llamado.trim()) {
-            showToast('Aviso: Carpeta de Inv. o Llamado está vacío (se generará igual).', 'info');
+        const carpInput = document.getElementById('inpCarpetaInv');
+        const llamInput = document.getElementById('inpLlamado');
+        const missingCarp = !state.carpetaInv.trim();
+        const missingLlam = !state.llamado.trim();
+        if (carpInput) carpInput.classList.toggle('input-error', missingCarp);
+        if (llamInput) llamInput.classList.toggle('input-error', missingLlam);
+
+        if (missingCarp || missingLlam) {
+            setSectionExpanded('sec-encabezado', true, true);
+            document.querySelectorAll('.nav-tab[data-scroll-to]').forEach(t => {
+                t.classList.toggle('active', t.dataset.scrollTo === 'sec-encabezado');
+            });
+            document.getElementById('sec-encabezado')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const focusEl = missingCarp ? carpInput : llamInput;
+            if (focusEl) setTimeout(() => focusEl.focus(), 120);
+            const msg = (missingCarp && missingLlam)
+                ? 'Completa los campos obligatorios: Carpeta de Inv. y Llamado.'
+                : (missingCarp
+                    ? 'El campo Carpeta de Inv. es obligatorio para generar el dictamen.'
+                    : 'El campo Llamado es obligatorio para generar el dictamen.');
+            showToast(msg, 'error');
+            return;
         }
         try {
             const mp = getSelectedMp();
@@ -5885,9 +6013,7 @@ const FgeDocxEngine = (() => {
                 fechaIso: state.fechaIso,
                 mp: {
                     nombreCompleto: formatMpFullName(mp),
-                    adscripcion: mp.adscripcion,
-                    unidad: mp.unidad,
-                    dependencia: mp.dependencia
+                    lineas: getMpCargoLines(mp)
                 },
                 perito,
                 metodoUtilizado: state.metodoUtilizado,
@@ -6085,6 +6211,12 @@ const FgeDocxEngine = (() => {
 
         bindVal('inpCarpetaInv', 'carpetaInv');
         bindVal('inpLlamado', 'llamado');
+        document.getElementById('inpCarpetaInv')?.addEventListener('input', (e) => {
+            if (e.target.value.trim()) e.target.classList.remove('input-error');
+        });
+        document.getElementById('inpLlamado')?.addEventListener('input', (e) => {
+            if (e.target.value.trim()) e.target.classList.remove('input-error');
+        });
         bindVal('inpSufijoArchivo', 'sufijoArchivo');
         bindVal('inpLugar', 'lugar');
         bindVal('inpFecha', 'fechaIso');
@@ -6138,7 +6270,7 @@ const FgeDocxEngine = (() => {
         document.getElementById('btnNuevoPeritoMain').onclick = () => openQuickPeritoModal(null);
         document.getElementById('btnNuevoPeritoSign').onclick = () => openQuickPeritoModal(null);
 
-        // Género auto-llena fórmula de adscripción en Modal Nuevo MP
+        // Género actualiza ADSCRITA/ADSCRITO dentro del recuadro unificado del MP
         const qmpGenEl = document.getElementById('qmpGenero');
         if (qmpGenEl) {
             qmpGenEl.onchange = (e) => {
@@ -6147,7 +6279,18 @@ const FgeDocxEngine = (() => {
                     M: 'AGENTE DEL MINISTERIO PÚBLICO ADSCRITO A LA',
                     ML: 'AGENTE DEL MINISTERIO PÚBLICO ADSCRITO AL'
                 };
-                document.getElementById('qmpAdscripcion').value = map[e.target.value] || map.F;
+                const targetLine = map[e.target.value] || map.F;
+                const ta = document.getElementById('qmpCargoBloque');
+                if (!ta) return;
+                const lines = ta.value.split(/\r?\n/);
+                if (lines.length === 0 || !lines[0].trim()) {
+                    lines[0] = targetLine;
+                } else if (/AGENTE\s+DEL\s+MINISTERIO\s+P[ÚU]BLICO/i.test(lines[0])) {
+                    lines[0] = targetLine;
+                } else {
+                    lines.unshift(targetLine);
+                }
+                ta.value = lines.join('\n');
             };
         }
 
@@ -6159,11 +6302,26 @@ const FgeDocxEngine = (() => {
             document.getElementById('qperIntro').value = isFem ? 'La Suscrita Perito, designada' : 'El Suscrito Perito, designado';
         };
 
-        // Botón Agregar Indicio (despliega la sección automáticamente)
-        document.getElementById('btnAddIndicio').onclick = (e) => {
-            e.stopPropagation();
-            setSectionExpanded('sec-indicios', true);
-            const ind = createIndicio(state.indicios.length + 1);
+        // Helper para agregar un indicio nuevo o clonar el último con la misma información
+        function addIndicioEntry(cloneLast = false) {
+            setSectionExpanded('sec-indicios', true, true);
+            document.querySelectorAll('.nav-tab[data-scroll-to]').forEach(t => {
+                t.classList.toggle('active', t.dataset.scrollTo === 'sec-indicios');
+            });
+            const last = state.indicios[state.indicios.length - 1];
+            const ind = (cloneLast && last)
+                ? createIndicio(state.indicios.length + 1, {
+                    esVideo: last.esVideo,
+                    pericialSolicitada: last.pericialSolicitada,
+                    cantidad: last.cantidad,
+                    dispositivo: last.dispositivo,
+                    marca: last.marca,
+                    color: last.color,
+                    capacidad: last.capacidad,
+                    ubicacion: last.ubicacion,
+                    archivosEncontrados: ensureIndicioArchivos(last)
+                })
+                : createIndicio(state.indicios.length + 1);
             state.indicios.push(ind);
             state.anexoItems.push({
                 id: nextId('anx'),
@@ -6178,8 +6336,15 @@ const FgeDocxEngine = (() => {
             renderConclusion();
             renderAnexo();
             schedulePreviewRender();
-            showToast(`${ind.etiqueta} agregado.`);
+            showToast(cloneLast ? `${ind.etiqueta} agregado con la misma información.` : `${ind.etiqueta} agregado.`);
+        }
+
+        document.getElementById('btnAddIndicio').onclick = (e) => {
+            e.stopPropagation();
+            addIndicioEntry(false);
         };
+        document.getElementById('btnAddIndicioBlankBottom').onclick = () => addIndicioEntry(false);
+        document.getElementById('btnAddIndicioSameInfo').onclick = () => addIndicioEntry(true);
 
         // Reproductor Forense DOCX importer
         const targetSel = document.getElementById('importTargetIndicioSelect');
@@ -6226,24 +6391,22 @@ const FgeDocxEngine = (() => {
             showToast('Capturas del reproductor limpiadas.');
         };
 
-        // Observaciones: agregar y plantillas rápidas
+        // Observaciones: agregar y las 5 plantillas rápidas oficiales
         document.getElementById('btnAddObs').onclick = (e) => {
             e.stopPropagation();
-            setSectionExpanded('sec-observaciones', true);
+            setSectionExpanded('sec-observaciones', true, true);
             insertMiddleObservation('');
         };
-        document.getElementById('btnObsTplDup').onclick = () => insertMiddleObservation(buildDuplicateObsTemplate());
-        document.getElementById('btnObsTplNoAudio').onclick = () =>
-            insertMiddleObservation('Se hace constar que las videograbaciones analizadas carecen de pista de audio, por lo que únicamente fue posible realizar la inspección visual de las imágenes.');
-        document.getElementById('btnObsTplCorrupt').onclick = () =>
-            insertMiddleObservation('Se hace constar que uno o más archivos contenidos en el dispositivo presentan daños en su estructura digital o códec no estándar, imposibilitando su reproducción normal.');
-        document.getElementById('btnObsTplEmpty').onclick = () =>
-            insertMiddleObservation('Se hace constar que al efectuar la inspección lógica del dispositivo de almacenamiento puesto a disposición, no se localizaron archivos visibles en su estructura de directorios.');
+        document.getElementById('btnObsTplRedBoxes').onclick = () => insertMiddleObservation(OBS_QUICK_TEMPLATES.redBoxes);
+        document.getElementById('btnObsTplCamPerspective').onclick = () => insertMiddleObservation(OBS_QUICK_TEMPLATES.camPerspective);
+        document.getElementById('btnObsTplEvidente').onclick = () => insertMiddleObservation(OBS_QUICK_TEMPLATES.evidente);
+        document.getElementById('btnObsTplHabitual').onclick = () => insertMiddleObservation(OBS_QUICK_TEMPLATES.habitual);
+        document.getElementById('btnObsTplNoAudioTrans').onclick = () => insertMiddleObservation(OBS_QUICK_TEMPLATES.noAudioTrans);
 
         // Anexo: agregar foto extra
         document.getElementById('btnAddAnexo').onclick = (e) => {
             e.stopPropagation();
-            setSectionExpanded('sec-anexo', true);
+            setSectionExpanded('sec-anexo', true, true);
             const num = state.anexoItems.length + 1;
             state.anexoItems.push({
                 id: nextId('anx'),
@@ -6257,7 +6420,7 @@ const FgeDocxEngine = (() => {
             schedulePreviewRender();
         };
 
-        // Acordeón en cada una de las 6 secciones
+        // Acordeón exclusivo en cada una de las 6 secciones
         document.querySelectorAll('.editor-section[data-accordion-section]').forEach(sec => {
             const secId = sec.dataset.accordionSection;
             const head = sec.querySelector('.section-head');
@@ -6287,18 +6450,18 @@ const FgeDocxEngine = (() => {
             const sections = Array.from(document.querySelectorAll('.editor-section[data-accordion-section]'));
             const allOpen = sections.every(s => !s.classList.contains('is-collapsed'));
             sections.forEach((s, idx) => {
-                setSectionExpanded(s.dataset.accordionSection, allOpen ? idx === 0 : true);
+                setSectionExpanded(s.dataset.accordionSection, allOpen ? idx === 0 : true, false);
             });
         };
         syncToggleAllAccordionsButton();
 
-        // Navegación de secciones: despliega automáticamente el acordeón y enfoca
+        // Navegación de secciones: despliega exclusivamente esa sección y minimiza las demás
         document.querySelectorAll('.nav-tab[data-scroll-to]').forEach(tab => {
             tab.onclick = () => {
                 const targetId = tab.dataset.scrollTo;
                 document.querySelectorAll('.nav-tab[data-scroll-to]').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
-                setSectionExpanded(targetId, true);
+                setSectionExpanded(targetId, true, true);
                 const target = document.getElementById(targetId);
                 if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             };
