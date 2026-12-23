@@ -375,28 +375,28 @@ input[type="checkbox"] {
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 3px;
-    padding: 7px 12px;
+    gap: 2px;
+    padding: 7px 10px;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border-subtle);
     overflow-x: auto;
 }
 
 .nav-tab {
-    padding: 5px 8px;
+    padding: 5px 7px;
     border-radius: 6px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-secondary);
     font-family: var(--font-ui);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
     transition: all 0.15s ease;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
 }
 
 .nav-tab:hover {
@@ -422,24 +422,39 @@ input[type="checkbox"] {
 .editor-scroll {
     flex: 1;
     overflow-y: auto;
-    padding: 16px 18px 80px;
+    padding: 14px 16px 80px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
     scroll-behavior: smooth;
 }
 
-/* Secciones del Editor */
+/* Secciones del Editor (Acordeón colapsable) */
 .editor-section {
+    flex-shrink: 0;
     background: var(--bg-panel);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     overflow: visible;
     box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s ease;
+}
+
+.editor-section.is-collapsed {
+    overflow: hidden;
+}
+
+.editor-section.is-collapsed .section-head {
+    border-bottom-color: transparent;
+    border-radius: var(--radius-lg);
+}
+
+.editor-section.is-collapsed .section-body {
+    display: none;
 }
 
 .section-head {
-    padding: 13px 16px;
+    padding: 12px 15px;
     border-bottom: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
@@ -447,6 +462,53 @@ input[type="checkbox"] {
     gap: 12px;
     background: rgba(24, 37, 59, 0.55);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease;
+}
+
+.section-head:hover {
+    background: rgba(30, 46, 73, 0.72);
+}
+
+.section-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.section-summary-pill {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    background: rgba(14, 22, 38, 0.72);
+    border: 1px solid var(--border-subtle);
+    padding: 3px 8px;
+    border-radius: 5px;
+    max-width: 210px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.section-chevron {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    background: rgba(14, 22, 38, 0.55);
+    border: 1px solid var(--border-subtle);
+    transition: transform 0.2s ease, color 0.15s ease, background 0.15s ease;
+    flex-shrink: 0;
+}
+
+.editor-section:not(.is-collapsed) .section-chevron {
+    transform: rotate(180deg);
+    color: var(--accent-blue);
 }
 
 .section-title-group {
@@ -473,7 +535,7 @@ input[type="checkbox"] {
 }
 
 .section-title {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     color: #ffffff;
     letter-spacing: 0.01em;
@@ -485,7 +547,7 @@ input[type="checkbox"] {
 }
 
 .section-body {
-    padding: 16px;
+    padding: 15px 16px;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -946,7 +1008,7 @@ input[type="checkbox"] {
 .doc-mp-block {
     font-weight: 700;
     font-size: 10.5pt;
-    margin-bottom: 8px;
+    margin-bottom: 18px;
     line-height: 1.28;
 }
 
@@ -1171,6 +1233,114 @@ input[type="checkbox"] {
 .catalog-row-title { font-weight: 700; font-size: 13px; color: #ffffff; }
 .catalog-row-sub { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
 
+/* Modal de Recorte de Imágenes */
+.modal-card.modal-crop {
+    max-width: 920px;
+    max-height: 92vh;
+}
+
+.crop-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    background: rgba(14, 22, 38, 0.72);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.crop-ratio-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.crop-ratio-btn.active {
+    background: var(--accent-blue-bg);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #bae6fd;
+}
+
+.crop-stage-wrap {
+    flex: 1;
+    min-height: 320px;
+    max-height: 60vh;
+    background-color: #070c16;
+    background-image:
+        linear-gradient(45deg, rgba(148, 163, 184, 0.06) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(148, 163, 184, 0.06) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.06) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.06) 75%);
+    background-size: 18px 18px;
+    background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+}
+
+#cropCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: 55vh;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    border-radius: 3px;
+}
+
+.crop-readout {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+}
+
+.crop-readout strong { color: #7dd3fc; }
+
+/* Modal de Alerta de Cambios Sin Guardar (por encima de modales de registro) */
+.modal-backdrop.modal-top {
+    z-index: 160;
+}
+
+.modal-card.modal-alert {
+    max-width: 440px;
+}
+
+.alert-banner-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.alert-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: var(--accent-amber-bg);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.alert-msg-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 4px;
+}
+
+.alert-msg-desc {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
 /* Toast de notificaciones */
 .toast-stack {
     position: fixed;
@@ -1286,18 +1456,23 @@ input[type="checkbox"] {
                 <button type="button" class="nav-tab" data-scroll-to="sec-observaciones">4. Observ.</button>
                 <button type="button" class="nav-tab" data-scroll-to="sec-conclusion">5. Conclusión</button>
                 <button type="button" class="nav-tab" data-scroll-to="sec-anexo">6. Anexo <span id="navBadgeAnexo" class="nav-badge">0</span></button>
+                <button type="button" id="btnToggleAllAccordions" class="btn btn-ghost btn-xs" style="margin-left:auto;" title="Expandir o contraer todas las secciones">Abrir todo</button>
             </nav>
 
             <div class="editor-scroll">
                 <!-- SECCIÓN 1: ENCABEZADO, FECHA, MP Y PERITO -->
-                <article id="sec-encabezado" class="editor-section">
-                    <div class="section-head">
+                <article id="sec-encabezado" class="editor-section" data-accordion-section="sec-encabezado">
+                    <div class="section-head" role="button" tabindex="0" aria-expanded="true">
                         <div class="section-title-group">
                             <span class="section-num">1</span>
                             <div>
                                 <div class="section-title">Tabla de Encabezado, Fecha y Ministerio Público</div>
                                 <div class="section-desc">Actualiza automáticamente la tabla institucional de Carpeta de Inv. y Llamado en todas las páginas</div>
                             </div>
+                        </div>
+                        <div class="section-head-right">
+                            <span id="sumEncabezado" class="section-summary-pill">Sin carpeta</span>
+                            <span class="section-chevron" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
                         </div>
                     </div>
                     <div class="section-body">
@@ -1363,8 +1538,8 @@ input[type="checkbox"] {
                 </article>
 
                 <!-- SECCIÓN 2: PERICIAL SOLICITADA + DESCRIPCION DEL CONTENIDO -->
-                <article id="sec-indicios" class="editor-section">
-                    <div class="section-head">
+                <article id="sec-indicios" class="editor-section is-collapsed" data-accordion-section="sec-indicios">
+                    <div class="section-head" role="button" tabindex="0" aria-expanded="false">
                         <div class="section-title-group">
                             <span class="section-num">2</span>
                             <div>
@@ -1372,13 +1547,22 @@ input[type="checkbox"] {
                                 <div class="section-desc">Captura una vez cada indicio: se sincroniza automáticamente con Conclusión y Anexo</div>
                             </div>
                         </div>
-                        <button type="button" id="btnAddIndicio" class="btn btn-info btn-sm">+ Agregar Indicio</button>
+                        <div class="section-head-right">
+                            <span id="sumIndicios" class="section-summary-pill">1 indicio</span>
+                            <button type="button" id="btnAddIndicio" class="btn btn-info btn-xs" data-no-toggle>+ Indicio</button>
+                            <span class="section-chevron" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+                        </div>
                     </div>
                     <div class="section-body">
                         <div class="field">
                             <label for="inpPericialIntro">Introducción de PERICIAL SOLICITADA</label>
                             <textarea id="inpPericialIntro" rows="2"></textarea>
                         </div>
+
+                        <div id="pericialBulletsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+                        <hr style="border:none;border-top:1px solid var(--border-subtle);margin:4px 0;">
+
                         <div class="field">
                             <label for="inpDescripcionIntro">Introducción de DESCRIPCION DEL CONTENIDO</label>
                             <textarea id="inpDescripcionIntro" rows="2"></textarea>
@@ -1389,8 +1573,8 @@ input[type="checkbox"] {
                 </article>
 
                 <!-- SECCIÓN 3: DOCUMENTOS OBTENIDOS (IMPORTADOR DEL REPRODUCTOR FORENSE) -->
-                <article id="sec-reproductor" class="editor-section">
-                    <div class="section-head">
+                <article id="sec-reproductor" class="editor-section is-collapsed" data-accordion-section="sec-reproductor">
+                    <div class="section-head" role="button" tabindex="0" aria-expanded="false">
                         <div class="section-title-group">
                             <span class="section-num">3</span>
                             <div>
@@ -1398,10 +1582,14 @@ input[type="checkbox"] {
                                 <div class="section-desc">Adjunta 1, 2, 3 o más reportes .docx del Reproductor Forense; acomoda capturas y suma fotogramas automáticamente</div>
                             </div>
                         </div>
-                        <label class="check-row" style="font-size:12px;">
-                            <input type="checkbox" id="chkIncluirDocumentos" checked>
-                            <span>Incluir sección</span>
-                        </label>
+                        <div class="section-head-right">
+                            <span id="sumReproductor" class="section-summary-pill">0 fotogramas</span>
+                            <label class="check-row" style="font-size:11.5px;" data-no-toggle>
+                                <input type="checkbox" id="chkIncluirDocumentos" checked>
+                                <span>Incluir</span>
+                            </label>
+                            <span class="section-chevron" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+                        </div>
                     </div>
                     <div class="section-body">
                         <div class="field">
@@ -1456,8 +1644,8 @@ input[type="checkbox"] {
                 </article>
 
                 <!-- SECCIÓN 4: OBSERVACIONES -->
-                <article id="sec-observaciones" class="editor-section">
-                    <div class="section-head">
+                <article id="sec-observaciones" class="editor-section is-collapsed" data-accordion-section="sec-observaciones">
+                    <div class="section-head" role="button" tabindex="0" aria-expanded="false">
                         <div class="section-title-group">
                             <span class="section-num">4</span>
                             <div>
@@ -1465,7 +1653,11 @@ input[type="checkbox"] {
                                 <div class="section-desc">Puntos 1, 2 y cierre pre-cargados; agrega cuantas observaciones manuales necesites en medio</div>
                             </div>
                         </div>
-                        <button type="button" id="btnAddObs" class="btn btn-info btn-sm">+ Agregar observación</button>
+                        <div class="section-head-right">
+                            <span id="sumObservaciones" class="section-summary-pill">3 activas</span>
+                            <button type="button" id="btnAddObs" class="btn btn-info btn-xs" data-no-toggle>+ Observación</button>
+                            <span class="section-chevron" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+                        </div>
                     </div>
                     <div class="section-body">
                         <div class="obs-templates">
@@ -1480,14 +1672,18 @@ input[type="checkbox"] {
                 </article>
 
                 <!-- SECCIÓN 5: CONCLUSIÓN, NOTA Y FIRMA DEL PERITO -->
-                <article id="sec-conclusion" class="editor-section">
-                    <div class="section-head">
+                <article id="sec-conclusion" class="editor-section is-collapsed" data-accordion-section="sec-conclusion">
+                    <div class="section-head" role="button" tabindex="0" aria-expanded="false">
                         <div class="section-title-group">
                             <span class="section-num">5</span>
                             <div>
                                 <div class="section-title">Conclusión, Nota y Firma del Perito</div>
                                 <div class="section-desc">Combina la descripción de cada indicio + el total de fotogramas obtenidos (cuando son videos)</div>
                             </div>
+                        </div>
+                        <div class="section-head-right">
+                            <span id="sumConclusion" class="section-summary-pill">Automática</span>
+                            <span class="section-chevron" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
                         </div>
                     </div>
                     <div class="section-body">
@@ -1520,8 +1716,8 @@ input[type="checkbox"] {
                 </article>
 
                 <!-- SECCIÓN 6: ANEXO FOTOGRÁFICO -->
-                <article id="sec-anexo" class="editor-section">
-                    <div class="section-head">
+                <article id="sec-anexo" class="editor-section is-collapsed" data-accordion-section="sec-anexo">
+                    <div class="section-head" role="button" tabindex="0" aria-expanded="false">
                         <div class="section-title-group">
                             <span class="section-num">6</span>
                             <div>
@@ -1529,12 +1725,14 @@ input[type="checkbox"] {
                                 <div class="section-desc">Se exporta en Sección 2 separada con el encabezado institucional y sin alterar el conteo de páginas del dictamen</div>
                             </div>
                         </div>
-                        <div class="row-inline">
-                            <label class="check-row" style="font-size:12px;">
+                        <div class="section-head-right">
+                            <span id="sumAnexo" class="section-summary-pill">0 fotos</span>
+                            <label class="check-row" style="font-size:11.5px;" data-no-toggle>
                                 <input type="checkbox" id="chkIncluirAnexo" checked>
-                                <span>Incluir Anexo</span>
+                                <span>Incluir</span>
                             </label>
-                            <button type="button" id="btnAddAnexo" class="btn btn-info btn-sm">+ Otra foto</button>
+                            <button type="button" id="btnAddAnexo" class="btn btn-info btn-xs" data-no-toggle>+ Foto</button>
+                            <span class="section-chevron" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
                         </div>
                     </div>
                     <div class="section-body">
@@ -1717,6 +1915,7 @@ input[type="checkbox"] {
         <div class="modal-card modal-sm">
             <div class="modal-header">
                 <h2 id="quickMpTitle">Registrar Nuevo Ministerio Público</h2>
+                <button type="button" id="btnCloseQuickMpX" class="btn btn-xs" title="Cerrar">✕</button>
             </div>
             <div class="modal-body">
                 <div class="grid-3">
@@ -1764,6 +1963,7 @@ input[type="checkbox"] {
         <div class="modal-card modal-sm">
             <div class="modal-header">
                 <h2 id="quickPeritoTitle">Registrar Nuevo Perito</h2>
+                <button type="button" id="btnCloseQuickPeritoX" class="btn btn-xs" title="Cerrar">✕</button>
             </div>
             <div class="modal-body">
                 <div class="field">
@@ -1799,6 +1999,69 @@ input[type="checkbox"] {
             <div class="modal-footer">
                 <button type="button" id="btnCancelQuickPerito" class="btn btn-sm">Cancelar</button>
                 <button type="button" id="btnSaveQuickPerito" class="btn btn-primary btn-sm">Guardar Perito</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         MODAL 4: RECORTE INTERACTIVO DE IMÁGENES ADJUNTAS
+         ====================================================================== -->
+    <div id="cropModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle">
+        <div class="modal-card modal-crop">
+            <div class="modal-header">
+                <h2 id="cropModalTitle">Recortar Imagen</h2>
+                <button type="button" id="btnCloseCropX" class="btn btn-xs" title="Cerrar">✕</button>
+            </div>
+            <div class="crop-toolbar">
+                <div class="crop-ratio-group">
+                    <span class="field-hint" style="margin-right:4px;">Proporción:</span>
+                    <button type="button" class="btn btn-xs crop-ratio-btn active" data-crop-ratio="free">Libre</button>
+                    <button type="button" class="btn btn-xs crop-ratio-btn" data-crop-ratio="16:9">16:9</button>
+                    <button type="button" class="btn btn-xs crop-ratio-btn" data-crop-ratio="4:3">4:3</button>
+                    <button type="button" class="btn btn-xs crop-ratio-btn" data-crop-ratio="9:16">9:16</button>
+                    <button type="button" class="btn btn-xs crop-ratio-btn" data-crop-ratio="1:1">1:1</button>
+                </div>
+                <div class="row-inline">
+                    <button type="button" id="btnCropRotate" class="btn btn-xs" title="Rotar 90° a la derecha">↻ Rotar 90°</button>
+                    <button type="button" id="btnCropResetSel" class="btn btn-xs" title="Seleccionar toda la imagen">Seleccionar todo</button>
+                    <button type="button" id="btnCropRestoreOrig" class="btn btn-xs btn-info hidden" title="Restaurar la imagen original antes de recortes previos">Restaurar original</button>
+                </div>
+            </div>
+            <div id="cropStageWrap" class="crop-stage-wrap">
+                <canvas id="cropCanvas"></canvas>
+            </div>
+            <div class="modal-footer" style="justify-content:space-between;">
+                <div id="cropReadout" class="crop-readout">Arrastra los bordes o dibuja un área para recortar</div>
+                <div class="row-inline">
+                    <button type="button" id="btnCancelCrop" class="btn btn-sm">Cancelar</button>
+                    <button type="button" id="btnApplyCrop" class="btn btn-primary btn-sm">Aplicar recorte</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         MODAL 5: ALERTA DE CAMPOS CON INFORMACIÓN SIN GUARDAR
+         ====================================================================== -->
+    <div id="dirtyConfirmModal" class="modal-backdrop modal-top" role="alertdialog" aria-modal="true" aria-labelledby="dirtyConfirmTitle">
+        <div class="modal-card modal-alert">
+            <div class="modal-header">
+                <h2 id="dirtyConfirmTitle">Campos con información sin guardar</h2>
+            </div>
+            <div class="modal-body">
+                <div class="alert-banner-row">
+                    <div class="alert-icon-box" aria-hidden="true">
+                        <svg class="svg-icon" style="width:20px;height:20px;" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div>
+                        <div class="alert-msg-title">¿Deseas cerrar sin guardar?</div>
+                        <div id="dirtyConfirmMessage" class="alert-msg-desc">Hay campos con información capturada. Si cierras ahora, se perderán los datos ingresados.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnDirtyDiscard" class="btn btn-danger btn-sm">Descartar y cerrar</button>
+                <button type="button" id="btnDirtyKeep" class="btn btn-primary btn-sm">Seguir editando</button>
             </div>
         </div>
     </div>
@@ -2730,6 +2993,7 @@ const FgeDocxEngine = (() => {
             body.push(makePara(makeRun(line.trim(), true), { jc: 'both', boldDefault: true }));
         }
         body.push(makePara(makeRun('P R E S E N T E.', true), { boldDefault: true }));
+        body.push(makeEmptyPara('both'));
 
         // Párrafo de presentación
         const introPerito = (data.perito?.introFormula || 'El Suscrito Perito, designado').trim();
@@ -3172,7 +3436,7 @@ const FgeDocxEngine = (() => {
 
     function createIndicio(num = 1, overrides = {}) {
         const pad = String(num).padStart(2, '0');
-        return {
+        const base = {
             id: nextId('ind'),
             etiqueta: `Indicio ${pad}`,
             esVideo: true,
@@ -3183,8 +3447,9 @@ const FgeDocxEngine = (() => {
             color: 'negro con plata',
             capacidad: '8GB',
             ubicacion: 'en su raíz se encontró',
-            cantidadArchivos: 1,
-            tipoArchivos: 'archivos de video en formato *.MP4',
+            archivosEncontrados: [
+                { id: nextId('arc'), cantidad: 1, tipo: 'archivos de video en formato *.MP4' }
+            ],
             descripcionManual: false,
             descripcionTextoManual: '',
             capturaDir: null,
@@ -3193,6 +3458,14 @@ const FgeDocxEngine = (() => {
             conclusionTextoManual: '',
             ...overrides
         };
+        if (overrides.archivosEncontrados) {
+            base.archivosEncontrados = overrides.archivosEncontrados.map(a => ({
+                id: nextId('arc'),
+                cantidad: a.cantidad ?? 1,
+                tipo: a.tipo ?? 'archivos de video en formato *.MP4'
+            }));
+        }
+        return base;
     }
 
     function createDefaultState() {
@@ -3399,6 +3672,24 @@ const FgeDocxEngine = (() => {
         return txt;
     }
 
+    function ensureIndicioArchivos(ind) {
+        if (!Array.isArray(ind.archivosEncontrados) || ind.archivosEncontrados.length === 0) {
+            ind.archivosEncontrados = [{
+                id: nextId('arc'),
+                cantidad: ind.cantidadArchivos ?? 1,
+                tipo: ind.tipoArchivos || 'archivos de video en formato *.MP4'
+            }];
+        }
+        return ind.archivosEncontrados;
+    }
+
+    function joinSpanishList(items) {
+        if (items.length === 0) return '';
+        if (items.length === 1) return items[0];
+        if (items.length === 2) return `${items[0]} y ${items[1]}`;
+        return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+    }
+
     function buildIndicioBaseBody(ind) {
         const dev = (ind.dispositivo || 'memoria USB').trim();
         const gender = detectDeviceGender(dev);
@@ -3415,13 +3706,23 @@ const FgeDocxEngine = (() => {
         if (cap) parts.push(`con capacidad de almacenamiento de ${cap}`);
 
         const ubic = (ind.ubicacion || 'en su raíz se encontró').trim();
-        const cantArch = Number(ind.cantidadArchivos);
-        const tipoArch = adjustFileNounSingular(cantArch, ind.tipoArchivos || 'archivos de video en formato *.MP4');
-        if (!Number.isNaN(cantArch) && tipoArch) {
-            const cantArchStr = FgeDocxEngine.formatSpanishCount(cantArch, 'm', false);
-            parts.push(`y que ${ubic} ${cantArchStr} ${tipoArch}`);
-        } else if (tipoArch) {
-            parts.push(`y que ${ubic} ${tipoArch}`);
+        const rows = ensureIndicioArchivos(ind);
+        const filePhrases = [];
+        for (const r of rows) {
+            const c = Number(r.cantidad);
+            const t = adjustFileNounSingular(c, r.tipo || '');
+            if (!t) continue;
+            if (!Number.isNaN(c)) {
+                filePhrases.push(`${FgeDocxEngine.formatSpanishCount(c, 'm', false)} ${t}`);
+            } else {
+                filePhrases.push(t);
+            }
+        }
+        if (filePhrases.length > 0) {
+            const ubicFormatted = filePhrases.length > 1
+                ? ubic.replace(/se encontr[oó](?=\s|$)/i, 'se encontraron')
+                : ubic;
+            parts.push(`y que ${ubicFormatted} ${joinSpanishList(filePhrases)}`);
         }
 
         return parts.join(', ');
@@ -3636,12 +3937,62 @@ const FgeDocxEngine = (() => {
         const indCount = state.indicios.length;
         const capCount = getTotalActiveCaptures();
         const anxCount = state.anexoItems.filter(a => a.foto).length;
+        const obsCount = state.observaciones.filter(o => o.enabled && (o.texto || '').trim()).length;
 
         if (mInd) mInd.textContent = String(indCount);
         if (mCap) mCap.textContent = String(capCount);
         if (bInd) bInd.textContent = String(indCount);
         if (bVid) bVid.textContent = String(capCount);
         if (bAnx) bAnx.textContent = String(anxCount);
+
+        // Resúmenes en cabeceras de acordeón
+        const sumEnc = document.getElementById('sumEncabezado');
+        if (sumEnc) {
+            const parts = [state.carpetaInv.trim(), state.llamado.trim()].filter(Boolean);
+            sumEnc.textContent = parts.length > 0 ? parts.join(' · ') : 'Sin carpeta / llamado';
+        }
+        const sumInd = document.getElementById('sumIndicios');
+        if (sumInd) sumInd.textContent = `${indCount} ${indCount === 1 ? 'indicio' : 'indicios'}`;
+
+        const sumRep = document.getElementById('sumReproductor');
+        if (sumRep) {
+            const vCount = state.videoBlocks.length;
+            sumRep.textContent = vCount > 0 ? `${vCount} bloq. · ${capCount} cap.` : '0 fotogramas';
+        }
+        const sumObs = document.getElementById('sumObservaciones');
+        if (sumObs) sumObs.textContent = `${obsCount} ${obsCount === 1 ? 'activa' : 'activas'}`;
+
+        const sumConc = document.getElementById('sumConclusion');
+        if (sumConc) {
+            const p = getSelectedPerito();
+            sumConc.textContent = p ? p.nombre.split(' ').slice(0, 3).join(' ') : 'Automática';
+        }
+        const sumAnx = document.getElementById('sumAnexo');
+        if (sumAnx) sumAnx.textContent = `${anxCount} ${anxCount === 1 ? 'foto' : 'fotos'}`;
+    }
+
+    // --- Control de Acordeón de Secciones ---
+    function setSectionExpanded(sectionId, expanded) {
+        const el = document.getElementById(sectionId);
+        if (!el) return;
+        el.classList.toggle('is-collapsed', !expanded);
+        const head = el.querySelector('.section-head');
+        if (head) head.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        syncToggleAllAccordionsButton();
+    }
+
+    function toggleSectionAccordion(sectionId) {
+        const el = document.getElementById(sectionId);
+        if (!el) return;
+        setSectionExpanded(sectionId, el.classList.contains('is-collapsed'));
+    }
+
+    function syncToggleAllAccordionsButton() {
+        const btn = document.getElementById('btnToggleAllAccordions');
+        if (!btn) return;
+        const sections = Array.from(document.querySelectorAll('.editor-section[data-accordion-section]'));
+        const allExpanded = sections.length > 0 && sections.every(s => !s.classList.contains('is-collapsed'));
+        btn.textContent = allExpanded ? 'Cerrar todo' : 'Abrir todo';
     }
 
     // --- MP Combobox ---
@@ -3734,8 +4085,45 @@ const FgeDocxEngine = (() => {
         }
     }
 
-    // --- Sección 2: Indicios ---
+    // --- Sección 2: Pericial Solicitada (viñetas) + Indicios ---
+    function renderPericialBullets() {
+        const box = document.getElementById('pericialBulletsContainer');
+        if (!box) return;
+
+        box.innerHTML = state.indicios.map((ind, idx) => `
+            <div class="field" data-pericial-ind-id="${esc(ind.id)}">
+                <label>
+                    <span>PERICIAL SOLICITADA (viñeta #${idx + 1} · ${esc(ind.etiqueta)})</span>
+                    <button type="button" class="btn btn-ghost btn-xs" data-p-autofill>Autocompletar desde ficha</button>
+                </label>
+                <textarea rows="2" data-p-text placeholder="Ej. UNA MEMORIA USB DE COLOR NEGRO CON ARO DE COLOR PLATEADO CON LA LEYENDA K-101 DE 8GB.">${esc(ind.pericialSolicitada)}</textarea>
+            </div>
+        `).join('');
+
+        box.querySelectorAll('[data-pericial-ind-id]').forEach(row => {
+            const ind = state.indicios.find(x => x.id === row.dataset.pericialIndId);
+            if (!ind) return;
+            const ta = row.querySelector('[data-p-text]');
+            if (ta) {
+                ta.oninput = () => {
+                    ind.pericialSolicitada = ta.value;
+                    schedulePreviewRender();
+                };
+            }
+            const btn = row.querySelector('[data-p-autofill]');
+            if (btn) {
+                btn.onclick = () => {
+                    ind.pericialSolicitada = buildPericialSolicitadaSuggestion(ind);
+                    if (ta) ta.value = ind.pericialSolicitada;
+                    schedulePreviewRender();
+                };
+            }
+        });
+    }
+
     function renderIndicios() {
+        renderPericialBullets();
+
         const list = document.getElementById('indiciosContainer');
         if (!list) return;
 
@@ -3752,8 +4140,9 @@ const FgeDocxEngine = (() => {
                 ).join('');
         }
 
-        list.innerHTML = state.indicios.map((ind, idx) => {
+        list.innerHTML = state.indicios.map((ind) => {
             const descFinal = getIndicioDescripcionFinal(ind);
+            const archRows = ensureIndicioArchivos(ind);
             return `
             <div class="item-card" data-indicio-id="${esc(ind.id)}">
                 <div class="item-card-header">
@@ -3768,14 +4157,6 @@ const FgeDocxEngine = (() => {
                         <button type="button" class="btn btn-xs" data-action="dup-indicio" title="Duplicar este indicio">Duplicar</button>
                         ${state.indicios.length > 1 ? `<button type="button" class="btn btn-danger btn-xs" data-action="del-indicio">Eliminar</button>` : ''}
                     </div>
-                </div>
-
-                <div class="field">
-                    <label>
-                        <span>PERICIAL SOLICITADA (viñeta #${idx + 1})</span>
-                        <button type="button" class="btn btn-ghost btn-xs" data-action="autofill-pericial">Autocompletar desde ficha</button>
-                    </label>
-                    <textarea rows="2" data-field="pericialSolicitada" placeholder="Ej. UNA MEMORIA USB DE COLOR NEGRO CON ARO DE COLOR PLATEADO CON LA LEYENDA K-101 DE 8GB.">${esc(ind.pericialSolicitada)}</textarea>
                 </div>
 
                 <div class="grid-4">
@@ -3797,18 +4178,34 @@ const FgeDocxEngine = (() => {
                     </div>
                 </div>
 
-                <div class="grid-3">
+                <div class="grid-2">
                     <div class="field">
                         <label>Color</label>
                         <input type="text" data-field="color" value="${esc(ind.color)}" placeholder="negro con plata">
                     </div>
                     <div class="field">
-                        <label>Cantidad de archivos</label>
-                        <input type="number" min="0" max="9999" data-field="cantidadArchivos" value="${esc(ind.cantidadArchivos)}">
+                        <label>Ubicación del contenido</label>
+                        <input type="text" data-field="ubicacion" value="${esc(ind.ubicacion)}" placeholder="en su raíz se encontró">
                     </div>
-                    <div class="field">
-                        <label>Tipo y formato de archivos</label>
-                        <input type="text" list="archivoPresetsList" data-field="tipoArchivos" value="${esc(ind.tipoArchivos)}">
+                </div>
+
+                <div class="field">
+                    <label>
+                        <span>Archivos encontrados (cantidad y formato)</span>
+                        <button type="button" class="btn btn-info btn-xs" data-action="add-archivo-row">+ Agregar otro tipo de archivo</button>
+                    </label>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                        ${archRows.map((ar, aIdx) => `
+                            <div class="row-inline" data-arch-idx="${aIdx}">
+                                <div style="width:118px;flex-shrink:0;">
+                                    <input type="number" min="0" max="9999" data-arch-field="cantidad" value="${esc(ar.cantidad)}" title="Cantidad de archivos">
+                                </div>
+                                <div class="flex-1">
+                                    <input type="text" list="archivoPresetsList" data-arch-field="tipo" value="${esc(ar.tipo)}" placeholder="Ej. archivos de video en formato *.MP4">
+                                </div>
+                                ${archRows.length > 1 ? `<button type="button" class="btn btn-danger btn-xs" data-arch-del="${aIdx}" title="Quitar este tipo de archivo">×</button>` : ''}
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
 
@@ -3832,6 +4229,7 @@ const FgeDocxEngine = (() => {
                         <div class="row-inline">
                             <button type="button" class="btn btn-info btn-xs" data-action="paste-dir">Pegar (Ctrl+V)</button>
                             <button type="button" class="btn btn-xs" data-action="pick-dir">Seleccionar imagen</button>
+                            ${ind.capturaDir ? `<button type="button" class="btn btn-info btn-xs" data-action="crop-dir">Recortar</button>` : ''}
                             ${ind.capturaDir ? `<button type="button" class="btn btn-danger btn-xs" data-action="clear-dir">Quitar</button>` : ''}
                         </div>
                     </label>
@@ -3866,6 +4264,17 @@ const FgeDocxEngine = (() => {
             const ind = state.indicios.find(x => x.id === id);
             if (!ind) return;
 
+            const refreshIndicioLiveText = () => {
+                if (!ind.descripcionManual) {
+                    const previewBox = card.querySelector('.generated-preview-box');
+                    if (previewBox) {
+                        previewBox.innerHTML = `<strong>${esc(ind.etiqueta)}:</strong> ${esc(getIndicioDescripcionFinal(ind))}`;
+                    }
+                }
+                renderConclusion();
+                schedulePreviewRender();
+            };
+
             card.querySelectorAll('[data-field]').forEach(input => {
                 const field = input.dataset.field;
                 const handler = () => {
@@ -3893,28 +4302,45 @@ const FgeDocxEngine = (() => {
                     if (field === 'etiqueta') {
                         const oldLabel = ind.etiqueta;
                         ind.etiqueta = input.value;
-                        // Sincronizar pie por defecto del anexo si no había sido personalizado
                         const anx = state.anexoItems.find(a => a.indicioId === ind.id);
                         if (anx && anx.pie === `${oldLabel}: Evidencia analizada.`) {
                             anx.pie = `${ind.etiqueta}: Evidencia analizada.`;
                             renderAnexo();
                         }
+                        renderPericialBullets();
                         renderVideoBlocks();
                         renderConclusion();
                         schedulePreviewRender();
                         return;
                     }
                     ind[field] = input.type === 'number' ? Number(input.value) : input.value;
-                    if (!ind.descripcionManual) {
-                        const previewBox = card.querySelector('.generated-preview-box');
-                        if (previewBox) {
-                            previewBox.innerHTML = `<strong>${esc(ind.etiqueta)}:</strong> ${esc(getIndicioDescripcionFinal(ind))}`;
-                        }
-                    }
-                    renderConclusion();
-                    schedulePreviewRender();
+                    refreshIndicioLiveText();
                 };
                 input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', handler);
+            });
+
+            // Eventos para las filas dinámicas de Cantidad y Tipo de archivos
+            card.querySelectorAll('[data-arch-idx]').forEach(rowEl => {
+                const aIdx = parseInt(rowEl.dataset.archIdx, 10);
+                const archArr = ensureIndicioArchivos(ind);
+                rowEl.querySelectorAll('[data-arch-field]').forEach(inp => {
+                    const af = inp.dataset.archField;
+                    inp.addEventListener('input', () => {
+                        if (!archArr[aIdx]) return;
+                        archArr[aIdx][af] = af === 'cantidad' ? Number(inp.value) : inp.value;
+                        refreshIndicioLiveText();
+                    });
+                });
+                const delBtn = rowEl.querySelector('[data-arch-del]');
+                if (delBtn) {
+                    delBtn.onclick = () => {
+                        if (archArr.length <= 1) return;
+                        archArr.splice(aIdx, 1);
+                        renderIndicios();
+                        renderConclusion();
+                        schedulePreviewRender();
+                    };
+                }
             });
 
             const fileInput = card.querySelector('[data-role="dir-file-input"]');
@@ -3956,9 +4382,14 @@ const FgeDocxEngine = (() => {
             card.querySelectorAll('[data-action]').forEach(btn => {
                 btn.onclick = async () => {
                     const act = btn.dataset.action;
-                    if (act === 'autofill-pericial') {
-                        ind.pericialSolicitada = buildPericialSolicitadaSuggestion(ind);
+                    if (act === 'add-archivo-row') {
+                        ensureIndicioArchivos(ind).push({
+                            id: nextId('arc'),
+                            cantidad: 1,
+                            tipo: 'archivos de imagen en formato *.JPG'
+                        });
                         renderIndicios();
+                        renderConclusion();
                         schedulePreviewRender();
                     } else if (act === 'dup-indicio') {
                         const copy = createIndicio(state.indicios.length + 1, {
@@ -3970,8 +4401,7 @@ const FgeDocxEngine = (() => {
                             color: ind.color,
                             capacidad: ind.capacidad,
                             ubicacion: ind.ubicacion,
-                            cantidadArchivos: ind.cantidadArchivos,
-                            tipoArchivos: ind.tipoArchivos
+                            archivosEncontrados: ensureIndicioArchivos(ind)
                         });
                         state.indicios.push(copy);
                         state.anexoItems.push({
@@ -3999,6 +4429,11 @@ const FgeDocxEngine = (() => {
                         schedulePreviewRender();
                     } else if (act === 'pick-dir') {
                         fileInput.click();
+                    } else if (act === 'crop-dir' && ind.capturaDir) {
+                        openImageCropper(ind.capturaDir, `Recortar captura · ${ind.etiqueta}`, () => {
+                            renderIndicios();
+                            schedulePreviewRender();
+                        });
                     } else if (act === 'clear-dir') {
                         ind.capturaDir = null;
                         renderIndicios();
@@ -4118,12 +4553,15 @@ const FgeDocxEngine = (() => {
                                 <span class="tag-orient ${cap.orientation}">${cap.orientation === 'portrait' ? 'V' : 'H'}</span>
                             </div>
                             <div class="row-between" style="gap:3px;">
+                                <button type="button" class="btn btn-info btn-xs" data-c-act="crop" title="Recortar esta imagen">Recortar</button>
                                 <button type="button" class="btn btn-xs" data-c-act="toggle" title="${cap.excluded ? 'Incluir' : 'Excluir'}">${cap.excluded ? 'Incluir' : 'Ocultar'}</button>
+                            </div>
+                            <div class="row-between" style="gap:2px;">
                                 <div class="row-inline" style="gap:2px;">
                                     <button type="button" class="btn btn-xs" data-c-act="left" ${cIdx === 0 ? 'disabled' : ''}>←</button>
                                     <button type="button" class="btn btn-xs" data-c-act="right" ${cIdx === blk.captures.length - 1 ? 'disabled' : ''}>→</button>
-                                    <button type="button" class="btn btn-danger btn-xs" data-c-act="del">×</button>
                                 </div>
+                                <button type="button" class="btn btn-danger btn-xs" data-c-act="del" title="Eliminar captura">×</button>
                             </div>
                         </div>
                     `).join('')}
@@ -4166,6 +4604,13 @@ const FgeDocxEngine = (() => {
                 tile.querySelectorAll('[data-c-act]').forEach(btn => {
                     btn.onclick = () => {
                         const act = btn.dataset.cAct;
+                        if (act === 'crop') {
+                            openImageCropper(blk.captures[cIdx], `Recortar captura #${cIdx + 1} · ${blk.videoName}`, () => {
+                                renderVideoBlocks();
+                                schedulePreviewRender();
+                            });
+                            return;
+                        }
                         if (act === 'toggle') {
                             blk.captures[cIdx].excluded = !blk.captures[cIdx].excluded;
                         } else if (act === 'left' && cIdx > 0) {
@@ -4436,7 +4881,10 @@ const FgeDocxEngine = (() => {
                             <div style="font-size:12px;font-weight:600;">${esc(item.foto.originalName)}</div>
                             <div class="field-hint">${item.foto.width} × ${item.foto.height} px</div>
                         </div>
-                        <button type="button" class="btn btn-danger btn-xs" data-anx-act="clear-foto">Quitar foto</button>
+                        <div class="row-inline">
+                            <button type="button" class="btn btn-info btn-xs" data-anx-act="crop-foto">Recortar</button>
+                            <button type="button" class="btn btn-danger btn-xs" data-anx-act="clear-foto">Quitar foto</button>
+                        </div>
                     </div>
                 ` : `
                     <div class="dropzone dropzone-compact" data-anx-dropzone tabindex="0">
@@ -4489,7 +4937,12 @@ const FgeDocxEngine = (() => {
                 btn.onclick = async () => {
                     const act = btn.dataset.anxAct;
                     if (act === 'pick') fileInput.click();
-                    else if (act === 'clear-foto') {
+                    else if (act === 'crop-foto' && item.foto) {
+                        openImageCropper(item.foto, `Recortar foto · Anexo #${idx + 1}`, () => {
+                            renderAnexo();
+                            schedulePreviewRender();
+                        });
+                    } else if (act === 'clear-foto') {
                         item.foto = null;
                         renderAnexo();
                         schedulePreviewRender();
@@ -4801,7 +5254,57 @@ const FgeDocxEngine = (() => {
         updateTemplateBadge();
     }
 
+    // --- Alerta de Campos con Información sin Guardar ---
+    let pendingDirtyDiscardFn = null;
+
+    function showDirtyConfirmModal(message, onDiscard) {
+        pendingDirtyDiscardFn = onDiscard;
+        const msgEl = document.getElementById('dirtyConfirmMessage');
+        if (msgEl) msgEl.textContent = message;
+        document.getElementById('dirtyConfirmModal').classList.add('open');
+        setTimeout(() => document.getElementById('btnDirtyKeep')?.focus(), 30);
+    }
+
+    function closeDirtyConfirmModal() {
+        pendingDirtyDiscardFn = null;
+        document.getElementById('dirtyConfirmModal').classList.remove('open');
+    }
+
     // --- Modal Rápido: Nuevo / Editar MP ---
+    function readQuickMpForm() {
+        return {
+            grado: document.getElementById('qmpGrado').value.trim(),
+            nombre: document.getElementById('qmpNombre').value.trim(),
+            genero: document.getElementById('qmpGenero').value,
+            adscripcion: document.getElementById('qmpAdscripcion').value.trim(),
+            unidad: document.getElementById('qmpUnidad').value.trim(),
+            dependencia: document.getElementById('qmpDependencia').value.trim()
+        };
+    }
+
+    function isQuickMpDirty() {
+        const cur = readQuickMpForm();
+        const snap = uiState.mpInitialSnapshot;
+        if (!uiState.editingMpId && (cur.nombre.length > 0 || cur.unidad.length > 0)) {
+            return true;
+        }
+        if (!snap) return false;
+        return JSON.stringify(cur) !== JSON.stringify(snap);
+    }
+
+    function requestCloseQuickMpModal() {
+        const modal = document.getElementById('quickMpModal');
+        if (!modal.classList.contains('open')) return;
+        if (isQuickMpDirty()) {
+            showDirtyConfirmModal(
+                'Hay campos con información en el registro del Ministerio Público. Si cierras o cancelas ahora, se perderán los datos capturados.',
+                () => modal.classList.remove('open')
+            );
+        } else {
+            modal.classList.remove('open');
+        }
+    }
+
     function openQuickMpModal(editId = null, prefillName = '') {
         uiState.editingMpId = editId;
         const existing = editId ? catalogs.mps.find(m => m.id === editId) : null;
@@ -4816,6 +5319,7 @@ const FgeDocxEngine = (() => {
         }
         document.getElementById('qmpUnidad').value = existing ? existing.unidad : '';
         document.getElementById('qmpDependencia').value = existing ? existing.dependencia : 'DE LA FISCALÍA GENERAL DEL ESTADO DE MORELOS';
+        uiState.mpInitialSnapshot = readQuickMpForm();
         document.getElementById('quickMpModal').classList.add('open');
         setTimeout(() => document.getElementById('qmpNombre').focus(), 40);
     }
@@ -4853,6 +5357,40 @@ const FgeDocxEngine = (() => {
     }
 
     // --- Modal Rápido: Nuevo / Editar Perito ---
+    function readQuickPeritoForm() {
+        return {
+            nombre: document.getElementById('qperNombre').value.trim(),
+            cedula: document.getElementById('qperCedula').value.trim(),
+            genero: document.getElementById('qperGenero').value,
+            intro: document.getElementById('qperIntro').value.trim(),
+            cargo1: document.getElementById('qperCargo1').value.trim(),
+            cargo2: document.getElementById('qperCargo2').value.trim()
+        };
+    }
+
+    function isQuickPeritoDirty() {
+        const cur = readQuickPeritoForm();
+        const snap = uiState.peritoInitialSnapshot;
+        if (!uiState.editingPeritoId && (cur.nombre.length > 0 || cur.cedula.length > 0)) {
+            return true;
+        }
+        if (!snap) return false;
+        return JSON.stringify(cur) !== JSON.stringify(snap);
+    }
+
+    function requestCloseQuickPeritoModal() {
+        const modal = document.getElementById('quickPeritoModal');
+        if (!modal.classList.contains('open')) return;
+        if (isQuickPeritoDirty()) {
+            showDirtyConfirmModal(
+                'Hay campos con información en el registro del Perito. Si cierras o cancelas ahora, se perderán los datos capturados.',
+                () => modal.classList.remove('open')
+            );
+        } else {
+            modal.classList.remove('open');
+        }
+    }
+
     function openQuickPeritoModal(editId = null) {
         uiState.editingPeritoId = editId;
         const existing = editId ? catalogs.peritos.find(p => p.id === editId) : null;
@@ -4863,6 +5401,7 @@ const FgeDocxEngine = (() => {
         document.getElementById('qperIntro').value = existing ? existing.introFormula : 'El Suscrito Perito, designado';
         document.getElementById('qperCargo1').value = existing ? existing.cargoLinea1 : 'EL C. PERITO EN LA MATERIA';
         document.getElementById('qperCargo2').value = existing ? existing.cargoLinea2 : 'ADSCRITO A LA ZONA METROPOLITANA';
+        uiState.peritoInitialSnapshot = readQuickPeritoForm();
         document.getElementById('quickPeritoModal').classList.add('open');
         setTimeout(() => document.getElementById('qperNombre').focus(), 40);
     }
@@ -4898,6 +5437,415 @@ const FgeDocxEngine = (() => {
         renderCatalogModal();
         schedulePreviewRender();
         showToast(`Perito guardado: ${entry.nombre}`);
+    }
+
+    // ------------------------------------------------------------------------
+    // MODAL DE RECORTE INTERACTIVO DE IMÁGENES (100% OFFLINE CANVAS)
+    // ------------------------------------------------------------------------
+    const cropState = {
+        targetImgObj: null,
+        onApplied: null,
+        workCanvas: null, // offscreen canvas con la imagen actual (o rotada) a resolución nativa
+        imgW: 0,
+        imgH: 0,
+        displayW: 0,
+        displayH: 0,
+        scale: 1,
+        rect: { x: 0, y: 0, w: 0, h: 0 }, // en píxeles reales de workCanvas
+        ratio: null, // null = libre, o número (w / h)
+        dragMode: null, // 'move' | 'draw' | 'nw'|'n'|'ne'|'e'|'se'|'s'|'sw'|'w'
+        dragStartPx: { x: 0, y: 0 },
+        dragStartRect: null
+    };
+
+    const MIN_CROP_PX = 24;
+
+    function loadBytesToImage(bytes, mime) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'image/png' }));
+            const img = new Image();
+            img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+            img.onerror = (err) => { URL.revokeObjectURL(url); reject(err); };
+            img.src = url;
+        });
+    }
+
+    function setCropWorkingSource(imgOrCanvas) {
+        const w = imgOrCanvas.naturalWidth || imgOrCanvas.width;
+        const h = imgOrCanvas.naturalHeight || imgOrCanvas.height;
+        const wc = document.createElement('canvas');
+        wc.width = w;
+        wc.height = h;
+        wc.getContext('2d').drawImage(imgOrCanvas, 0, 0);
+        cropState.workCanvas = wc;
+        cropState.imgW = w;
+        cropState.imgH = h;
+        cropState.rect = { x: 0, y: 0, w, h };
+        layoutCropCanvas();
+        drawCropOverlay();
+    }
+
+    function layoutCropCanvas() {
+        const canvas = document.getElementById('cropCanvas');
+        const wrap = document.getElementById('cropStageWrap');
+        if (!canvas || !wrap || !cropState.workCanvas) return;
+
+        const maxW = Math.max(280, Math.min(840, wrap.clientWidth - 36));
+        const maxH = Math.max(220, Math.min(440, window.innerHeight * 0.54));
+        const scale = Math.min(maxW / cropState.imgW, maxH / cropState.imgH, 1);
+
+        cropState.scale = scale;
+        cropState.displayW = Math.max(120, Math.round(cropState.imgW * scale));
+        cropState.displayH = Math.max(80, Math.round(cropState.imgH * scale));
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.style.width = `${cropState.displayW}px`;
+        canvas.style.height = `${cropState.displayH}px`;
+        canvas.width = Math.round(cropState.displayW * dpr);
+        canvas.height = Math.round(cropState.displayH * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawCropOverlay() {
+        const canvas = document.getElementById('cropCanvas');
+        if (!canvas || !cropState.workCanvas) return;
+        const ctx = canvas.getContext('2d');
+        const dw = cropState.displayW;
+        const dh = cropState.displayH;
+        const s = cropState.scale;
+        const r = cropState.rect;
+        const rx = r.x * s;
+        const ry = r.y * s;
+        const rw = r.w * s;
+        const rh = r.h * s;
+
+        ctx.clearRect(0, 0, dw, dh);
+        ctx.drawImage(cropState.workCanvas, 0, 0, dw, dh);
+
+        // Máscara oscura exterior al área de recorte
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+        ctx.fillRect(0, 0, dw, ry);
+        ctx.fillRect(0, ry + rh, dw, dh - (ry + rh));
+        ctx.fillRect(0, ry, rx, rh);
+        ctx.fillRect(rx + rw, ry, dw - (rx + rw), rh);
+
+        // Cuadrícula de tercios dentro del recorte
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rx + rw / 3, ry); ctx.lineTo(rx + rw / 3, ry + rh);
+        ctx.moveTo(rx + (2 * rw) / 3, ry); ctx.lineTo(rx + (2 * rw) / 3, ry + rh);
+        ctx.moveTo(rx, ry + rh / 3); ctx.lineTo(rx + rw, ry + rh / 3);
+        ctx.moveTo(rx, ry + (2 * rh) / 3); ctx.lineTo(rx + rw, ry + (2 * rh) / 3);
+        ctx.stroke();
+
+        // Borde principal de selección
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rx + 1, ry + 1, Math.max(0, rw - 2), Math.max(0, rh - 2));
+
+        // 8 manejadores (esquinas + lados)
+        const handles = [
+            [rx, ry], [rx + rw / 2, ry], [rx + rw, ry],
+            [rx + rw, ry + rh / 2], [rx + rw, ry + rh],
+            [rx + rw / 2, ry + rh], [rx, ry + rh], [rx, ry + rh / 2]
+        ];
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.6;
+        for (const [hx, hy] of handles) {
+            ctx.beginPath();
+            ctx.rect(hx - 4.5, hy - 4.5, 9, 9);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        const readout = document.getElementById('cropReadout');
+        if (readout) {
+            const cw = Math.max(1, Math.round(r.w));
+            const ch = Math.max(1, Math.round(r.h));
+            const orient = ch > cw ? 'Vertical' : 'Horizontal';
+            readout.innerHTML = `Imagen: ${cropState.imgW}×${cropState.imgH} px · Recorte: <strong>${cw}×${ch} px</strong> (${orient})`;
+        }
+    }
+
+    function getCropPointerImgCoords(e) {
+        const canvas = document.getElementById('cropCanvas');
+        const bounds = canvas.getBoundingClientRect();
+        const cx = Math.max(0, Math.min(bounds.width, e.clientX - bounds.left));
+        const cy = Math.max(0, Math.min(bounds.height, e.clientY - bounds.top));
+        return {
+            cx,
+            cy,
+            ix: cx / cropState.scale,
+            iy: cy / cropState.scale
+        };
+    }
+
+    function hitTestCropHandle(cx, cy) {
+        const s = cropState.scale;
+        const r = cropState.rect;
+        const rx = r.x * s, ry = r.y * s, rw = r.w * s, rh = r.h * s;
+        const tol = 12;
+        const pts = [
+            ['nw', rx, ry], ['n', rx + rw / 2, ry], ['ne', rx + rw, ry],
+            ['e', rx + rw, ry + rh / 2], ['se', rx + rw, ry + rh],
+            ['s', rx + rw / 2, ry + rh], ['sw', rx, ry + rh], ['w', rx, ry + rh / 2]
+        ];
+        for (const [name, hx, hy] of pts) {
+            if (Math.abs(cx - hx) <= tol && Math.abs(cy - hy) <= tol) return name;
+        }
+        if (cx >= rx && cx <= rx + rw && cy >= ry && cy <= ry + rh) return 'move';
+        return 'draw';
+    }
+
+    function applyAspectRatioToRect(ratioVal) {
+        cropState.ratio = ratioVal;
+        document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+            const val = btn.dataset.cropRatio;
+            const active = (ratioVal === null && val === 'free') ||
+                (val === '16:9' && ratioVal === 16 / 9) ||
+                (val === '4:3' && ratioVal === 4 / 3) ||
+                (val === '9:16' && ratioVal === 9 / 16) ||
+                (val === '1:1' && ratioVal === 1);
+            btn.classList.toggle('active', active);
+        });
+        if (!ratioVal || !cropState.workCanvas) {
+            drawCropOverlay();
+            return;
+        }
+        const W = cropState.imgW;
+        const H = cropState.imgH;
+        let nw = W;
+        let nh = nw / ratioVal;
+        if (nh > H) {
+            nh = H;
+            nw = nh * ratioVal;
+        }
+        cropState.rect = {
+            x: Math.round((W - nw) / 2),
+            y: Math.round((H - nh) / 2),
+            w: Math.round(nw),
+            h: Math.round(nh)
+        };
+        drawCropOverlay();
+    }
+
+    async function openImageCropper(imgObj, title, onApplied) {
+        if (!imgObj || !imgObj.bytes) return;
+        cropState.targetImgObj = imgObj;
+        cropState.onApplied = onApplied;
+        cropState.ratio = null;
+
+        document.getElementById('cropModalTitle').textContent = title || 'Recortar Imagen';
+        document.getElementById('btnCropRestoreOrig').classList.toggle('hidden', !imgObj.originalBytes);
+        document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.cropRatio === 'free');
+        });
+
+        document.getElementById('cropModal').classList.add('open');
+        try {
+            const img = await loadBytesToImage(imgObj.bytes, imgObj.mime);
+            setCropWorkingSource(img);
+        } catch (err) {
+            closeImageCropper();
+            showToast(`No se pudo abrir el recortador: ${err.message}`, 'error');
+        }
+    }
+
+    function closeImageCropper() {
+        cropState.targetImgObj = null;
+        cropState.onApplied = null;
+        cropState.workCanvas = null;
+        cropState.dragMode = null;
+        document.getElementById('cropModal').classList.remove('open');
+    }
+
+    function rotateCropSource90() {
+        if (!cropState.workCanvas) return;
+        const src = cropState.workCanvas;
+        const rot = document.createElement('canvas');
+        rot.width = src.height;
+        rot.height = src.width;
+        const ctx = rot.getContext('2d');
+        ctx.translate(rot.width / 2, rot.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(src, -src.width / 2, -src.height / 2);
+        setCropWorkingSource(rot);
+        if (cropState.ratio) applyAspectRatioToRect(cropState.ratio);
+    }
+
+    async function restoreCropOriginal() {
+        const target = cropState.targetImgObj;
+        if (!target || !target.originalBytes) return;
+        const img = await loadBytesToImage(target.originalBytes, target.originalMime || target.mime);
+        setCropWorkingSource(img);
+        showToast('Imagen original restaurada en el editor (pulsa Aplicar recorte para guardar).', 'info');
+    }
+
+    async function applyCropChanges() {
+        const target = cropState.targetImgObj;
+        if (!target || !cropState.workCanvas) return;
+
+        // Respaldar original la primera vez para poder restaurar si se necesita
+        if (!target.originalBytes) {
+            target.originalBytes = target.bytes.slice();
+            target.originalMime = target.mime;
+            target.originalExt = target.ext;
+        }
+
+        const r = cropState.rect;
+        const sx = Math.max(0, Math.round(r.x));
+        const sy = Math.max(0, Math.round(r.y));
+        const sw = Math.max(10, Math.min(cropState.imgW - sx, Math.round(r.w)));
+        const sh = Math.max(10, Math.min(cropState.imgH - sy, Math.round(r.h)));
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = sw;
+        outCanvas.height = sh;
+        outCanvas.getContext('2d').drawImage(cropState.workCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        const outMime = target.mime === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+        const outExt = outMime === 'image/jpeg' ? 'jpeg' : 'png';
+        const blob = await new Promise(res => outCanvas.toBlob(res, outMime, outMime === 'image/jpeg' ? 0.94 : undefined));
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+
+        if (target.previewUrl) URL.revokeObjectURL(target.previewUrl);
+        target.bytes = bytes;
+        target.mime = outMime;
+        target.ext = outExt;
+        target.width = sw;
+        target.height = sh;
+        target.orientation = sh > sw ? 'portrait' : 'landscape';
+        target.previewUrl = URL.createObjectURL(new Blob([bytes], { type: outMime }));
+
+        const cb = cropState.onApplied;
+        closeImageCropper();
+        if (typeof cb === 'function') cb();
+        showToast(`Imagen recortada (${sw} × ${sh} px).`);
+    }
+
+    function bindCropCanvasPointerEvents() {
+        const canvas = document.getElementById('cropCanvas');
+        if (!canvas) return;
+
+        const cursorMap = {
+            nw: 'nwse-resize', se: 'nwse-resize',
+            ne: 'nesw-resize', sw: 'nesw-resize',
+            n: 'ns-resize', s: 'ns-resize',
+            e: 'ew-resize', w: 'ew-resize',
+            move: 'move', draw: 'crosshair'
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!cropState.workCanvas) return;
+            canvas.setPointerCapture(e.pointerId);
+            const pt = getCropPointerImgCoords(e);
+            const mode = hitTestCropHandle(pt.cx, pt.cy);
+            cropState.dragMode = mode;
+            cropState.dragStartPx = { x: pt.ix, y: pt.iy };
+            cropState.dragStartRect = { ...cropState.rect };
+            if (mode === 'draw') {
+                cropState.rect = { x: pt.ix, y: pt.iy, w: 1, h: 1 };
+                drawCropOverlay();
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!cropState.workCanvas) return;
+            const pt = getCropPointerImgCoords(e);
+            if (!cropState.dragMode) {
+                const hit = hitTestCropHandle(pt.cx, pt.cy);
+                canvas.style.cursor = cursorMap[hit] || 'crosshair';
+                return;
+            }
+
+            const W = cropState.imgW;
+            const H = cropState.imgH;
+            const sr = cropState.dragStartRect;
+            const dx = pt.ix - cropState.dragStartPx.x;
+            const dy = pt.iy - cropState.dragStartPx.y;
+            const ratio = cropState.ratio;
+            const mode = cropState.dragMode;
+
+            if (mode === 'move') {
+                const nx = Math.max(0, Math.min(W - sr.w, sr.x + dx));
+                const ny = Math.max(0, Math.min(H - sr.h, sr.y + dy));
+                cropState.rect = { x: nx, y: ny, w: sr.w, h: sr.h };
+            } else if (mode === 'draw') {
+                let x1 = cropState.dragStartPx.x;
+                let y1 = cropState.dragStartPx.y;
+                let x2 = pt.ix;
+                let y2 = pt.iy;
+                if (ratio) {
+                    const dw = Math.abs(x2 - x1);
+                    const dh = dw / ratio;
+                    y2 = y2 >= y1 ? y1 + dh : y1 - dh;
+                    y2 = Math.max(0, Math.min(H, y2));
+                    const clampedDh = Math.abs(y2 - y1);
+                    const clampedDw = clampedDh * ratio;
+                    x2 = x2 >= x1 ? x1 + clampedDw : x1 - clampedDw;
+                    x2 = Math.max(0, Math.min(W, x2));
+                }
+                const rx = Math.min(x1, x2);
+                const ry = Math.min(y1, y2);
+                const rw = Math.max(MIN_CROP_PX, Math.min(W - rx, Math.abs(x2 - x1)));
+                const rh = Math.max(MIN_CROP_PX, Math.min(H - ry, Math.abs(y2 - y1)));
+                cropState.rect = { x: rx, y: ry, w: rw, h: rh };
+            } else {
+                let left = sr.x;
+                let top = sr.y;
+                let right = sr.x + sr.w;
+                let bottom = sr.y + sr.h;
+
+                if (mode.includes('w')) left = Math.max(0, Math.min(right - MIN_CROP_PX, sr.x + dx));
+                if (mode.includes('e')) right = Math.min(W, Math.max(left + MIN_CROP_PX, sr.x + sr.w + dx));
+                if (mode.includes('n')) top = Math.max(0, Math.min(bottom - MIN_CROP_PX, sr.y + dy));
+                if (mode.includes('s')) bottom = Math.min(H, Math.max(top + MIN_CROP_PX, sr.y + sr.h + dy));
+
+                if (ratio) {
+                    let nw = right - left;
+                    let nh = bottom - top;
+                    if (mode === 'n' || mode === 's') {
+                        nw = Math.min(W, nh * ratio);
+                        const cx = (left + right) / 2;
+                        left = Math.max(0, Math.min(W - nw, cx - nw / 2));
+                        right = left + nw;
+                    } else {
+                        nh = nw / ratio;
+                        if (mode.includes('n')) {
+                            top = Math.max(0, bottom - nh);
+                            nh = bottom - top;
+                            nw = nh * ratio;
+                            if (mode.includes('w')) left = right - nw; else right = left + nw;
+                        } else {
+                            bottom = Math.min(H, top + nh);
+                            nh = bottom - top;
+                            nw = nh * ratio;
+                            if (mode.includes('w')) left = right - nw; else right = left + nw;
+                        }
+                    }
+                }
+                cropState.rect = {
+                    x: Math.max(0, left),
+                    y: Math.max(0, top),
+                    w: Math.max(MIN_CROP_PX, Math.min(W - Math.max(0, left), right - left)),
+                    h: Math.max(MIN_CROP_PX, Math.min(H - Math.max(0, top), bottom - top))
+                };
+            }
+            drawCropOverlay();
+        });
+
+        const endDrag = (e) => {
+            if (!cropState.dragMode) return;
+            if (canvas.hasPointerCapture?.(e.pointerId)) {
+                canvas.releasePointerCapture(e.pointerId);
+            }
+            cropState.dragMode = null;
+        };
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
     }
 
     // ------------------------------------------------------------------------
@@ -5211,8 +6159,10 @@ const FgeDocxEngine = (() => {
             document.getElementById('qperIntro').value = isFem ? 'La Suscrita Perito, designada' : 'El Suscrito Perito, designado';
         };
 
-        // Botón Agregar Indicio
-        document.getElementById('btnAddIndicio').onclick = () => {
+        // Botón Agregar Indicio (despliega la sección automáticamente)
+        document.getElementById('btnAddIndicio').onclick = (e) => {
+            e.stopPropagation();
+            setSectionExpanded('sec-indicios', true);
             const ind = createIndicio(state.indicios.length + 1);
             state.indicios.push(ind);
             state.anexoItems.push({
@@ -5277,7 +6227,11 @@ const FgeDocxEngine = (() => {
         };
 
         // Observaciones: agregar y plantillas rápidas
-        document.getElementById('btnAddObs').onclick = () => insertMiddleObservation('');
+        document.getElementById('btnAddObs').onclick = (e) => {
+            e.stopPropagation();
+            setSectionExpanded('sec-observaciones', true);
+            insertMiddleObservation('');
+        };
         document.getElementById('btnObsTplDup').onclick = () => insertMiddleObservation(buildDuplicateObsTemplate());
         document.getElementById('btnObsTplNoAudio').onclick = () =>
             insertMiddleObservation('Se hace constar que las videograbaciones analizadas carecen de pista de audio, por lo que únicamente fue posible realizar la inspección visual de las imágenes.');
@@ -5287,7 +6241,9 @@ const FgeDocxEngine = (() => {
             insertMiddleObservation('Se hace constar que al efectuar la inspección lógica del dispositivo de almacenamiento puesto a disposición, no se localizaron archivos visibles en su estructura de directorios.');
 
         // Anexo: agregar foto extra
-        document.getElementById('btnAddAnexo').onclick = () => {
+        document.getElementById('btnAddAnexo').onclick = (e) => {
+            e.stopPropagation();
+            setSectionExpanded('sec-anexo', true);
             const num = state.anexoItems.length + 1;
             state.anexoItems.push({
                 id: nextId('anx'),
@@ -5301,12 +6257,49 @@ const FgeDocxEngine = (() => {
             schedulePreviewRender();
         };
 
-        // Navegación de secciones (scroll suave)
+        // Acordeón en cada una de las 6 secciones
+        document.querySelectorAll('.editor-section[data-accordion-section]').forEach(sec => {
+            const secId = sec.dataset.accordionSection;
+            const head = sec.querySelector('.section-head');
+            if (!head) return;
+            head.querySelectorAll('[data-no-toggle]').forEach(el => {
+                el.addEventListener('click', (e) => e.stopPropagation());
+            });
+            head.addEventListener('click', (e) => {
+                if (e.target.closest('[data-no-toggle]')) return;
+                toggleSectionAccordion(secId);
+                if (!sec.classList.contains('is-collapsed')) {
+                    document.querySelectorAll('.nav-tab[data-scroll-to]').forEach(t => {
+                        t.classList.toggle('active', t.dataset.scrollTo === secId);
+                    });
+                }
+            });
+            head.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    if (e.target !== head) return;
+                    e.preventDefault();
+                    toggleSectionAccordion(secId);
+                }
+            });
+        });
+
+        document.getElementById('btnToggleAllAccordions').onclick = () => {
+            const sections = Array.from(document.querySelectorAll('.editor-section[data-accordion-section]'));
+            const allOpen = sections.every(s => !s.classList.contains('is-collapsed'));
+            sections.forEach((s, idx) => {
+                setSectionExpanded(s.dataset.accordionSection, allOpen ? idx === 0 : true);
+            });
+        };
+        syncToggleAllAccordionsButton();
+
+        // Navegación de secciones: despliega automáticamente el acordeón y enfoca
         document.querySelectorAll('.nav-tab[data-scroll-to]').forEach(tab => {
             tab.onclick = () => {
+                const targetId = tab.dataset.scrollTo;
                 document.querySelectorAll('.nav-tab[data-scroll-to]').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
-                const target = document.getElementById(tab.dataset.scrollTo);
+                setSectionExpanded(targetId, true);
+                const target = document.getElementById(targetId);
                 if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             };
         });
@@ -5360,7 +6353,7 @@ const FgeDocxEngine = (() => {
             renderPreview();
         };
 
-        // Modales: cerrar y acciones
+        // Modales: cerrar y acciones (con alerta si hay campos con información en MP y Perito)
         document.getElementById('btnCloseCatalogModal').onclick = closeCatalogModal;
         document.getElementById('catalogModal').onclick = (e) => {
             if (e.target.id === 'catalogModal') closeCatalogModal();
@@ -5374,17 +6367,60 @@ const FgeDocxEngine = (() => {
         document.getElementById('btnModalAddMp').onclick = () => openQuickMpModal(null);
         document.getElementById('btnModalAddPerito').onclick = () => openQuickPeritoModal(null);
 
-        document.getElementById('btnCancelQuickMp').onclick = () => document.getElementById('quickMpModal').classList.remove('open');
+        document.getElementById('btnCancelQuickMp').onclick = requestCloseQuickMpModal;
+        document.getElementById('btnCloseQuickMpX').onclick = requestCloseQuickMpModal;
         document.getElementById('btnSaveQuickMp').onclick = saveQuickMp;
         document.getElementById('quickMpModal').onclick = (e) => {
-            if (e.target.id === 'quickMpModal') e.target.classList.remove('open');
+            if (e.target.id === 'quickMpModal') requestCloseQuickMpModal();
         };
 
-        document.getElementById('btnCancelQuickPerito').onclick = () => document.getElementById('quickPeritoModal').classList.remove('open');
+        document.getElementById('btnCancelQuickPerito').onclick = requestCloseQuickPeritoModal;
+        document.getElementById('btnCloseQuickPeritoX').onclick = requestCloseQuickPeritoModal;
         document.getElementById('btnSaveQuickPerito').onclick = saveQuickPerito;
         document.getElementById('quickPeritoModal').onclick = (e) => {
-            if (e.target.id === 'quickPeritoModal') e.target.classList.remove('open');
+            if (e.target.id === 'quickPeritoModal') requestCloseQuickPeritoModal();
         };
+
+        // Modal de Alerta de Cambios sin Guardar
+        document.getElementById('btnDirtyKeep').onclick = closeDirtyConfirmModal;
+        document.getElementById('btnDirtyDiscard').onclick = () => {
+            const fn = pendingDirtyDiscardFn;
+            closeDirtyConfirmModal();
+            if (typeof fn === 'function') fn();
+        };
+        document.getElementById('dirtyConfirmModal').onclick = (e) => {
+            if (e.target.id === 'dirtyConfirmModal') closeDirtyConfirmModal();
+        };
+
+        // Modal de Recorte Interactivo de Imágenes
+        bindCropCanvasPointerEvents();
+        document.getElementById('btnCancelCrop').onclick = closeImageCropper;
+        document.getElementById('btnCloseCropX').onclick = closeImageCropper;
+        document.getElementById('cropModal').onclick = (e) => {
+            if (e.target.id === 'cropModal') closeImageCropper();
+        };
+        document.getElementById('btnApplyCrop').onclick = applyCropChanges;
+        document.getElementById('btnCropRotate').onclick = rotateCropSource90;
+        document.getElementById('btnCropResetSel').onclick = () => {
+            if (!cropState.workCanvas) return;
+            cropState.ratio = null;
+            document.querySelectorAll('.crop-ratio-btn').forEach(b => b.classList.toggle('active', b.dataset.cropRatio === 'free'));
+            cropState.rect = { x: 0, y: 0, w: cropState.imgW, h: cropState.imgH };
+            drawCropOverlay();
+        };
+        document.getElementById('btnCropRestoreOrig').onclick = restoreCropOriginal;
+        document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+            btn.onclick = () => {
+                const map = { free: null, '16:9': 16 / 9, '4:3': 4 / 3, '9:16': 9 / 16, '1:1': 1 };
+                applyAspectRatioToRect(map[btn.dataset.cropRatio] ?? null);
+            };
+        });
+        window.addEventListener('resize', () => {
+            if (cropState.workCanvas && document.getElementById('cropModal').classList.contains('open')) {
+                layoutCropCanvas();
+                drawCropOverlay();
+            }
+        });
 
         // Configuración institucional en Catálogos
         document.getElementById('btnSaveConfig').onclick = () => {
@@ -5463,11 +6499,26 @@ const FgeDocxEngine = (() => {
             }
         });
 
-        // Atajo Escape para cerrar modales
+        // Atajo Escape respetando prioridad de modales y alerta de datos sin guardar
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                document.getElementById('quickMpModal').classList.remove('open');
-                document.getElementById('quickPeritoModal').classList.remove('open');
+            if (e.key !== 'Escape') return;
+            if (document.getElementById('dirtyConfirmModal').classList.contains('open')) {
+                closeDirtyConfirmModal();
+                return;
+            }
+            if (document.getElementById('cropModal').classList.contains('open')) {
+                closeImageCropper();
+                return;
+            }
+            if (document.getElementById('quickMpModal').classList.contains('open')) {
+                requestCloseQuickMpModal();
+                return;
+            }
+            if (document.getElementById('quickPeritoModal').classList.contains('open')) {
+                requestCloseQuickPeritoModal();
+                return;
+            }
+            if (document.getElementById('catalogModal').classList.contains('open')) {
                 closeCatalogModal();
             }
         });
